@@ -68,7 +68,10 @@ kein Fehler. Gewertet als Streuung der Richter, nicht als roter Punkt. Die Tabel
    - Regler: `?hudkontrast=0` = alt.
    - G2 alt/neu gerichtet: kein Punkt fällt. Vergleich in voller Auflösung: `tests/spass/shots/richter/hud_vergleich_hoch.jpg`.
 
-- Version 0.21.1. Live: siehe „Live-Beleg“ unten.
+- Version 0.21.1, **live** (29.11.):
+  - `sw.js` auf GitHub Pages mit Build `801799fb64`, `index.html` HTTP 200, `PAUSEFIX`/`hudalt` im ausgelieferten Code.
+  - G3 gegen die Live-Seite (hochkant): Rennen läuft 1,9 s nach Pause → Neustart, 0 pageerrors
+    (Spur `tests/spass/shots/g3_live_nachher/trace_hoch.json`).
 - Nicht angefasst: Drift, Rempler, Aufholen/Anzug, Physik, Look n47.
 
 ## Offene rote Punkte
