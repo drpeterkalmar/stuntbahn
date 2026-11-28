@@ -71,6 +71,8 @@ button.go { background: linear-gradient(180deg, #ff7a36, #e24e10); border-color:
 #hud .gpos i { display: block; font-style: normal; font-size: 13px; opacity: .9; font-variant-numeric: tabular-nums; }
 #hud .gpos i.v { color: #ffd9a0; }
 #hud .gpos i.h { color: #b9e6ff; }
+/* Spielspaß n1 (28.11.2026): Abstandszeilen vor hellem Himmel kaum lesbar → größer, kräftiger, deckend (?hudkontrast=0 = alt) */
+body:not([data-hudalt]) #hud .gpos i { font-size: 15px; font-weight: 700; opacity: 1; text-shadow: 0 1px 2px #000, 0 2px 5px #000c; }
 #result .card > * { flex-shrink: 0; }   /* n34: lange Ergebnisse (Zieltabelle) scrollen statt Zeilen zu stauchen */
 .gnote { font-size: 13px; opacity: .85; line-height: 1.35; text-align: center; }
 .gtab { width: 100%; max-width: 420px; margin: 8px auto 2px; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }

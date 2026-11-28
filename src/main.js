@@ -208,6 +208,11 @@ const gameSpeed = (k) => SPEED_URL ?? GAME_SPEEDS[k] ?? GAME_SPEED_STD;
 const GAME_SPEED = gameSpeed(store.settings.assist);
 const FOG = [260 * WORLD_SCALE, 1500 * WORLD_SCALE];
 let acc = 0, last = performance.now(), frozen = false, timeScale = GAME_SPEED;
+// Spielspaß-Prüfung n1 (28.11.2026): Pause → „Neustart“ bzw. „Menü“ hob die Pause nicht auf – das neue Rennen blieb im
+// Countdown eingefroren (ohne sichtbares Pause-Menü). Jetzt beendet ein Rennstart/Menü die Pause. `?pausefix=0` = alt (A/B).
+const PAUSEFIX = params.get('pausefix') !== '0';
+// Spielspaß n1: Abstandszeilen unter „Platz“ (▲ ▼) am Handy lesbarer (15 px, kräftig, deckend); `?hudkontrast=0` = alt (13 px, blass)
+if (params.get('hudkontrast') === '0') document.body.dataset.hudalt = '1';
 let prevPose = null;
 let blurCut = true;      // nächstes Bild ohne Bewegungsunschärfe (Kameraschnitt)
 // n36 Action-Momente: Regie je Rennen (game/action.js), Welt-Uhr für Wind/Wellen/Regen (läuft in der Zeitlupe langsamer,
@@ -926,6 +931,7 @@ function startRace(opts = {}) {
     return;
   }
   if (PROBE_N) { startOnlineProbe(opts).catch((e) => console.error('Online-Probe', e)); return; }   // n35 Mess-Probe
+  if (PAUSEFIX) frozen = false;   // Spielspaß n1: Neustart aus der Pause
   delete document.body.dataset.online;
   replay = null;
   quitShow();
@@ -1032,7 +1038,7 @@ async function setZuschauer(v) {
 }
 function setAssist(k) { store.settings.assist = k; store.save(); if (race) race.setAssist(k); timeScale = gameSpeed(k); if (k === 'easy' && ghostVis) ghostVis.root.visible = false; ui.refresh(); ui.assistChanged(); }
 function setPaint(c) { store.settings.paint = c; store.save(); carVis.setPaint(c); }
-function toMenu() { act = null; ui.actionFx(null); delete document.body.dataset.online; onlRufe.length = 0; ui.rufe([]); mode = 'menu'; replay = null; quitShow(); if (cine) { cine = null; ui.hideCine(); } sound.stop(); race = new Race(env, { assist: store.settings.assist, countdown: 1e9 }); gegnerAus(); ui.showMenu(env);
+function toMenu() { if (PAUSEFIX) frozen = false; act = null; ui.actionFx(null); delete document.body.dataset.online; onlRufe.length = 0; ui.rufe([]); mode = 'menu'; replay = null; quitShow(); if (cine) { cine = null; ui.hideCine(); } sound.stop(); race = new Race(env, { assist: store.settings.assist, countdown: 1e9 }); gegnerAus(); ui.showMenu(env);
   if (onlR) { onlR = null; onlVis = null; timeScale = gameSpeed(store.settings.assist); }   // n35: Online-Rennen verlassen → Lobby (der Raum bleibt)
   if (onl && onl.aktiv && onlA) onlA.zeigeLobby(); }
 // n34-Nachtrag: Schaden je Bild – Heldenauto (Rennen: aktueller Stand; Replay/Film: Stand zur Replay-Zeit aus dem Verlauf),

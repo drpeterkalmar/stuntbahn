@@ -1,0 +1,556 @@
+{
+ "gruppe": "g3",
+ "ori": "quer",
+ "live": false,
+ "zusatz": "&pausefix=0",
+ "seed": "4711",
+ "spur": [
+  {
+   "takt": 20.82,
+   "was": "Start Sieg-Lauf",
+   "zustand": {
+    "mode": "race",
+    "state": "running",
+    "t": 0.12,
+    "kmh": 0,
+    "cp": 0,
+    "cps": 2,
+    "lap": -1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 4,
+    "pos": [
+     -213.7,
+     0.6,
+     129.9
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 6,
+    "screen": "race",
+    "hud": true
+   },
+   "ereignisse": []
+  },
+  {
+   "takt": 25.59,
+   "was": "Zeitraffer fertig",
+   "zustand": {
+    "mode": "race",
+    "state": "finished",
+    "t": 54.36,
+    "kmh": 29,
+    "cp": 2,
+    "cps": 2,
+    "lap": 1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 4,
+    "pos": [
+     -225.2,
+     8.6,
+     -1.4
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 1,
+    "screen": "result",
+    "hud": false
+   },
+   "ereignisse": [
+    {
+     "type": "brakehint",
+     "t": 4.49,
+     "dv": 0
+    },
+    {
+     "type": "brakehint",
+     "t": 10.36,
+     "dv": 0
+    },
+    {
+     "type": "checkpoint",
+     "t": 19.87,
+     "n": 1,
+     "of": 2
+    },
+    {
+     "type": "brakehint",
+     "t": 26.82,
+     "dv": 0
+    },
+    {
+     "type": "brakehint",
+     "t": 30.67,
+     "dv": 0
+    },
+    {
+     "type": "checkpoint",
+     "t": 38.86,
+     "n": 2,
+     "of": 2
+    },
+    {
+     "type": "brakehint",
+     "t": 40.05,
+     "dv": 0
+    },
+    {
+     "type": "brakehint",
+     "t": 48.23,
+     "dv": 0
+    },
+    {
+     "type": "brakehint",
+     "t": 51.01,
+     "dv": 0
+    },
+    {
+     "type": "brakehint",
+     "t": 52.57,
+     "dv": 0
+    },
+    {
+     "type": "finish",
+     "t": 54.36,
+     "time": 54.35833333333089
+    },
+    {
+     "type": "zstunt",
+     "t": 54.36,
+     "ph": "nitro",
+     "art": "schraube"
+    },
+    {
+     "type": "zstunt",
+     "t": 54.36,
+     "ph": "jump",
+     "art": "schraube"
+    },
+    {
+     "type": "zstunt",
+     "t": 54.36,
+     "ph": "land",
+     "art": "schraube"
+    }
+   ],
+   "sim": {
+    "t": 54.24166666666423,
+    "state": "finished"
+   }
+  },
+  {
+   "takt": 29.05,
+   "was": "Bild quer_01_sieg_ergebnis",
+   "zustand": {
+    "mode": "race",
+    "state": "finished",
+    "t": 54.36,
+    "kmh": 29,
+    "cp": 2,
+    "cps": 2,
+    "lap": 1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 4,
+    "pos": [
+     -224.2,
+     6.2,
+     -14.9
+    ],
+    "up": 0.96,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 1,
+    "screen": "result",
+    "hud": false
+   },
+   "ereignisse": []
+  },
+  {
+   "takt": 35.72,
+   "was": "Bild quer_02_nochmal_countdown",
+   "zustand": {
+    "mode": "race",
+    "state": "countdown",
+    "t": 0,
+    "kmh": 0,
+    "cp": 0,
+    "cps": 2,
+    "lap": -1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 4,
+    "pos": [
+     -213.7,
+     0.6,
+     129.9
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 6,
+    "screen": "race",
+    "hud": true
+   },
+   "ereignisse": []
+  },
+  {
+   "takt": 38.42,
+   "was": "nach Nochmal",
+   "zustand": {
+    "mode": "race",
+    "state": "running",
+    "t": 0.09,
+    "kmh": 0,
+    "cp": 0,
+    "cps": 2,
+    "lap": -1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 4,
+    "pos": [
+     -213.7,
+     0.6,
+     129.9
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 6,
+    "screen": "race",
+    "hud": true
+   },
+   "ereignisse": [
+    {
+     "type": "go",
+     "t": 0
+    }
+   ],
+   "ok": true
+  },
+  {
+   "takt": 42.11,
+   "was": "Bild quer_03_pause",
+   "zustand": {
+    "mode": "race",
+    "state": "running",
+    "t": 0.49,
+    "kmh": 0,
+    "cp": 0,
+    "cps": 2,
+    "lap": -1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 4,
+    "pos": [
+     -213.7,
+     0.6,
+     129.9
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 6,
+    "screen": "race",
+    "hud": true
+   },
+   "ereignisse": []
+  },
+  {
+   "takt": 46.45,
+   "was": "Bild quer_04_neustart",
+   "zustand": {
+    "mode": "race",
+    "state": "countdown",
+    "t": 0,
+    "kmh": 0,
+    "cp": 0,
+    "cps": 2,
+    "lap": -1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 0,
+    "pos": [
+     -213.7,
+     0.6,
+     129.9
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 6,
+    "screen": "race",
+    "hud": true
+   },
+   "ereignisse": []
+  },
+  {
+   "takt": 62.64,
+   "was": "Bild quer_05_nach_neustart",
+   "zustand": {
+    "mode": "race",
+    "state": "countdown",
+    "t": 0,
+    "kmh": 0,
+    "cp": 0,
+    "cps": 2,
+    "lap": -1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 0,
+    "pos": [
+     -213.7,
+     0.6,
+     129.9
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 6,
+    "screen": "race",
+    "hud": true
+   },
+   "ereignisse": []
+  },
+  {
+   "takt": 62.65,
+   "was": "nach Neustart",
+   "zustand": {
+    "mode": "race",
+    "state": "countdown",
+    "t": 0,
+    "kmh": 0,
+    "cp": 0,
+    "cps": 2,
+    "lap": -1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 0,
+    "pos": [
+     -213.7,
+     0.6,
+     129.9
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 6,
+    "screen": "race",
+    "hud": true
+   },
+   "ereignisse": [],
+   "ok": false
+  },
+  {
+   "takt": 83.1,
+   "was": "Zeitraffer zaghaft fertig",
+   "zustand": {
+    "mode": "race",
+    "state": "finished",
+    "t": 65.31,
+    "kmh": 30,
+    "cp": 2,
+    "cps": 2,
+    "lap": 1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 4,
+    "pos": [
+     -225.4,
+     7.3,
+     10.7
+    ],
+    "up": 0.98,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 2,
+    "screen": "result",
+    "hud": false
+   },
+   "ereignisse": [],
+   "sim": {
+    "t": 68.3166666666671,
+    "state": "finished"
+   }
+  },
+  {
+   "takt": 86.11,
+   "was": "Bild quer_06_niederlage_ergebnis",
+   "zustand": {
+    "mode": "race",
+    "state": "finished",
+    "t": 65.31,
+    "kmh": 30,
+    "cp": 2,
+    "cps": 2,
+    "lap": 1,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 4,
+    "pos": [
+     -225.4,
+     7.3,
+     10.7
+    ],
+    "up": 0.98,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": 2,
+    "screen": "result",
+    "hud": false
+   },
+   "ereignisse": []
+  },
+  {
+   "takt": 93.32,
+   "was": "Bild quer_07_neue_strecke",
+   "zustand": {
+    "mode": "menu",
+    "state": "countdown",
+    "t": 0,
+    "kmh": 0,
+    "cp": 0,
+    "cps": 3,
+    "lap": 0,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 0,
+    "pos": [
+     -150,
+     51.3,
+     -220
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": null,
+    "screen": "menu",
+    "hud": false
+   },
+   "ereignisse": []
+  },
+  {
+   "takt": 93.33,
+   "was": "nach Neue Strecke",
+   "zustand": {
+    "mode": "menu",
+    "state": "countdown",
+    "t": 0,
+    "kmh": 0,
+    "cp": 0,
+    "cps": 3,
+    "lap": 0,
+    "crashes": 0,
+    "resets": 0,
+    "pen": 0,
+    "stunts": 0,
+    "onGround": 0,
+    "pos": [
+     -150,
+     51.3,
+     -220
+    ],
+    "up": 1,
+    "nan": false,
+    "touch": {
+     "steer": 0,
+     "gas": 0,
+     "bremse": 0
+    },
+    "platz": null,
+    "screen": "menu",
+    "hud": false
+   },
+   "ereignisse": []
+  },
+  {
+   "takt": 93.33,
+   "was": "Ende",
+   "fehler": [],
+   "bilder": [
+    "quer_01_sieg_ergebnis.png",
+    "quer_02_nochmal_countdown.png",
+    "quer_03_pause.png",
+    "quer_04_neustart.png",
+    "quer_05_nach_neustart.png",
+    "quer_06_niederlage_ergebnis.png",
+    "quer_07_neue_strecke.png"
+   ]
+  }
+ ]
+}

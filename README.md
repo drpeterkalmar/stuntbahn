@@ -72,6 +72,13 @@ spielbar am Handy (quer oder hochkant), mit Gamepad oder Tastatur. Als App insta
   Abstand zu jeder Fahrbahn (auch Hochstraßen/Rampen), nie im Wasser. Dosiert nach Grafikstufe; ruckelt es, blendet die
   Automatik (nach der Unschärfe) zuerst Gras/Büsche/Wolkenschatten aus. `?deko=aus` (bis n29 `?deko=0`) / `?wolken=0` zum Vergleich.
 
+## 🎮 Spielspaß-Prüfung (seit 28.11.2026, n1, Version 0.21.1)
+- Skript-Spieler für Einstieg, Kernschleife und Ziel/Neustart, am Handy hoch und quer: `python3 tests/spass/spieler.py g1|g2|g3 [hoch|quer|beide] [--live]`.
+  Richter-Collagen erzeugt `python3 tests/spass/collage.py <ordner>`. Notizen für den nächsten Lauf stehen in `tests/spass/spielnotizen.md`.
+- Ergebnis: 0,88 → 0,94, Gate bestanden.
+- Repariert: **Pause → Neustart/Menü** hing eingefroren im Countdown (`?pausefix=0` = alt). Die **Abstandszeilen unter „Platz“**
+  sind am Handy lesbarer (`?hudkontrast=0` = alt). Test: `tests/test_pause_neustart.py`. Bericht: `BERICHT_spielspass-stuntbahn-n1.md`.
+
 ## 🌳 Look: Clubkurs am Nachmittag nach „Uno com escada“ (seit 20.11.2026, n47, Version 0.21.0)
 Peter (18.11.): „Stuntbahn soll jetzt so aussehen“ – Vorbild ist [viktorkav/uno-com-escada](https://github.com/viktorkav/uno-com-escada)
 (Fable-Fassung). Übernommen ist die **Bildsprache** der Screenshots; der Code ist eigener (`src/gfx/uno.js`), es wurde kein Code

@@ -2,6 +2,13 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## __VERSION__ – 28.11.2026 (Spielspaß-Prüfung n1: Neustart aus der Pause, lesbarere Abstände)
+- **Pause → „Neustart“ bzw. „Menü“ → „Losfahren“ hing:** das neue Rennen blieb im Countdown eingefroren (die Pause wurde nie
+  aufgehoben, kein Pause-Menü zu sehen). Jetzt startet es normal. `?pausefix=0` = alt. Test `tests/test_pause_neustart.py`.
+- **Abstandszeilen unter „Platz“** (▲ Vordermann / ▼ Hintermann) am Handy lesbarer: 15 statt 13 px, kräftig, deckend, dunklerer
+  Schatten (vorher vor hellem Himmel kaum zu sehen). `?hudkontrast=0` = alt.
+- Neue Spielspaß-Prüfung (Spieler-Skripte `tests/spass/`), Bericht `BERICHT_spielspass-stuntbahn-n1.md`.
+
 ## 0.21.0 – 20.11.2026 (Look nach „Uno com escada“, TV-Kamera, n47)
 - **Neuer Look** nach Vorbild [viktorkav/uno-com-escada](https://github.com/viktorkav/uno-com-escada) (Peter 18.11.): Clubkurs an
   einem Nachmittag – harte Sonne, Himmel mit Cumulus aus Code, dichter Mischwald am Rand, matter Asphalt mit Gummi-Abrieb,
