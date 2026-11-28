@@ -2,7 +2,7 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
-## __VERSION__ – 28.11.2026 (Spielspaß-Prüfung n1: Neustart aus der Pause, lesbarere Abstände)
+## 0.21.1 – 28.11.2026 (Spielspaß-Prüfung n1: Neustart aus der Pause, lesbarere Abstände)
 - **Pause → „Neustart“ bzw. „Menü“ → „Losfahren“ hing:** das neue Rennen blieb im Countdown eingefroren (die Pause wurde nie
   aufgehoben, kein Pause-Menü zu sehen). Jetzt startet es normal. `?pausefix=0` = alt. Test `tests/test_pause_neustart.py`.
 - **Abstandszeilen unter „Platz“** (▲ Vordermann / ▼ Hintermann) am Handy lesbarer: 15 statt 13 px, kräftig, deckend, dunklerer

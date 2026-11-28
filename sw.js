@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '4442e46fa7';
+const VERSION = '801799fb64';
 const CACHE = 'stuntbahn-' + VERSION;
 const ASSETS = [
   './',
