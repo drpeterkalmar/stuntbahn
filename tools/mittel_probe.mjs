@@ -58,14 +58,15 @@ export function stuntTracks(nSam = 4) {
   return list;
 }
 
-export function runBot(v, set, bot, seed = 7, hook = null) {
-  if (Array.isArray(seed)) { const R = seed.map((sd) => runBot(v, set, bot, sd, hook)); return { ok: R.every((x) => x.ok), okN: R.filter((x) => x.ok).length, time: R.reduce((a, x) => a + (x.time || 0), 0) / R.length, crashes: R.reduce((a, x) => a + x.crashes, 0), stuntCr: R.reduce((a, x) => a + x.stuntCr, 0), spins: R.reduce((a, x) => a + x.spins, 0), abflug: R.reduce((a, x) => a + x.abflug, 0), lat: R.reduce((a, x) => a + x.lat, 0) / R.length, hints: R.reduce((a, x) => a + x.hints, 0), ap: v.apTime, runs: R.length, why: R.reduce((a, x) => { for (const k in x.why) a[k] = (a[k] || 0) + x.why[k]; return a; }, {}) }; }
+// opt (Spielspaß n2): { mut: Mut-Tore an/aus (Race opts.mut), pre(race, mid, t): vor dem Lenken (z. B. Seitenversatz mid.shift) }
+export function runBot(v, set, bot, seed = 7, hook = null, opt = {}) {
+  if (Array.isArray(seed)) { const R = seed.map((sd) => runBot(v, set, bot, sd, hook, opt)); return { ok: R.every((x) => x.ok), okN: R.filter((x) => x.ok).length, time: R.reduce((a, x) => a + (x.time || 0), 0) / R.length, crashes: R.reduce((a, x) => a + x.crashes, 0), stuntCr: R.reduce((a, x) => a + x.stuntCr, 0), spins: R.reduce((a, x) => a + x.spins, 0), abflug: R.reduce((a, x) => a + x.abflug, 0), lat: R.reduce((a, x) => a + x.lat, 0) / R.length, hints: R.reduce((a, x) => a + x.hints, 0), ap: v.apTime, runs: R.length, why: R.reduce((a, x) => { for (const k in x.why) a[k] = (a[k] || 0) + x.why[k]; return a; }, {}) }; }
   const env = v.env, L = env.track.line, P = env.prof;
   const saved = { ...ASSISTS.medium };
   Object.assign(ASSISTS.medium, set);
   const R0 = { ...TOUCH_RAMP }; if (set.rampUp) TOUCH_RAMP.up = set.rampUp; if (set.rampV0) TOUCH_RAMP.v0 = set.rampV0;
   const W0 = { ...BRAKE_WARN }; if (set.react) BRAKE_WARN.react = set.react; if (set.hint) BRAKE_WARN.hint = set.hint;   // Abstimm-Läufe (--extra=react:…,hint:…)
-  const race = new Race(env, { assist: 'medium', countdown: 0.5, brakeHelp: 'hint' });
+  const race = new Race(env, { assist: 'medium', countdown: 0.5, brakeHelp: 'hint', mut: opt.mut ?? false });
   const mid = new Autopilot(L, P);   // „grob zur Mitte“: Regler auf die Fahrbahnmitte statt auf die Ideallinie
   // n33: in der Zickzack-Barriere zielt der Mensch durch die Gassen (Ideallinie) – auf die Fahrbahnmitte stünden die Blöcke
   const midZ = env.ideal ? new Autopilot(env.ideal, P) : null;
@@ -87,6 +88,7 @@ export function runBot(v, set, bot, seed = 7, hook = null) {
       // aber erst nach 0,2 s; reagiert auf „Bremsen!“ ebenfalls nach 0,2 s
       // nach Reset/Rückspulen/Versetzen: neu orientieren, Hände kurz vom Lenkrad (alte Korrekturen verfallen)
       if (race.state !== 'running' || Math.abs(race.ap.tr.idx - mid.tr.idx) > 12) { mid.tr.reset(race.ap.tr.idx); q.length = 0; }
+      if (opt.pre) opt.pre(race, mid, t);
       mid.control(race.car);
       const inZig = midZ && race.zig && race.zig[race.ap.tr.idx];
       if (midZ) { if (Math.abs(race.ap.tr.idx - midZ.tr.idx) > 12) midZ.tr.reset(race.ap.tr.idx); midZ.control(race.car); }

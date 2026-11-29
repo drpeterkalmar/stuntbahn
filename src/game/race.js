@@ -16,6 +16,7 @@ import { ZIEL } from './zielshow.js';
 import { ZSTUNT, ZIELJUBEL, stuntRaum, stuntArt, stuntStart, stuntFlug, flugFrei, lineAhead, lineAt } from './zielstunt.js';
 import { ARCADE, arcadeAssist } from '../physics/arcade.js';
 import { StuntTracker, bauKinds } from './stunts.js';
+import { MUT, placeMut, latAt, mutTreffer } from './mut.js';
 import { LOHN, cooldownGain, creditNitro, landBoostStage, landBoostLevel, splitDelta, DriftTurbo } from './lohn.js';
 
 // Mittel (n16, Peter 29.09.2026: „Mittlere Schwierigkeit mehr Bodenhaftung und kein Magnet zur Ideallinie“): kein
@@ -267,6 +268,45 @@ export class Race {
     this.splitRef = opts.splitRef && LOHN.zwischen ? opts.splitRef : null;
     this.place(this.startIdx - (opts.startBack ?? 1));
     this.chargeLap = this.tracker.lap;
+    // Spielspaß n2 Mut-Tor (mut.js): ab Sportlich, nicht in Node-Werkzeugen ohne meta (opts.mut erzwingt an/aus)
+    this.mutOn = opts.mut ?? (MUT.an && ((env.meta && env.meta.diff) || 0) >= MUT.minDiff);
+    this.gates = this.mutOn ? this.placeGates() : [];
+    this.mutSeen = this.gates.map(() => null); this.muts = 0; this.mutMiss = 0;
+  }
+  placeGates() {
+    const L = this.env.track.line, I = this.env.ideal;
+    if (!I || I === L) return [];
+    const bad = (i) => L.air[i] || L.loop[i] || L.tube[i] || this.zig[i] || this.high[i] || (L.wave && L.wave[i]) || Math.abs(L.by[i]) > 0.12 || this.isJumpZone(i) || !!(this.env.track.pieces[L.piece[i]] || {}).stunt;
+    try { return placeMut(L, I, bad, MUT, L.s[this.startIdx] || 0); } catch (e) { return []; }
+  }
+  // Tor überfahren? Scharf, sobald das Auto in den 40 Linienpunkten davor ist; ausgelöst beim Überqueren; je Tor und Runde
+  // höchstens einmal (Zurückspulen/Reset davor gibt keine zweite Belohnung)
+  checkMut(ti) {
+    const L = this.env.track.line, n = L.n, lap = this.tracker.lap, c = this.car;
+    if (!this.mutArm) this.mutArm = this.gates.map(() => false);
+    for (let k = 0; k < this.gates.length; k++) {
+      const G = this.gates[k];
+      let dd = ti - G.idx;
+      if (L.closed) { if (dd > n / 2) dd -= n; else if (dd < -n / 2) dd += n; }
+      if (dd < 0) { this.mutArm[k] = dd > -40; continue; }
+      if (!this.mutArm[k]) continue;
+      this.mutArm[k] = false;
+      if (dd > 30 || this.mutSeen[k] === lap) continue;
+      this.mutSeen[k] = lap;
+      const lat = latAt(L, G.idx, c.pos.x, c.pos.y, c.pos.z);
+      if (mutTreffer(G, lat, c.onGround > 0)) this.hitMut(k); else this.mutMiss++;
+    }
+  }
+  hitMut(k) {
+    this.muts++;
+    const x = { pts: MUT.pts, landing: 'ok', hop: false, mut: true };
+    let now = false;
+    if (this.extrasOn && !this.autopilotOnly) {
+      if (!this.cdMode) this.charges.nitro = 1;
+      else if (!(this.charges.nitro >= 1) && this.nitroT < 0) { this.cd.nitro = 0; this.charges.nitro = 1; now = true; this.emit('xready', { k: 'nitro' }); }
+      this.lohnStunt(x);
+    }
+    this.emit('mut', { k, pts: MUT.pts, nitroNow: now || !!x.nitroNow, nitroSec: x.nitroSec || 0, nitroFull: !!x.nitroFull });
   }
 
   // onLine: auf die Ideallinie setzen (Reset mitten im Rennen) statt auf die Fahrbahnmitte (Start)
@@ -550,6 +590,7 @@ export class Race {
     if (prog > this.maxProgress) this.maxProgress = prog;
     // Abkürzen lohnt nicht (alle Stufen) – vor Checkpoints/Ziel prüfen: eine erschummelte Durchfahrt zählt nicht
     if (this.checkShortcut(dt, prog, ti, jumped)) return;
+    if (this.gates.length && this.state === 'running') this.checkMut(ti);
     if (this.cpNext < this.cps.length) {
       const ci = this.cps[this.cpNext];
       if (this.passed(ci, ti)) {
