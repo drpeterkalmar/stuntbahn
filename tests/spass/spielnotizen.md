@@ -25,6 +25,15 @@ Collagen + Kurzspur für den Richter: `python3 tests/spass/collage.py <ordner>�
 - Richter auf Collagen (Kacheln 300 px breit im Hochformat) übersehen kleine HUD-Zeilen („CP 2/3“ ist im Hochformat da!).
   Für F2 beim nächsten Mal zusätzlich je Ausrichtung einen HUD-Ausschnitt in voller Auflösung beilegen.
 
+## Gelernt in n2 (29.11.2026, Version nach 0.21.1)
+- **G3 war Zufall:** Sieg/Platz hing vom zufälligen Renn-Startwert ab (alter und neuer Stand gleich: 50–61 s für dieselbe Fahrt).
+  Seit n2 startet G3 den Sieg-Lauf mit `seed: 14` (Platz 1, 51,5 s) und den zaghaften Lauf mit `seed: 11` (Platz 3–6). Umgebung
+  `SIEG_RS`/`NIEDER_RS` zum Ändern. Alter Stand zum Vergleich: `WURZEL=<ordner> python3 tests/spass/spieler.py g3 …`.
+- Neu im Bild: „⭐ Ziel: ohne Crash ins Ziel“ nach LOS, „☆ Stern verpasst“ auf der Karte nach einem Crash (G3 Niederlage hochkant).
+- Richter-Spur: Bild und Zustand können ~2 s auseinanderliegen (Foto zuerst, Zustand danach) – das letzte G2-Bild zeigt dann noch
+  die Fahrt, die Spur schon „finished“. Kein Hänger.
+- Mut-Tor nur mit `?mut=1` (Standard aus).
+
 ## Ideen für den nächsten Lauf (unbestätigt)
 - Abkürzungen/Weg A–B gibt es nicht (Abkürzen wird zurückgesetzt) → D1 bleibt 0,5; prüfen, ob Hüpfer-/Nitro-Einsatz als
   Risiko sichtbar wird (z. B. Nitro vor Kurve → Abflug).

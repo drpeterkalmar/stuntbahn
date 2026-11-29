@@ -2,6 +2,17 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## __VERSION__ – 29.11.2026 (Spielspaß n2: Ohne-Crash-Stern, schönere Welt)
+- **⭐ „Ohne Crash“-Stern:** neues Rundenziel auf allen Strecken – der erste Crash oder Reset nimmt den Stern, die Ergebniskarte zeigt
+  ⭐ geschafft / ☆ verpasst und die gesammelten Sterne. `?stern=0` = alt. Bestzeiten bleiben unverändert (eigener Speicher).
+- **HUD:** Strafzeile und Stunt-Punkte oben links mit dunkler Unterlage, lesbar vor hellem Himmel. `?hudunter=0` = alt.
+- **Grafik (10 Verschönerungen, ressourcenschonend):** Rasen mit Mähstreifen, Windböen über der Wiese, Hänge mit Licht und
+  Schatten, Staubsaum am Fahrbahnrand, sonnige Baumkronen, Papier-Konfetti, Funken + Licht-Puls am Checkpoint, Fahrtwind bei
+  Nitro, Strahlenkranz bei Sieg/Bestzeit, Staubring nach Landungen. `?deko=0` = Look 0.21.1, `?deko=n28` = früheres `?deko=0`.
+  Bildzeit Handy-Profil (CPU ×4) p95 −1 … +5 %, Download +9 KB.
+- Mut-Tor (Risiko-Linie) als Versuch hinter `?mut=1`, Standard aus (Messung ohne Nutzen). Bericht
+  `BERICHT_spielspass-stuntbahn-n2-umsetzen-grafik.md`.
+
 ## 0.21.1 – 28.11.2026 (Spielspaß-Prüfung n1: Neustart aus der Pause, lesbarere Abstände)
 - **Pause → „Neustart“ bzw. „Menü“ → „Losfahren“ hing:** das neue Rennen blieb im Countdown eingefroren (die Pause wurde nie
   aufgehoben, kein Pause-Menü zu sehen). Jetzt startet es normal. `?pausefix=0` = alt. Test `tests/test_pause_neustart.py`.

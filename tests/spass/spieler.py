@@ -60,6 +60,8 @@ BOT = """([an, zag]) => { if (window.__bot) { cancelAnimationFrame(window.__bot.
 SIEG_SIM = """([maxT, zag]) => { const G = __game; let t = 0; for (; t < maxT; t += 1 / 120) { const r = G.race; if (r.state === 'finished') break;
   const o = r.ap.out; G.sim(1 / 120, { steer: o.steer, throttle: o.throttle * zag, brake: o.brake }); } return { t, state: G.race.state }; }"""
 
+SIEG_RS = int(os.environ.get('SIEG_RS', '14'))
+NIEDER_RS = int(os.environ.get('NIEDER_RS', '11'))
 LIVE_Q = '?'   # live: echte Seite inkl. Service Worker wie beim Nutzer
 
 
@@ -164,7 +166,9 @@ def g3(S):
     # Sieg: Mittel, 5 Gegner locker, Autopilot-Eingaben im Zeitraffer bis kurz vor Ziel, letzte Sekunden echt
     S.open(('?' if LIVE else '?nosw') + f'&seed={SEED}&d=1&gegner=5&staerke=locker' + ZUSATZ)
     S.ev("__game.setAssist('medium')")
-    S.ev("__game.start({})"); S.warte_state('running', 15); S.log('Start Sieg-Lauf')
+    # n2: fester Renn-Startwert (SIEG_RS) – ohne ihn hing Sieg/Platz 2–3 vom Zufall ab (gleich bei altem und neuem Stand,
+    # tests/spass/spielnotizen.md); 14 = Sieg in 0.21.1 und n2
+    S.ev(f"__game.start({{ seed: {SIEG_RS} }})"); S.warte_state('running', 15); S.log('Start Sieg-Lauf')
     r = S.ev(SIEG_SIM, [400, 1.0]); S.log('Zeitraffer fertig', sim=r)
     time.sleep(1.0); S.shot('sieg_ergebnis')
     S.ses.tap('button[data-a=retry]'); time.sleep(0.6); S.shot('nochmal_countdown')
@@ -174,14 +178,14 @@ def g3(S):
     S.ses.tap('#pause button[data-a=restart]'); time.sleep(0.6); S.shot('neustart')
     ok = S.warte_state('running', 12); time.sleep(1.5); S.shot('nach_neustart'); S.log('nach Neustart', ok=ok)
     # Niederlage: zaghaft (40 % Gas) mit stärkeren Gegnern → letzter Platz
-    S.ev("__game.start({})"); S.warte_state('running', 15)
+    S.ev(f"__game.start({{ seed: {NIEDER_RS} }})"); S.warte_state('running', 15)   # n2: fester Startwert (11 = langsamster Lauf)
     r = S.ev(SIEG_SIM, [600, 0.45]); S.log('Zeitraffer zaghaft fertig', sim=r)
     time.sleep(1.0); S.shot('niederlage_ergebnis')
     S.ses.tap('button[data-a=next]'); time.sleep(2.5); S.shot('neue_strecke')
     S.log('nach Neue Strecke')
 
 
-with (Server() if not LIVE else open(os.devnull)) as srv, sync_playwright() as pw:
+with (Server(os.environ.get('WURZEL') or ROOT) if not LIVE else open(os.devnull)) as srv, sync_playwright() as pw:
     oris = ['hoch', 'quer'] if ORI == 'beide' else [ORI]
     alle_pe = []
     for ori in oris:

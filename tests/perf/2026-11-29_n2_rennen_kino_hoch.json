@@ -1,0 +1,63 @@
+{
+ "datum": "2026-11-29T21:14:43",
+ "stand": "n2_rennen_kino_hoch",
+ "modus": "ab",
+ "runden": 4,
+ "varianten": [
+  {
+   "name": "vorher",
+   "wurzel": "/var/folders/_n/5m3t6zbn4ds73dz5v2v80zvh0000gn/T/sb_n2_vorher.uu1ojWUXZH",
+   "zusatz": ""
+  },
+  {
+   "name": "nachher",
+   "wurzel": "/Users/wohnzimmer/dev/.wt/stuntbahn-spielspass-stuntbahn-n2-umsetzen-grafik",
+   "zusatz": ""
+  }
+ ],
+ "profil": {
+  "drossel": 4,
+  "dpr": 2.6,
+  "sek": 10,
+  "start": "open",
+  "vsync": false
+ },
+ "szenen": {
+  "rennen_kino": {
+   "hoch": {
+    "vorher": {
+     "p50": 11.35,
+     "p95": 14.8,
+     "fps": 87.25,
+     "calls": 85.0,
+     "tris": 315146.0,
+     "gpu50": null,
+     "gpu95": null,
+     "runden_p95": [
+      14.8,
+      15,
+      14.8,
+      14.7
+     ],
+     "fehler": []
+    },
+    "nachher": {
+     "p50": 11.55,
+     "p95": 15.15,
+     "fps": 85.65,
+     "calls": 85.0,
+     "tris": 315131.5,
+     "gpu50": null,
+     "gpu95": null,
+     "runden_p95": [
+      15,
+      15.4,
+      15.2,
+      15.1
+     ],
+     "fehler": []
+    }
+   }
+  }
+ }
+}

@@ -72,6 +72,19 @@ spielbar am Handy (quer oder hochkant), mit Gamepad oder Tastatur. Als App insta
   Abstand zu jeder Fahrbahn (auch Hochstraßen/Rampen), nie im Wasser. Dosiert nach Grafikstufe; ruckelt es, blendet die
   Automatik (nach der Unschärfe) zuerst Gras/Büsche/Wolkenschatten aus. `?deko=aus` (bis n29 `?deko=0`) / `?wolken=0` zum Vergleich.
 
+## ⭐ Spielspaß n2: „Ohne Crash“-Stern und schönere Welt (29.11.2026)
+- **⭐ Ohne-Crash-Stern** (alle Strecken, nicht in reinen Autopilot-Fahrten): Beim Start „Ziel: ohne Crash ins Ziel“, der erste Crash
+  oder ↺ Reset nimmt den Stern („☆ Stern verpasst“), im Ziel zeigt die Karte ⭐ und die gesammelten Sterne (eigener Speicher
+  `stuntbahn.v1.sterne`, Bestzeiten unberührt). `?stern=0` = wie 0.21.1. Messung `node tools/stern_mess.mjs`.
+- **HUD:** Strafzeile und Stunt-Punkte oben links mit dunkler Unterlage (Kontrast vor weißem Himmel 6,6 : 1). `?hudunter=0` = alt.
+- **Mut-Tor** (Risiko-Linie vor schnellen Kurven, Nitro + Schub): nur Versuch, Standard aus (`?mut=1`), weil es in der Bot-Messung
+  (`node tools/mut_mess.mjs`) weder Zeit brachte noch riskanter war. Bericht: `BERICHT_spielspass-stuntbahn-n2-umsetzen-grafik.md`.
+- **Verschönerungen** (`gfx/schmuck.js`, 0 KB Download, keine neuen Draw-Calls im Gelände): Rasen mit Mähstreifen und Halmen, Windböen
+  über der Wiese, Hänge mit Sonnen- und Schattenseite, Staubsaum am Asphaltrand, sonnige Baumkronen, Konfetti aus Papierstreifen,
+  Funkenkranz + goldener Licht-Puls am Checkpoint, Fahrtwind-Streifen bei Nitro/Schub, Strahlenkranz bei Sieg/Bestzeit/Stern,
+  Staubring nach Landungen. `?deko=0` = Look 0.21.1, `?deko=n28` = zusätzlich ohne n28-Deko (früher `?deko=0`),
+  `?dekoaus=rasen,wind,hang,kante,krone,konfetti,cpfx,nitro,sieg,landung` = einzelne aus.
+
 ## 🎮 Spielspaß-Prüfung (seit 28.11.2026, n1, Version 0.21.1)
 - Skript-Spieler für Einstieg, Kernschleife und Ziel/Neustart, am Handy hoch und quer: `python3 tests/spass/spieler.py g1|g2|g3 [hoch|quer|beide] [--live]`.
   Richter-Collagen erzeugt `python3 tests/spass/collage.py <ordner>`. Notizen für den nächsten Lauf stehen in `tests/spass/spielnotizen.md`.
