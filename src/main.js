@@ -213,6 +213,7 @@ let acc = 0, last = performance.now(), frozen = false, timeScale = GAME_SPEED;
 const PAUSEFIX = params.get('pausefix') !== '0';
 // Spielspaß n1: Abstandszeilen unter „Platz“ (▲ ▼) am Handy lesbarer (15 px, kräftig, deckend); `?hudkontrast=0` = alt (13 px, blass)
 if (params.get('hudkontrast') === '0') document.body.dataset.hudalt = '1';
+if (params.get('hudunter') === '0') document.body.dataset.hudunter0 = '1';   // Spielspaß n2: Unterlage Strafzeile/Stunt-Punkte
 let prevPose = null;
 let blurCut = true;      // nächstes Bild ohne Bewegungsunschärfe (Kameraschnitt)
 // n36 Action-Momente: Regie je Rennen (game/action.js), Welt-Uhr für Wind/Wellen/Regen (läuft in der Zeitlupe langsamer,

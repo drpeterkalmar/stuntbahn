@@ -17,6 +17,7 @@ import { ZSTUNT, ZIELJUBEL, stuntRaum, stuntArt, stuntStart, stuntFlug, flugFrei
 import { ARCADE, arcadeAssist } from '../physics/arcade.js';
 import { StuntTracker, bauKinds } from './stunts.js';
 import { MUT, placeMut, latAt, mutTreffer } from './mut.js';
+import { STERN } from './stern.js';
 import { LOHN, cooldownGain, creditNitro, landBoostStage, landBoostLevel, splitDelta, DriftTurbo } from './lohn.js';
 
 // Mittel (n16, Peter 29.09.2026: „Mittlere Schwierigkeit mehr Bodenhaftung und kein Magnet zur Ideallinie“): kein
@@ -272,6 +273,14 @@ export class Race {
     this.mutOn = opts.mut ?? (MUT.an && ((env.meta && env.meta.diff) || 0) >= MUT.minDiff);
     this.gates = this.mutOn ? this.placeGates() : [];
     this.mutSeen = this.gates.map(() => null); this.muts = 0; this.mutMiss = 0;
+    // Spielspaß n2 „Ohne Crash“-Stern (stern.js): Rundenziel, geht beim ersten Crash oder Reset verloren
+    this.sternZiel = opts.stern ?? (STERN.an && !this.autopilotOnly && !!env.meta);
+    this.sternOk = this.sternZiel;
+  }
+  sternWeg(why) {
+    if (!this.sternOk || this.state === 'finished') return;
+    this.sternOk = false;
+    this.emit('sternweg', { why });
   }
   placeGates() {
     const L = this.env.track.line, I = this.env.ideal;
@@ -305,6 +314,7 @@ export class Race {
       if (!this.cdMode) this.charges.nitro = 1;
       else if (!(this.charges.nitro >= 1) && this.nitroT < 0) { this.cd.nitro = 0; this.charges.nitro = 1; now = true; this.emit('xready', { k: 'nitro' }); }
       this.lohnStunt(x);
+      if (MUT.schub > 0) this.lb = { t: 0, dur: MUT.schub, k: NITRO.k * MUT.schubK, stufe: 0, mut: true };
     }
     this.emit('mut', { k, pts: MUT.pts, nitroNow: now || !!x.nitroNow, nitroSec: x.nitroSec || 0, nitroFull: !!x.nitroFull });
   }
@@ -1248,6 +1258,7 @@ export class Race {
 
   onCrash() {
     this.crashes++;
+    this.sternWeg('crash');
     if (!this.autopilotOnly) { const sr = this.stunts.crash(this.car); if (sr) { this.lohnStunt(sr); this.emit('stunt', sr); } }
     // Schwere fürs Crash-Geräusch (n16): Aufprall-Tempo senkrecht zur Wand/zum Boden bzw. Fahrtempo
     const ci = this.car.crash.info, sev = { v: +this.car.speed().toFixed(1), imp: ci && ci.vn ? -ci.vn : 0 };
@@ -1409,7 +1420,7 @@ export class Race {
       const lv = landBoostLevel(B.t, B.dur);
       if (lv <= 0 && B.t > B.dur) this.lb = null;
       else {
-        const cap = this.boostCap(idx), v = car.fwdSpeed();
+        const cap = B.mut ? Infinity : this.boostCap(idx), v = car.fwdSpeed();   // n2 Mut-Schub: ohne Deckel (das ist das Risiko)
         B.cap = cap; B.vMax = Math.max(B.vMax || 0, v);
         if (v < cap) car.boost = Math.max(car.boost, lv * B.k / NITRO.k);
         else B.capped = (B.capped || 0) + dt;
@@ -1702,6 +1713,7 @@ export class Race {
     if (this.simTime - (this.manT ?? -99) < RESET_GAP) return false;
     this.manT = this.simTime;
     this.manResets = (this.manResets || 0) + 1;
+    this.sternWeg('reset');
     if (this.state === 'wreck') {
       this.time += Math.max(0, this.wreckWait() - this.crashT);
       this.safeReset();

@@ -1,4 +1,5 @@
 // Bedienoberfläche (DOM): Laden, Menü, HUD, Touch-Steuerung, Pause, Ergebnis, Replay, Kino-Replay, Credits.
+import { sternMerken } from '../game/stern.js';
 import { fmtTime, daySeed } from '../core/util.js';
 import { ASSISTS, PENALTY, RESET_GAP, BRAKE_HELP_MODES, FAHRSTILE, FAHRSTIL_URL } from '../game/race.js';
 import { DIFFS } from '../track/generator.js';
@@ -898,7 +899,9 @@ export class UI {
     }
   }
   event(e, race) {
-    if (e.type === 'go') this.big('LOS!', 'go', 800);
+    if (e.type === 'go') { this.big('LOS!', 'go', 800); if (race && race.sternZiel) { clearTimeout(this._stT); this._stT = setTimeout(() => this.toast('⭐ Ziel: ohne Crash ins Ziel', 2200), 900); } }
+    else if (e.type === 'sternweg') { clearTimeout(this._stT); this._stT = setTimeout(() => this.toast('☆ Stern „Ohne Crash“ verloren', 1800), 1500); }
+    else if (e.type === 'mut') this.big(`⭐ MUT-TOR +${e.pts}<small>🔥 Schub${e.nitroNow ? ' · Nitro bereit' : ''}</small>`, 'cp', 1100);
     else if (e.type === 'checkpoint') {
       // n38 Zwischenzeit: Abstand zur Bestfahrt (blau schneller, rot langsamer), Banner etwas länger
       const dd = e.d != null && LOHN.zwischen ? `<b class="dt ${e.d < 0 ? 'fast' : 'slow'}">${fmtDelta(e.d)}</b>` : '';
@@ -1013,7 +1016,14 @@ export class UI {
     $('#replayui').classList.remove('show');
     const A = ASSISTS[race.assistKey];
     this.wipe(false);
-    const pen = race.penalties ? `<div class="rpen">💥 ${race.penalties} Strafe${race.penalties > 1 ? 'n' : ''} × ${PENALTY} s = +${race.penalties * PENALTY} s</div>` : (race.wreckOn ? '' : '<div class="rpen ok">✨ Ohne Crash – keine Strafzeit</div>');
+    // Spielspaß n2: „Ohne Crash“-Stern (stern.js)
+    let stern = '';
+    if (race.sternZiel) {
+      if (race.sternOk && !res.ab) { const m = sternMerken(env.meta.key, race.assistKey); stern = `<div class="rstern ok">⭐ Ohne Crash geschafft!${m.neu ? ' Neuer Stern' : ''} · ${m.gesamt} ⭐ gesammelt</div>`; }
+      else if (race.sternOk) stern = '<div class="rstern ok">⭐ Ohne Crash geschafft!</div>';
+      else stern = '<div class="rstern">☆ Stern verpasst – schaffst du es ohne Crash?</div>';
+    }
+    const pen = race.penalties ? `<div class="rpen">💥 ${race.penalties} Strafe${race.penalties > 1 ? 'n' : ''} × ${PENALTY} s = +${race.penalties * PENALTY} s</div>` : (race.wreckOn || race.sternZiel ? '' : '<div class="rpen ok">✨ Ohne Crash – keine Strafzeit</div>');
     // Leicht (n15): keine Bestzeit-Wertung – „Deine Zeit“ und die letzten Zeiten auf dieser Strecke
     // A/B-Vergleich per URL (n21): keine Wertung
     const best = res.easy ? this.timesHtml(res.list, true) : res.ab ? '<div class="prev">A/B-Vergleich (Link-Zusatz) – keine Bestzeit</div>' : res.isBest ? '<div class="rec">🏆 Neue Bestzeit!</div>' : (res.prev ? `<div class="prev">Bestzeit ${fmtTime(res.prev)} (${(res.time - res.prev >= 0 ? '+' : '') + (res.time - res.prev).toFixed(2).replace('.', ',')} s)</div>` : '');
@@ -1022,7 +1032,7 @@ export class UI {
     // n34: mit Gegnern Platz in der Überschrift und Zieltabelle (Feld abgeschlossen: Übrige hochgerechnet)
     const GS = this.a && this.a.gegnerStand ? this.a.gegnerStand() : null, gMe = GS ? GS.find((e) => e.spieler) : null;
     $('#result').innerHTML = `<div class="card${dk}"><h2>🏁 ${gMe ? (gMe.platz === 1 ? '🏆 Sieg!' : `Platz ${gMe.platz} von ${GS.length}`) : 'Ziel!'}</h2>${res.easy ? '<div class="ryour">Deine Zeit</div>' : ''}
-      <div class="rtime">${fmtTime(res.time)}</div>${pen}${best}${GS ? this.gegnerTabelle(GS) + (res.easy ? '' : '<div class="gnote">Bestzeiten-Liste „mit Gegnern“</div>') + (this.a.gegnerGummi && this.a.gegnerGummi() ? '<div class="gnote">🪢 Gegner blieben in deiner Nähe (Gummiband) – deine Zeit zählt normal</div>' : '') : ''}
+      <div class="rtime">${fmtTime(res.time)}</div>${pen}${stern}${best}${GS ? this.gegnerTabelle(GS) + (res.easy ? '' : '<div class="gnote">Bestzeiten-Liste „mit Gegnern“</div>') + (this.a.gegnerGummi && this.a.gegnerGummi() ? '<div class="gnote">🪢 Gegner blieben in deiner Nähe (Gummiband) – deine Zeit zählt normal</div>' : '') : ''}
       <div class="rmeta">${A.icon} ${A.name} · ${race.wreckOn ? '💥 Totalschaden an' : 'Totalschaden aus'} · ${race.extrasOn ? (race.cdMode ? `Extras: 🦘 ${race.used.hop}× 🔥 ${race.used.nitro}×` : `Extras: 🦘 ${race.used.hop ? '✓' : '–'} 🔥 ${race.used.nitro ? '✓' : '–'}`) : 'ohne Extras'} · ${env.meta.name} (${env.meta.key}) · Crashs ${race.crashes}${race.rewinds ? ' · Rückspulen ' + race.rewinds : ''}</div>
       <div class="row"><button class="big go" data-a="retry">🔁 Nochmal</button><button data-a="replay">📼 Replay</button>${race.film ? '<button data-a="cine">🎬 Highlights</button>' : ''}</div>
       <div class="row">${race.film && clipMime() ? (this.lastClip ? `<button data-a="clipshare">📤 Video (${(this.lastClip.blob.size / 1e6).toFixed(1).replace('.', ',')} MB)</button>` : '<button data-a="cliprec">🎥 Als Video</button>') : ''}<button data-a="next">🎲 Neue Strecke</button><button data-a="menu">☰ Menü</button></div>
