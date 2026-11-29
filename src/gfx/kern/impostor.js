@@ -9,6 +9,7 @@
 //   const mesh = impostorMesh(bib.art('tanne0'), [{ x, y, z, rot, s }], 'trees0', { patch: patchStaticShadow });
 // Atlas-Daten (impostor.json): { version, arten: { name: { farbe, normalen, N, zelle, radius, mitte, hoehe } } }
 //   radius = halbe Kantenlänge einer Ansicht (m), mitte = Höhe der Objektmitte über dem Fuß (m).
+import { schmuckUniforms } from '../schmuck.js';
 import * as THREE from 'three';
 import { OKT_GLSL } from './oktaeder.js';
 
@@ -64,6 +65,8 @@ export function impostorMaterial(art, opts = {}) {
     impFarbe: { value: art.farbe }, impNor: { value: art.nor }, impN: { value: art.N || 8 },
     impRadius: { value: art.radius }, impMitte: { value: art.mitte }, impRand: { value: 0.5 / (art.zelle || 128) },
     impTint: opts.tint || { value: new THREE.Vector3(1, 1, 1) }, impSchnee: opts.snow || { value: 0 },
+    // Spielspaß n2 (gfx/schmuck.js): sonnige Kronen-Oberseite, schattige Unterseite (Laub) – mehr Tiefe im Wald
+    dkSun: schmuckUniforms(THREE).dkSun, dkOn2: schmuckUniforms(THREE).dkOn2,
   };
   const fn = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -101,6 +104,7 @@ export function impostorMaterial(art, opts = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
       uniform sampler2D impFarbe, impNor; uniform float impN, impSchnee, impRand; uniform vec3 impTint;
+      uniform vec3 dkSun; uniform vec4 dkOn2;
       varying vec4 vImpA, vImpB, vImpC; varying vec3 vImpW, vImpX, vImpY, vImpZ;
       vec2 impAt( vec4 a ) { return ( a.zw + clamp( a.xy, impRand, 1.0 - impRand ) ) / impN; }   // nicht in die Nachbar-Zelle greifen
       vec3 impNW = vec3( 0.0, 1.0, 0.0 );
@@ -118,6 +122,10 @@ export function impostorMaterial(art, opts = {}) {
         diffuseColor.a *= c.a;
         // Schnee (Thema Winter): oben liegende Flächen weiß
         diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.9, 0.95 ), impSchnee * smoothstep( 0.5, 0.95, impNW.y ) * 0.8 );
+        if ( dkOn2.x > 0.5 ) {
+          float sk = clamp( 0.4 * smoothstep( -0.2, 0.9, impNW.y ) + 0.6 * max( 0.0, dot( impNW, dkSun ) ), 0.0, 1.0 );
+          diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.8, 0.85, 0.9 ), vec3( 1.25, 1.2, 0.98 ), sk ), impBlatt );
+        }
       }`)
       .replace('#include <color_fragment>', `#if defined( USE_COLOR_ALPHA )
         diffuseColor *= vColor;
@@ -129,7 +137,7 @@ export function impostorMaterial(art, opts = {}) {
   };
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); fn(sh, r); };
-  m.customProgramCacheKey = () => 'impostor' + (opts.einfach ? '1' : '3');
+  m.customProgramCacheKey = () => 'impostor' + (opts.einfach ? '1' : '3') + 'n2';
   if (opts.patch) opts.patch(m);   // z. B. patchStaticShadow (hängt sich hinten an)
   m.name = 'impostor_' + art.name;
   per[key] = m;

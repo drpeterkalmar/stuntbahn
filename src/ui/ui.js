@@ -1,4 +1,5 @@
 // Bedienoberfläche (DOM): Laden, Menü, HUD, Touch-Steuerung, Pause, Ergebnis, Replay, Kino-Replay, Credits.
+import { SCH } from '../gfx/schmuck.js';
 import { sternMerken } from '../game/stern.js';
 import { fmtTime, daySeed } from '../core/util.js';
 import { ASSISTS, PENALTY, RESET_GAP, BRAKE_HELP_MODES, FAHRSTILE, FAHRSTIL_URL } from '../game/race.js';
@@ -221,6 +222,12 @@ export class UI {
   wipe(on) {
     const W = $('#wipe'); W.style.opacity = ''; W.style.transition = ''; W.style.background = '';
     W.classList.toggle('in', !!on);
+  }
+  // Spielspaß n2 (gfx/schmuck.js): goldener Licht-Puls am Bildrand (Checkpoint), einmalige CSS-Animation
+  schein(k) {
+    let E = this._schein;
+    if (!E) { E = this._schein = document.createElement('div'); E.id = 'schein'; document.body.appendChild(E); }
+    E.className = ''; void E.offsetWidth; E.className = 'an ' + k;
   }
   flash() { this.wipe(true); clearTimeout(this._wt); this._wt = setTimeout(() => this.wipe(false), 90); }
   // Bestzeiten je Fahrhilfe (Mittel und Original; Leicht hat seit n15 keine) + Zeile mit der Liste der anderen
@@ -832,6 +839,11 @@ export class UI {
     $('#hud .best').textContent = b ? 'Beste ' + fmtTime(b.time) : '';
   }
   hud(race, env, ghost) {
+    // Spielspaß n2: Fahrtwind-Streifen am Bildrand, solange Nitro bzw. ein Schub brennt
+    if (SCH.nitro) {
+      const fw = race.state === 'running' && (race.nitroT >= 0 || (race.lb && race.lb.t < race.lb.dur));
+      if (fw !== this._fw) { this._fw = fw; let E = this._fwE; if (!E) { E = this._fwE = document.createElement('div'); E.id = 'fahrtwind'; document.body.appendChild(E); } E.className = fw ? 'an' : ''; }
+    }
     // Hinweis-Zeile: Stunt-Ansage (Leicht: „Looping voraus – Autopilot lenkt“) bzw. „Zurück zur Strecke – oder ↺ Reset“
     const hd = race.state === 'running' && race.hud ? race.hud : null, ht = hd ? hd.text : '';
     if (ht !== this._hint) {
@@ -1027,12 +1039,12 @@ export class UI {
     // Leicht (n15): keine Bestzeit-Wertung – „Deine Zeit“ und die letzten Zeiten auf dieser Strecke
     // A/B-Vergleich per URL (n21): keine Wertung
     const best = res.easy ? this.timesHtml(res.list, true) : res.ab ? '<div class="prev">A/B-Vergleich (Link-Zusatz) – keine Bestzeit</div>' : res.isBest ? '<div class="rec">🏆 Neue Bestzeit!</div>' : (res.prev ? `<div class="prev">Bestzeit ${fmtTime(res.prev)} (${(res.time - res.prev >= 0 ? '+' : '') + (res.time - res.prev).toFixed(2).replace('.', ',')} s)</div>` : '');
-    // n28 Deko: Zeit springt herein, Glanz läuft einmal darüber (Bestzeit golden); ?deko=0 und „Bewegung reduzieren“ ohne
-    const dk = new URLSearchParams(location.search).get('deko') !== '0' ? ` deko${res.isBest && !res.ab && !res.easy ? ' gold' : ''}` : '';
+    // n28 Deko: Zeit springt herein, Glanz läuft einmal darüber (Bestzeit golden); ?deko=n28 (bis 0.21.1 ?deko=0) und „Bewegung reduzieren“ ohne
+    const dk = new URLSearchParams(location.search).get('deko') !== 'n28' ? ` deko${res.isBest && !res.ab && !res.easy ? ' gold' : ''}` : '';
     // n34: mit Gegnern Platz in der Überschrift und Zieltabelle (Feld abgeschlossen: Übrige hochgerechnet)
     const GS = this.a && this.a.gegnerStand ? this.a.gegnerStand() : null, gMe = GS ? GS.find((e) => e.spieler) : null;
     $('#result').innerHTML = `<div class="card${dk}"><h2>🏁 ${gMe ? (gMe.platz === 1 ? '🏆 Sieg!' : `Platz ${gMe.platz} von ${GS.length}`) : 'Ziel!'}</h2>${res.easy ? '<div class="ryour">Deine Zeit</div>' : ''}
-      <div class="rtime">${fmtTime(res.time)}</div>${pen}${stern}${best}${GS ? this.gegnerTabelle(GS) + (res.easy ? '' : '<div class="gnote">Bestzeiten-Liste „mit Gegnern“</div>') + (this.a.gegnerGummi && this.a.gegnerGummi() ? '<div class="gnote">🪢 Gegner blieben in deiner Nähe (Gummiband) – deine Zeit zählt normal</div>' : '') : ''}
+      <div class="rtw">${SCH.sieg && (res.isBest && !res.ab && !res.easy || (gMe && gMe.platz === 1) || (race.sternZiel && race.sternOk)) ? '<i class="rstrahl"></i>' : ''}<div class="rtime">${fmtTime(res.time)}</div></div>${pen}${stern}${best}${GS ? this.gegnerTabelle(GS) + (res.easy ? '' : '<div class="gnote">Bestzeiten-Liste „mit Gegnern“</div>') + (this.a.gegnerGummi && this.a.gegnerGummi() ? '<div class="gnote">🪢 Gegner blieben in deiner Nähe (Gummiband) – deine Zeit zählt normal</div>' : '') : ''}
       <div class="rmeta">${A.icon} ${A.name} · ${race.wreckOn ? '💥 Totalschaden an' : 'Totalschaden aus'} · ${race.extrasOn ? (race.cdMode ? `Extras: 🦘 ${race.used.hop}× 🔥 ${race.used.nitro}×` : `Extras: 🦘 ${race.used.hop ? '✓' : '–'} 🔥 ${race.used.nitro ? '✓' : '–'}`) : 'ohne Extras'} · ${env.meta.name} (${env.meta.key}) · Crashs ${race.crashes}${race.rewinds ? ' · Rückspulen ' + race.rewinds : ''}</div>
       <div class="row"><button class="big go" data-a="retry">🔁 Nochmal</button><button data-a="replay">📼 Replay</button>${race.film ? '<button data-a="cine">🎬 Highlights</button>' : ''}</div>
       <div class="row">${race.film && clipMime() ? (this.lastClip ? `<button data-a="clipshare">📤 Video (${(this.lastClip.blob.size / 1e6).toFixed(1).replace('.', ',')} MB)</button>` : '<button data-a="cliprec">🎥 Als Video</button>') : ''}<button data-a="next">🎲 Neue Strecke</button><button data-a="menu">☰ Menü</button></div>

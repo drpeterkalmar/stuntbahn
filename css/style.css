@@ -527,3 +527,22 @@ button.big.aus { opacity: .5; }
   .onlobby .onqr { width: min(27vh, 112px); }
   .onlobby .onlinks .row > button { min-width: 0; padding: 8px 6px; font-size: 14px; }
 }
+
+/* Spielspaß n2 (gfx/schmuck.js): Saft bei Kernereignissen, nur einmalige bzw. kurze CSS-Animationen (kein Dauer-Loop im Leerlauf).
+   Checkpoint: goldener Licht-Puls am Bildrand · Nitro/Schub: Fahrtwind-Streifen am Rand · Ergebnis: Strahlenkranz hinter der Zeit */
+#schein { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; box-shadow: inset 0 0 60px 18px rgba(255, 196, 60, .55); }
+#schein.an { animation: schein .75s ease-out both; }
+@keyframes schein { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+#fahrtwind { position: fixed; inset: -6%; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .25s;
+  background: repeating-conic-gradient(from 0deg at 50% 56%, rgba(255, 255, 255, 0) 0deg 2.6deg, rgba(255, 255, 255, .2) 2.8deg 3.1deg, rgba(255, 255, 255, 0) 3.3deg 5.2deg);
+  -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 56%, transparent 55%, #000 100%); mask-image: radial-gradient(ellipse 62% 58% at 50% 56%, transparent 55%, #000 100%); }
+#fahrtwind.an { opacity: 1; animation: fahrtwind .18s linear infinite; }
+@keyframes fahrtwind { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(1.1deg) scale(1.04); } 100% { transform: rotate(2.2deg) scale(1); } }
+#result .rtw { position: relative; }
+#result .rstrahl { position: absolute; left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; pointer-events: none; z-index: 0; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 214, 90, .38) 0deg 9deg, rgba(255, 214, 90, 0) 9deg 22.5deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%); mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: strahl 7s ease-out both; }
+#result .rtw .rtime { position: relative; z-index: 1; }
+@keyframes strahl { 0% { opacity: 0; transform: rotate(-40deg) scale(.6); } 15% { opacity: 1; } 100% { opacity: .55; transform: rotate(60deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { #schein.an { animation-duration: 1.2s; } #fahrtwind.an { animation: none; opacity: .5; } #result .rstrahl { animation: none; opacity: .5; } }

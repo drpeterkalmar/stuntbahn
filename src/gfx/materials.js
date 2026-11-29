@@ -2,6 +2,7 @@
 //  - statischer Schatten (einmal gerenderte Sonnen-Tiefenkarte, "vorberechnetes Licht")
 //  - Fahrbahnmarkierungen (Randlinien, Mittelstreifen, Start/Ziel-Karo, Checkpoint-Linie)
 //  - Randsteine rot/weiß, Gras mit Kachel-Brechung
+import { schmuckUniforms } from './schmuck.js';
 import * as THREE from 'three';
 import { UNO } from './uno.js';
 import { mipBiasEinbauen } from './kern/taau.js';
@@ -186,6 +187,7 @@ function patchRoad(mat, detail = true) {
     sh.uniforms.sbKino = shadowUniforms.sbKino;
     if (detail) Object.assign(sh.uniforms, detailUniforms);
     Object.assign(sh.uniforms, wetterUniforms);   // n32: Wetter (0 = klar → Zweig übersprungen)
+    if (detail) Object.assign(sh.uniforms, schmuckUniforms(THREE));   // Spielspaß n2: Staubsaum
     sh.uniforms.zRefl = zeitUniforms.zRefl; sh.uniforms.zReflN = zeitUniforms.zReflN; sh.uniforms.zUpV = zeitUniforms.zUpV;   // n32 Nacht: Licht-Spiegelungen
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aRoad;\nvarying vec4 vRoad;')
@@ -196,6 +198,7 @@ function patchRoad(mat, detail = true) {
       float rRough = 0.0;   // sbKino: Uniform aus patchStaticShadow
       uniform float wWet, wPud, wSnow, wSlush; float sbPud = 0.0;   // n32: Wetter (gfx/wetter.js)
       ${ROAD_REFL_PARS}
+      ${detail ? 'uniform vec4 dkOn;' : ''}
       ${detail ? 'uniform sampler2D sbDetailNor; uniform float sbDetailK, sbDetailOn, sbDetailTile, sbDetailStr; uniform vec2 sbRut;' : ''}
       float rHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
       float rNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
@@ -226,6 +229,14 @@ function patchRoad(mat, detail = true) {
         float gum = exp( - x * x / ( hw * hw * 0.16 + 0.5 ) ) * ( 0.55 + 0.45 * rNoise( vec2( x * 0.7, s * 0.09 ) ) );
         diffuseColor.rgb *= ( 1.0 - 0.22 * gum ) * ( 1.0 + 0.1 * smoothstep( hw * 0.7, hw, abs( x ) ) );
         rRough -= 0.12 * gum;` : ''}
+        // Spielspaß n2 (gfx/schmuck.js): Staub-/Sandsaum an beiden Kanten – vom Rasen hereingetragener Schmutz, fleckig, außen
+        // dichter; die Kantenlinie bleibt sichtbar (wird danach darübergemalt)
+        if ( dkOn.w > 0.5 ) {
+          float ox = abs( x ) - hw;
+          float dust = smoothstep( -1.5, 0.0, ox ) * ( 0.45 + 0.55 * rNoise( vec2( x * 1.7, s * 0.35 ) ) ) * ( 0.7 + 0.3 * rNoise( vec2( x * 9.0, s * 4.0 ) ) );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.4, 0.35, 0.27 ), dust * 0.7 );
+          rRough += 0.08 * dust;
+        }
         float cell = floor( s / 31.0 ), h = rHash( vec2( cell, 7.7 ) );
         if ( h < 0.45 ) {
           float len = 3.0 + 9.0 * fract( h * 17.3 ), w = 0.9 + 1.4 * fract( h * 29.1 );
@@ -312,6 +323,7 @@ function patchGrass(mat) {
     sh.uniforms.sbKino = shadowUniforms.sbKino;
     Object.assign(sh.uniforms, themeUniforms);
     Object.assign(sh.uniforms, wetterUniforms);   // n32: Wetter
+    Object.assign(sh.uniforms, schmuckUniforms(THREE)); sh.uniforms.dkT = shadowUniforms.sbTime;   // Spielspaß n2 (gfx/schmuck.js)
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vGw;\nvarying vec3 vGn;\nvarying float vGy;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGw = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;\nvGy = ( modelMatrix * vec4( transformed, 1.0 ) ).y;\nvGn = normalize( mat3( modelMatrix ) * objectNormal );');
@@ -326,6 +338,7 @@ function patchGrass(mat) {
       uniform vec4 tSlope;
       uniform sampler2D tRockMap;
       uniform float wWet, wPud, wSnow, wSlush;   // n32: Wetter
+      uniform vec4 dkOn; uniform vec3 dkSun; uniform float dkT;   // Spielspaß n2
       float gHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
       float gNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
         return mix( mix( gHash( i ), gHash( i + vec2( 1, 0 ) ), f.x ), mix( gHash( i + vec2( 0, 1 ) ), gHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }`)
@@ -358,6 +371,27 @@ function patchGrass(mat) {
               vec3 fc = h1 < 0.4 ? vec3( 0.95, 0.93, 0.85 ) : h1 < 0.7 ? vec3( 0.98, 0.78, 0.12 ) : h1 < 0.86 ? vec3( 0.62, 0.38, 0.85 ) : vec3( 0.9, 0.22, 0.2 );
               diffuseColor.rgb = mix( diffuseColor.rgb, fc * 0.62, dot1 * min( 1.0, isl * 1.6 ) );
             }
+          }
+        }
+        // Spielspaß n2 (gfx/schmuck.js): Rasen nah an der Strecke – Mähstreifen (10 m, nur flach) und Halmkörnung (kantenweich,
+        // blendet mit der Pixelgröße aus → kein Flimmern); Windböen als helle Wellen, die über die Wiese ziehen. Nur Standard/Kino.
+        if ( tDekoK > 0.5 && dkOn.x + dkOn.y > 0.5 ) {
+          float vdS = length( vViewPosition ), nyS = normalize( vGn ).y, flatS = smoothstep( 0.88, 0.97, nyS );
+          if ( dkOn.x > 0.5 && vdS < 130.0 ) {
+            float nearS = 1.0 - smoothstep( 55.0, 130.0, vdS );
+            vec2 mq = mat2( 0.8, -0.6, 0.6, 0.8 ) * vGw;
+            float band = smoothstep( -0.35, 0.35, sin( mq.x * 0.6283 + gNoise( vGw * 0.05 ) * 0.8 ) );
+            diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.84, 0.86, 0.88 ), vec3( 1.1, 1.13, 1.04 ), band ), nearS * flatS );
+            vec2 gq = vGw * 7.0;
+            float aaS = 1.0 - smoothstep( 0.25, 0.9, length( fwidth( gq ) ) );
+            float gr = gNoise( gq ) * 0.6 + gNoise( gq * 2.7 + 3.0 ) * 0.4;
+            diffuseColor.rgb *= 1.0 + ( gr - 0.5 ) * 0.45 * nearS * aaS;
+          }
+          if ( dkOn.y > 0.5 ) {
+            vec2 wq = vGw * 0.018 + vec2( -0.075, -0.035 ) * dkT;
+            float wv = gNoise( wq ) * 0.65 + gNoise( wq * 2.3 + 5.0 ) * 0.35;
+            float gust = smoothstep( 0.56, 0.8, wv ) * flatS;
+            diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.13, 1.15, 1.04 ) + vec3( 0.01, 0.012, 0.004 ), gust * 0.75 );
           }
         }
         // Optik (28.09.2026): außerhalb des Streckenrasters Felder mit Hecken (Getreide, Acker, Raps, Wiese),
@@ -421,6 +455,12 @@ function patchGrass(mat) {
             diffuseColor.rgb = mix( diffuseColor.rgb, rcol, rock );
           }
         }
+        // Spielspaß n2: Hänge plastischer – zur Sonne warm und heller, abgewandt kühl und dunkler (Albedo, kostet ein Skalarprodukt)
+        if ( dkOn.z > 0.5 ) {
+          vec3 nnH = normalize( vGn );
+          float hk = smoothstep( 0.02, 0.18, 1.0 - nnH.y ), sdH = dot( nnH, dkSun );
+          diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.76, 0.83, 0.97 ), vec3( 1.15, 1.09, 0.92 ), smoothstep( -0.1, 0.6, sdH ) ), hk );
+        }
         if ( rr > ${(820 * WORLD_SCALE).toFixed(1)} ) {   // nur in der Ferne rechnen (nahe der Strecke kostet es nichts)
           float fo = smoothstep( ${(820 * WORLD_SCALE).toFixed(1)}, ${(1150 * WORLD_SCALE).toFixed(1)}, rr ) * smoothstep( 0.42, 0.6, gNoise( vGw * 0.0035 ) * 0.75 + gNoise( vGw * 0.02 ) * 0.25 );
           diffuseColor.rgb = mix( diffuseColor.rgb, tForest * ( 0.7 + 0.6 * gNoise( vGw * 0.09 ) ), clamp( fo * tForestK, 0.0, 1.0 ) );
@@ -441,7 +481,7 @@ function patchGrass(mat) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       ${GRASS_ROUGH_GLSL}`);
   };
-  fn.tag = 'grass2';
+  fn.tag = 'grass2n2';
   addPatch(mat, fn);
 }
 

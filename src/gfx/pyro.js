@@ -3,6 +3,7 @@
 // setzt je Bild nur Uniforms. Funken liegen als Strich entlang ihrer Flugrichtung (Bewegungsspur), Glut wächst und
 // verglüht, Konfetti flattert deckend, der Bodenschein liegt flach auf der Fahrbahn und leuchtet mit den Fontänen bzw.
 // den Blitzen. Mischung „vormultipliziert“ (eins + eins − Alpha): leuchtende Teile addieren (Alpha 0), Konfetti deckt.
+import { SCH } from './schmuck.js';
 import * as THREE from 'three';
 import { pyroPlan, flashAt, KIND } from '../game/zielshow.js';
 
@@ -41,11 +42,11 @@ void main() {
     p.x += sin(age * 4.3 + sw) * 0.5 * min(1.0, age); p.z += cos(age * 3.7 + sw) * 0.5 * min(1.0, age);
     vec4 mv = viewMatrix * vec4(p, 1.0);
     float rot = age * (2.0 + 3.0 * a3.w) + sw, flip = 0.25 + 0.75 * abs(cos(age * 7.0 + sw * 2.0));
-    vec2 q = vec2(position.x * flip, position.y * 0.62) * size;
+    vec2 q = vec2(position.x * flip * ${SCH.konfetti ? '0.5' : '1.0'}, position.y * ${SCH.konfetti ? '1.2' : '0.62'}) * size;   // n2: Papierstreifen
     q = vec2(q.x * cos(rot) - q.y * sin(rot), q.x * sin(rot) + q.y * cos(rot));
     mv.xy += q;
     float fade = 1.0 - smoothstep(0.85, 1.0, u);
-    vC = vec4(col * (0.55 + 0.45 * flip), fade * smoothstep(0.4, 1.5, -mv.z));
+    vC = vec4(col * (0.55 + 0.45 * flip)${SCH.konfetti ? ' + vec3(0.45) * pow(flip, 10.0)' : ''}, fade * smoothstep(0.4, 1.5, -mv.z));   // n2: Glanz beim Kippen
     gl_Position = projectionMatrix * mv;
     return;
   }

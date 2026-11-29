@@ -1,6 +1,7 @@
 // Deko (n28, Peter 05.10.2026: „ressourcenschonend verschönern … mehr Details und Eye Candy“): Wolken am Himmel,
 // Vogelschwärme. Alles im Spiel erzeugt (0 KB Download), je ein Draw-Call, Bewegung im Shader aus der Zeit (keine
-// CPU-Arbeit je Bild). ?deko=0 = Aussehen wie bis n29 (alles hier aus); ?deko=aus = ohne Streckenrand-Deko (bis n29: ?deko=0).
+// CPU-Arbeit je Bild). ?deko=n28 = Aussehen wie bis n29 (alles hier aus; bis 0.21.1 hieß das ?deko=0 – seit Spielspaß n2
+// schaltet ?deko=0 nur die n2-Verschönerungen aus, gfx/schmuck.js); ?deko=aus = ohne Streckenrand-Deko (bis n29: ?deko=0).
 import * as THREE from 'three';
 import { UNO } from './uno.js';
 import { GLATT } from '../core/glatt.js';   // n42: durchsichtig + beidseitig in einem Durchgang
@@ -9,7 +10,7 @@ import { decoUniforms } from './deco.js';
 import { WETTER_AIR, wetterTeilchen } from '../track/wetter.js';
 
 const Q = globalThis.location ? new URLSearchParams(globalThis.location.search) : new URLSearchParams();
-export const DEKO = Q.get('deko') !== '0';
+export const DEKO = Q.get('deko') !== 'n28';
 // „Bewegung reduzieren“ (Betriebssystem): kein Kameraschütteln, weniger Teilchen in der Luft
 export const REDUCED = !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches);
 

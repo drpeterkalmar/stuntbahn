@@ -65,6 +65,7 @@ import { KinoLook } from './gfx/kinolook.js';
 import { mipBiasEinbauen } from './gfx/kern/taau.js';
 import { loadDecoAssets, decoUniforms, GB } from './gfx/deco.js';
 import { kulisseTick } from './gfx/kulisse.js';
+import { SCH, DEKO2, REDUCED2, setSchmuckSun } from './gfx/schmuck.js';
 import { DEKO, REDUCED, makeBirds, AirMotes, makeBrakeLights } from './gfx/deko.js';
 import { daySeed, zeitlimit } from './core/util.js';
 import { GLATT } from './core/glatt.js';   // n42 Ruckeln + langsamer Start: Schalter der Maßnahmen
@@ -1511,6 +1512,7 @@ function actionKamera(pose, rdt) {
 function handleEvents() {
   for (const e of race.events) {
     ui.event(e, race);
+    if (DEKO2 && mode === 'race') schmuckEreignis(e);
     sound.event(e);
     // Auto versetzt (Reset/Überspringen/Rückspulen): Kamera neu ansetzen, keine Zwischenbild-Interpolation
     if (e.type === 'reset' || e.type === 'skip' || e.type === 'rewind') { rig.init = false; prevPose = null; blurCut = true; }
@@ -1602,6 +1604,33 @@ function carLocalBox(cv) {
   return box;
 }
 
+const schSunV = new THREE.Vector3();
+// Spielspaß n2 (gfx/schmuck.js): „Saft“ bei Kernereignissen – Checkpoint: Funkenfontänen links/rechts vom Auto (fliegen mit) +
+// goldener Licht-Puls am Bildrand; Landung nach einem Sprung: Staubring auf der Fahrbahn + kurzer Kamerastoß. Nutzt die
+// vorhandenen Funken/Teilchen (keine neuen Draw-Calls), auf „Einfach“ halbiert.
+const schV = { p: new THREE.Vector3(), v: new THREE.Vector3() }, schStaub = new THREE.Color(0.72, 0.66, 0.55);
+function schmuckEreignis(e) {
+  const c = race && race.car;
+  if (!c || !fx) return;
+  const F = c.frame, k = quality.tier === 0 ? 0.5 : 1;
+  if (SCH.cpfx && e.type === 'checkpoint') {
+    if (fx.sparks) for (let i = 0; i < 28 * k; i++) {
+      const sd = i % 2 ? 1 : -1, up = 4.5 + Math.random() * 4, out = 2 + Math.random() * 3;
+      fx.sparks.spawn(c.pos.x + F.r.x * sd * 1.1 + F.u.x * 0.4, c.pos.y + F.r.y * sd * 1.1 + F.u.y * 0.4, c.pos.z + F.r.z * sd * 1.1 + F.u.z * 0.4,
+        c.v.x * 0.92 + F.r.x * sd * out + F.u.x * up + (Math.random() - 0.5) * 1.5, c.v.y * 0.92 + F.r.y * sd * out + F.u.y * up, c.v.z * 0.92 + F.r.z * sd * out + F.u.z * up + (Math.random() - 0.5) * 1.5,
+        0.55 + Math.random() * 0.5, c.pos.y - 0.5);
+    }
+    ui.schein('cp');
+  } else if (SCH.landung && e.type === 'stunt' && e.landing && e.landing !== 'crash' && !e.hop) {
+    if (fx.parts) for (let i = 0; i < 16 * k; i++) {
+      const a = i / 16 * 6.283, sp = 3 + Math.random() * 2.5;
+      schV.p.set(c.pos.x + Math.cos(a) * 1.2, c.pos.y - 0.35, c.pos.z + Math.sin(a) * 1.2);
+      schV.v.set(Math.cos(a) * sp + c.v.x * 0.3, 0.6 + Math.random() * 0.6, Math.sin(a) * sp + c.v.z * 0.3);
+      fx.parts.spawn(schV.p, schV.v, 0.9, 2.2, 0.9 + Math.random() * 0.5, schStaub, 0.42);
+    }
+    if (!REDUCED2) rig.shake = Math.max(rig.shake, 0.55);
+  }
+}
 const tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion();
 // Kulissen (n20): Zuschauer jubeln, wenn in ihrer Nähe ein Stunt läuft (Sprung, Looping, Röhre) oder das Auto ins Ziel
 // kommt – Rennen, Replay und Kino-Replay. Ort = Auto, Stärke steigt schnell (0,25 s) und klingt langsam ab (3 s).
@@ -1650,6 +1679,7 @@ function render(rdt) {
   // steht der Regen fast in der Luft (main frame: weltUhr), im Menü wie bisher Echtzeit
   if (mode === 'menu') weltUhr = performance.now() / 1000;
   decoUniforms.uTime.value = shadowUniforms.sbTime.value = app.fixTime ?? weltUhr;
+  setSchmuckSun(schSunV.subVectors(sun.position, sun.target.position));   // Spielspaß n2: Hang-Licht (Sonne folgt dem Auto)
   shadowUniforms.sbKino.value = kino && kino.pipeline ? kino.level : 0;   // Fahrbahn-Details des Kino-Looks
   shadowUniforms.sbCloudOn.value = quality.tier > 0 && !quality.decoLite && params.get('wolken') !== '0' ? 1 : 0;
   // Automatik „Deko sparsam“: Gras/Blumen und Büsche ausblenden (Welt nicht neu bauen)
