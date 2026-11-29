@@ -115,8 +115,10 @@ ok(W.wetterLook('schnee', 'alpen', 2).snow === 1 && W.wetterLook('schnee', 'alpe
 {
   globalThis.matchMedia = () => ({ matches: false });
   const { AirMotes, AIR } = await import('../../src/gfx/deko.js');
-  const sc = new THREE.Scene(), a = new AirMotes(sc), n = () => a.mesh.geometry.instanceCount;
-  a.set('land', 2, null); ok(n() === AIR.land.n && a.u.uKind.value === AIR.land.kind, 'klar/Land wie bis n31 (Pollen 220)');
+  const sc = new THREE.Scene(), a = new AirMotes(sc), n = () => (a.mesh.visible ? a.mesh.geometry.instanceCount : 0);   // unsichtbar = keine Teilchen (n47 Land)
+  // n47 (0.21.0, gfx/uno.js): im Land-Look keine Pollen-Punkte mehr (Peter: wirkte wie Staub) – ?look=alt hätte sie weiter
+  const { UNO } = await import('../../src/gfx/uno.js');
+  a.set('land', 2, null); ok(UNO ? n() === 0 : n() === AIR.land.n && a.u.uKind.value === AIR.land.kind, UNO ? 'klar/Land (n47-Look): keine Pollen' : 'klar/Land wie bis n31 (Pollen 220)');
   a.set('winter', 1, null); ok(n() === Math.round(AIR.winter.n * 0.7) && a.u.uKind.value === 0, 'klar/Winter wie bis n31');
   a.set('land', 0, null); ok(n() === 0, 'klar/Einfach: keine Luft-Teilchen (wie bis n31)');
   a.set('land', 2, null, 'regen'); ok(a.u.uKind.value === 4 && n() === W.WETTER_AIR.regen.n && a.mat.blending === THREE.NormalBlending, 'Regen/Kino: Streifen, volle Menge');
