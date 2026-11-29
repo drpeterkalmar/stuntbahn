@@ -1,7 +1,7 @@
 # Stuntbahn n2: Spielspaß-Ideen umsetzen und Grafik verschönern (29.11.2026)
 
 Auftrag Peter (28.11.): „alles umsetzen, und die Grafik überall verschönern“. Basis: `BERICHT_spielspass-stuntbahn-n1.md` (0.21.1).
-Ergebnis-Version **__VERSION__**.
+Ergebnis-Version **0.22.0**.
 
 ## Abschluss
 - Neu: Auf jeder Strecke gibt es jetzt einen **Stern für eine Fahrt ohne Crash**. Ein Crash oder Reset kostet ihn. So kann man jetzt auch auf eine zweite Art verlieren.
@@ -12,7 +12,7 @@ Ergebnis-Version **__VERSION__**.
 - Nicht übernommen: das „Mut-Tor“ (riskante Linie vor Kurven). Im Test brachte es keinen Zeitgewinn und kein zusätzliches Risiko. Es bleibt nur zum Ausprobieren mit `?mut=1`.
 - Alter Look zum Vergleich: Link mit `?deko=0`.
 
-SCHOEN-ERGEBNIS: spiel=stuntbahn note_vor=0.94 note_nach=1.00 gate=ja version=__VERSION__ ideen_umgesetzt=2 verschoenerungen=10 p95_delta=+5%
+SCHOEN-ERGEBNIS: spiel=stuntbahn note_vor=0.94 note_nach=1.00 gate=ja version=0.22.0 ideen_umgesetzt=2 verschoenerungen=10 p95_delta=+5%
 
 ## Neu in Alltagssprache
 1. **⭐ Stern „Ohne Crash“** (Idee 2 aus n1)
@@ -151,6 +151,10 @@ Rohdaten: `tests/perf/2026-11-29_n2_*.json`.
   - `test_touch` hochkant (n47-Kamera)
 - Die volle Node-Sammlung braucht hier über 1 h und lief nicht ganz durch. Die Bildraten-Messung hätte sie verfälscht, daher die gezielte Auswahl der betroffenen Bereiche.
 - Fahrgefühl, Rempler, Drift, Aufholen unverändert: test_drift, test_n45 und test_assists grün. Die Stern-Logik ändert keine Physik (Node-Fahrt mit/ohne Stern bitgleich).
+
+## Live
+- 0.22.0 live am 29.11.: `src/build.js` auf GitHub Pages = Build `4d7f8c4e7c` (= lokal), `index.html` HTTP 200, `schmuck.js`/`stern.js`/`mut.js` im Service-Worker.
+- G3 gegen die Live-Seite (hochkant): Sieg Platz 1, Niederlage Platz 3, **0 pageerrors, 0 Konsolenfehler** (Spur `tests/spass/shots/g3_live_n2/trace_hoch.json`).
 
 ## A/B-Links
 - Look 0.21.1: `https://drpeterkalmar.github.io/stuntbahn/?deko=0`
