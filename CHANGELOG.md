@@ -2,7 +2,7 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
-## __VERSION__ – 29.11.2026 (Spielspaß n2: Ohne-Crash-Stern, schönere Welt)
+## 0.22.0 – 29.11.2026 (Spielspaß n2: Ohne-Crash-Stern, schönere Welt)
 - **⭐ „Ohne Crash“-Stern:** neues Rundenziel auf allen Strecken – der erste Crash oder Reset nimmt den Stern, die Ergebniskarte zeigt
   ⭐ geschafft / ☆ verpasst und die gesammelten Sterne. `?stern=0` = alt. Bestzeiten bleiben unverändert (eigener Speicher).
 - **HUD:** Strafzeile und Stunt-Punkte oben links mit dunkler Unterlage, lesbar vor hellem Himmel. `?hudunter=0` = alt.

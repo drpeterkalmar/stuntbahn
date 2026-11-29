@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '801799fb64';
+const VERSION = '4d7f8c4e7c';
 const CACHE = 'stuntbahn-' + VERSION;
 const ASSETS = [
   './',
@@ -82,6 +82,7 @@ const ASSETS = [
   'src/game/input.js',
   'src/game/jumpassist.js',
   'src/game/lohn.js',
+  'src/game/mut.js',
   'src/game/online.js',
   'src/game/onlineprobe.js',
   'src/game/onlinespiel.js',
@@ -90,6 +91,7 @@ const ASSETS = [
   'src/game/rennfeld.js',
   'src/game/replay.js',
   'src/game/sammlung.js',
+  'src/game/stern.js',
   'src/game/store.js',
   'src/game/stunts.js',
   'src/game/trklib.js',
@@ -127,6 +129,7 @@ const ASSETS = [
   'src/gfx/schadenlook.js',
   'src/gfx/schadenvis.js',
   'src/gfx/scheibe.js',
+  'src/gfx/schmuck.js',
   'src/gfx/themes.js',
   'src/gfx/tiere.js',
   'src/gfx/tierform.js',
