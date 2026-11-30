@@ -8,7 +8,7 @@
 var FFS = [
   { k: "hill", a: 2950, l: 44, H: 2.6 },
   { k: "hill", a: 5282, l: 44, H: 2.6 },
-  { k: "loop", a: 5460, l: 44, R: 11, A: 5.8 },
+  { k: "loop", a: 5460, l: 44, R: 11, A: 5.3 },
   { k: "cork", a: 5650, l: 84, H: 5.2, U: 5 },
   { k: "hill", a: 606, l: 44, H: 2.4 },
 ];
@@ -31,7 +31,7 @@ function FFhh(S, s) {
   d = ((Math.sqrt(L * L + 1.7) - Math.sqrt(x * x + 1.7)) * L) / (Math.sqrt(L * L + 1.7) - 1.3038);
   var t = d / L,
     a = 0.35;
-  return S.H * (t < a ? (t * t) / (a * (2 - a)) : (2 * t - a) / (2 - a)) + 0.09 * Math.min(1, d / 0.8);
+  return S.H * (t < a ? (t * t) / (a * (2 - a)) : (2 * t - a) / (2 - a)) + 0.09 * ((t = Math.min(1, (L - Math.abs(x)) / 0.8)) * t * (3 - 2 * t));
 }
 function FFg(s, lat) {
   var S = FFat(s);
@@ -53,7 +53,7 @@ function FFc(S, s, o) {
     c;
   if ("loop" == S.k) {
     ((a = FFT * u), (b = Math.sin(a)), (c = Math.cos(a)));
-    ((fo = S.R * b), (yo = S.R * (1 - c)), (wo = -S.A * b * (1 - c)));
+    ((fo = S.R * b), (yo = S.R * (1 - c)), (wo = -S.A * b * b * b));
     ((FFq[0] = ch), (FFq[1] = 0), (FFq[2] = -sh));
   } else {
     ((a = FFT * (u - Math.sin(FFT * u) / FFT)), (b = Math.sin(a)), (c = Math.cos(a)));
@@ -134,20 +134,20 @@ function FFJ(c, dt) {
   ((c.ay0 = a), (c.ap0 = c.ap || 0));
   if (c.aj) {
     ((vy -= FFG * dt), (a += vy * dt));
-    c.at = (c.at || 0) + dt;
+    c.ati = (c.ati || 0) + dt;
     if (a <= g) {
-      ((a = g), (c.aj = 0), (c.al = Math.min(1, Math.max(0, (gs - vy) / 14))), (vy = gs));
-      c === G.P && "function" == typeof Dp && (Dp(4 + 10 * c.al), c.at > 0.55 && bonus(10 * Math.round(3 + 6 * Math.min(1, c.at / 1.6)), "BIG AIR"));
-      c.at = 0;
+      ((a = g), (c.aj = 0), (c.ali = Math.min(1, Math.max(0, (gs - vy) / 14))), (vy = gs));
+      c === G.P && "function" == typeof Dp && (Dp(4 + 10 * c.ali), c.ati > 0.55 && bonus(10 * Math.round(3 + 6 * Math.min(1, c.ati / 1.6)), "BIG AIR"));
+      c.ati = 0;
     }
-  } else if (gs < vy - FFG * dt - 0.6 && a > 0.3) {
+  } else if (gs < vy - FFG * dt - 0.03 && a > 0.3) {
     ((c.aj = 1), (vy -= FFG * dt), (a += vy * dt));
     a <= g && ((a = g), (c.aj = 0), (vy = gs));
   } else ((a = g), (vy = gs));
   ((c.agl = g), (c.ay = a), (c.ayv = vy));
   tg = Math.atan2(vy, Math.max(c.v, 6));
   c.ap = c.ap0 + (tg - c.ap0) * Math.min(1, dt * (c.aj ? 5 : 30));
-  c.al > 0 && (c.al = Math.max(0, c.al - 3 * dt));
+  c.ali > 0 && (c.ali = Math.max(0, c.ali - 3 * dt));
   if (S && "hill" != S.k) {
     c.v < 14 && (c.v += (14 - c.v) * Math.min(1, 4 * dt));
     tg = S.W - 0.45 - (c.hx || 0.9);
@@ -155,8 +155,8 @@ function FFJ(c, dt) {
   }
   if (c === G.P && "function" == typeof bonus) {
     tg = S && "hill" != S.k ? S : null;
-    c.as && c.as !== tg && c.aw > 0.8 * c.as.l && bonus(100, "loop" == c.as.k ? "LOOPING" : "CORKSCREW");
-    tg ? (c.as === tg ? (c.aw += c.v * dt / FF3(s).k) : ((c.as = tg), (c.aw = 0))) : (c.as = null);
+    c.asi && c.asi !== tg && c.awi > 0.8 * c.asi.l && bonus(100, "loop" == c.asi.k ? "LOOPING" : "CORKSCREW");
+    tg ? (c.asi === tg ? (c.awi += c.v * dt / FF3(s).k) : ((c.asi = tg), (c.awi = 0))) : (c.asi = null);
   }
 }
 /* Hangabtrieb in Fahrtrichtung +s (dy/ds) */
@@ -385,7 +385,7 @@ var FFX = {
   portal: function (B, S, W) {
     var X = FFX,
       sm = S.a + S.l / 2,
-      L = S.A * 1.3 + W + 2.2,
+      L = S.A + W + 2.4,
       Ht = 2 * S.R + 3.2,
       j,
       k,

@@ -69,7 +69,7 @@ if __name__ == '__main__':
     for n in names:
         for name, js in SETS[n]:
             ev('(()=>{' + js + ' return 1})()')
-            st = wait_frames(3)
+            st = wait_frames(2)
             p = os.path.join(ROOT, 'shots', f'{tag}{name}.jpg')
             call({'op': 'shot', 'path': p, 'q': 0.9})
             print(name, st, os.path.getsize(p), flush=True)

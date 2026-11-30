@@ -40,7 +40,7 @@ globalThis; ctx.G = { a: 0, dir: 1, ac: 0 }; ctx.Ep = 1 / 120;
 vm.runInContext('function Ih(t){return t.bp?0:lt(G.a+G.dir*t.D)}', ctx);
 for (const v of [8, 20, 35, 50, 65]) {
   const S = T.FFS[1], c = { D: S.a - 5, lat: 0, v, bp: 0 }; let air = 0, maxh = 0, land = null, t = 0, off = null, impact = 0;
-  for (let i = 0; i < 120 * 12; i++) { c.D += v / 120; t += 1 / 120; const was = c.aj; T.FFJ(c, 1 / 120); if (c.aj) { air += 1 / 120; if (off == null) off = c.D; } if (was && !c.aj) { land = c.D; impact = c.al; } maxh = Math.max(maxh, c.ay || 0); if (c.D > S.a + S.l + 5 && !c.aj && land) break; }
-  console.log(`  Hügel @${S.a} v=${v} m/s: Abheben s=${off && off.toFixed(1)}, Flugzeit ${air.toFixed(2)} s, Gipfel ${maxh.toFixed(2)} m, Landung s=${land && land.toFixed(1)} (${land ? (land - off).toFixed(0) : '-'} m), Aufprall ${impact.toFixed(2)}`);
+  for (let i = 0; i < 120 * 12; i++) { c.D += v / 120; t += 1 / 120; const was = c.aj; T.FFJ(c, 1 / 120); if (c.aj) { air += 1 / 120; if (off == null) off = c.D; } if (was && !c.aj) { land = c.D; impact = c.ali || 0; } maxh = Math.max(maxh, c.ay || 0); if (c.D > S.a + S.l + 5 && !c.aj && land) break; }
+  console.log(`  Hügel @${S.a} v=${v} m/s: Abheben s=${off && off.toFixed(1)}, Flugzeit ${air.toFixed(2)} s, Gipfel ${maxh.toFixed(2)} m, Landung s=${land && land.toFixed(1)} (${land ? (land - off).toFixed(0) : '-'} m), Aufprall ${(impact||0).toFixed(2)}`);
 }
 console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);
