@@ -8,8 +8,8 @@
 var FFS = [
   { k: "hill", a: 2950, l: 44, H: 2.6 },
   { k: "hill", a: 5282, l: 44, H: 2.6 },
-  { k: "loop", a: 5460, l: 44, R: 11, A: 5.3 },
-  { k: "cork", a: 5650, l: 84, H: 5.2, U: 5 },
+  { k: "loop", a: 5460, l: 44, R: 11, A: 3.5, N: 2.7, e: 0.2273 },
+  { k: "cork", a: 5650, l: 84, H: 5.2, U: 5, N: 2.9, e: 0.14 },
   { k: "hill", a: 606, l: 44, H: 2.4 },
 ];
 var FFG = 13, // Fallbeschleunigung im Flug (m/s²), etwas über 9,81 = knackiger
@@ -52,8 +52,12 @@ function FFc(S, s, o) {
     b,
     c;
   if ("loop" == S.k) {
-    ((a = FFT * u), (b = Math.sin(a)), (c = Math.cos(a)));
-    ((fo = S.R * b), (yo = S.R * (1 - c)), (wo = -S.A * b * b * b));
+    a = (u - S.e) / (1 - 2 * S.e);
+    ((a = FFT * (a < 0 ? 0 : a > 1 ? 1 : a)), (b = Math.sin(a)), (c = Math.cos(a)));
+    ((fo = S.R * b), (yo = S.R * (1 - c)));
+    /* Querversatz: bis zur Kreuzung der Schenkel (rund 55°) weich auf -A, dann gleichmäßig über den Scheitel nach +A */
+    ((b = Math.min(1, a / 0.95)), (c = Math.min(1, (FFT - a) / 0.95)));
+    wo = (-S.A * b * b * (3 - 2 * b) * c * c * (3 - 2 * c) * (Math.PI - a)) / (Math.PI - 0.95);
     ((FFq[0] = ch), (FFq[1] = 0), (FFq[2] = -sh));
   } else {
     ((a = FFT * (u - Math.sin(FFT * u) / FFT)), (b = Math.sin(a)), (c = Math.cos(a)));
@@ -62,6 +66,25 @@ function FFc(S, s, o) {
   }
   ((o[0] = q[0] + sh * fo + ch * wo), (o[1] = q[1] + yo), (o[2] = q[2] + ch * fo - sh * wo));
   return o;
+}
+/* halbe Deckbreite an der Stelle s: Looping und Korkenzieher verjüngen sich im Einlauf von der Fahrbahnbreite auf S.N */
+function FFwd(S, s) {
+  if (!S.N) return S.W;
+  var u = (s - S.a) / S.l,
+    x = Math.min(u, 1 - u) / S.e;
+  x = x < 0 ? 0 : x > 1 ? 1 : x;
+  return S.W - (S.W - S.N) * x * x * (3 - 2 * x);
+}
+/* Einfädeln: ab 70 m vor dem schmalen Deck wird der Fahrkorridor sanft verengt (gilt für alle Autos, beide Richtungen) */
+function FFfun(c, s, dt) {
+  for (var i = 0, S, x, t; i < FFS.length; i++)
+    if ((S = FFS[i]).N && s > S.a - 70 && s < S.a + S.l + 70) {
+      x = Math.max(S.a + S.e * S.l - s, s - (S.a + S.l - S.e * S.l), 0) / (70 + S.e * S.l);
+      x = x > 1 ? 1 : x;
+      t = S.N + (S.W - S.N) * x * x * (3 - 2 * x) - 0.45 - (c.hx || 0.9);
+      Math.abs(c.lat) > t && (c.lat += ((c.lat > 0 ? t : -t) - c.lat) * Math.min(1, 5 * dt));
+      return;
+    }
 }
 /* FF3(s) → null außerhalb; sonst {p Mittelpunkt, f vorn(+s), u oben, r quer(+lat), k Streckung |dp/ds|, w Einblendung 0..1} */
 function FF3(s) {
@@ -120,6 +143,7 @@ function FFJ(c, dt) {
   var s = Ih(c),
     S = c.bp ? null : FFat(s),
     a = c.ay || 0;
+  c.bp || FFfun(c, s, dt);
   if (!S && !a && !c.aj) {
     c.ay0 = 0;
     c.ap0 = c.ap || 0;
@@ -150,8 +174,6 @@ function FFJ(c, dt) {
   c.ali > 0 && (c.ali = Math.max(0, c.ali - 3 * dt));
   if (S && "hill" != S.k) {
     c.v < 14 && (c.v += (14 - c.v) * Math.min(1, 4 * dt));
-    tg = S.W - 0.45 - (c.hx || 0.9);
-    Math.abs(c.lat) > tg && (c.lat += ((c.lat > 0 ? tg : -tg) - c.lat) * Math.min(1, 6 * dt));
   }
   if (c === G.P && "function" == typeof bonus) {
     tg = S && "hill" != S.k ? S : null;
@@ -260,8 +282,8 @@ function FF3cam(c, dt) {
   if (!F) return c;
   var g = "undefined" != typeof Pl && Pl < 0 ? -1 : 1,
     m = "undefined" != typeof yu && yu ? yu.cam | 0 : 0,
-    D = 4.3 * [1, 1.922, -0.12, 1.3256, 2.7][m],
-    H = 1.9 * [1, 1.4505, 0.6, 1.1158, 1.9][m],
+    D = 4.3 * ([1, 1.922, 0.25, 1.3256, 2.7][m] || 1),
+    H = 1.9 * ([1, 1.4505, 0.62, 1.1158, 1.9][m] || 1),
     w = F.w,
     sc = cs,
     st = cs,
@@ -338,29 +360,37 @@ var FFX = {
   build: function (B, S) {
     var X = FFX,
       hill = "hill" == S.k,
-      W = S.W,
-      Wi = W - 0.3 /* Innenkante der Aufkantung */,
       Hk = 0.22,
-      n = Math.round(hill ? S.l : "loop" == S.k ? 96 : 80),
+      n = Math.round(hill ? S.l : "loop" == S.k ? 112 : 84),
       T = hill ? 0 : 0.8 /* Kastenträger */,
       top = X.cC,
       tm = 11,
-      strips = [
-        [-Wi, -Wi + 0.3, top],
-        [-Wi + 0.3, -Wi + 0.44, X.cW],
-        [-Wi + 0.44, -0.24, top],
-        [-0.24, -0.1, X.cYl],
-        [-0.1, 0.1, top],
-        [0.1, 0.24, X.cYl],
-        [0.24, Wi - 0.44, top],
-        [Wi - 0.44, Wi - 0.3, X.cW],
-        [Wi - 0.3, Wi, top],
-      ],
+      st = function (W) {
+        var Wi = W - 0.3; /* Innenkante der Aufkantung */
+        return [
+          [-Wi, -Wi + 0.3, top],
+          [-Wi + 0.3, -Wi + 0.44, X.cW],
+          [-Wi + 0.44, -0.24, top],
+          [-0.24, -0.1, X.cYl],
+          [-0.1, 0.1, top],
+          [0.1, 0.24, X.cYl],
+          [0.24, Wi - 0.44, top],
+          [Wi - 0.44, Wi - 0.3, X.cW],
+          [Wi - 0.3, Wi, top],
+        ];
+      },
       i,
       j,
       F0,
       F1,
-      s,
+      s0,
+      s1,
+      W0,
+      W1,
+      Wi0,
+      Wi1,
+      a0,
+      a1,
       col,
       nu0,
       nu1,
@@ -372,43 +402,43 @@ var FFX = {
       k0,
       k1;
     for (i = 0; i < n; i++) {
-      ((F0 = FFd(S, S.a + (S.l * i) / n)), (F1 = FFd(S, S.a + (S.l * (i + 1)) / n)));
-      for (j = 0; j < strips.length; j++) {
-        s = strips[j];
-        X.q(B, X.pt(F0, s[0], 0), X.pt(F0, s[1], 0), X.pt(F1, s[1], 0), X.pt(F1, s[0], 0), F0.u, F1.u, s[2], s[2] === top ? tm : 0);
-      }
-      /* Aufkantung beidseits: innen hoch, oben Warnfarbe in 2-m-Blöcken */
-      ((k0 = Hk * Math.min(1, (hill ? FFhh(S, S.a + (S.l * i) / n) : 9) / 0.5)), (k1 = Hk * Math.min(1, (hill ? FFhh(S, S.a + (S.l * (i + 1)) / n) : 9) / 0.5)));
+      ((s0 = S.a + (S.l * i) / n), (s1 = S.a + (S.l * (i + 1)) / n));
+      ((F0 = FFd(S, s0)), (F1 = FFd(S, s1)));
+      ((W0 = FFwd(S, s0)), (W1 = FFwd(S, s1)), (Wi0 = W0 - 0.3), (Wi1 = W1 - 0.3), (a0 = st(W0)), (a1 = st(W1)));
+      for (j = 0; j < a0.length; j++)
+        X.q(B, X.pt(F0, a0[j][0], 0), X.pt(F0, a0[j][1], 0), X.pt(F1, a1[j][1], 0), X.pt(F1, a1[j][0], 0), F0.u, F1.u, a0[j][2], a0[j][2] === top ? tm : 0);
+      /* Aufkantung beidseits: innen hoch, oben Warnfarbe in Blöcken */
+      ((k0 = Hk * Math.min(1, (hill ? FFhh(S, s0) : 9) / 0.5)), (k1 = Hk * Math.min(1, (hill ? FFhh(S, s1) : 9) / 0.5)));
       col = ((i / (n / (hill ? S.l / 2 : 44))) | 0) & 1 ? (hill ? X.cK : X.cR) : hill ? X.cYl : X.cW;
       for (j = -1; j <= 1; j += 2) {
         ((r0 = X.sc(F0.r, -j)), (r1 = X.sc(F1.r, -j)));
-        X.q(B, X.pt(F0, j * Wi, 0), X.pt(F0, j * Wi, k0), X.pt(F1, j * Wi, k1), X.pt(F1, j * Wi, 0), r0, r1, hill ? X.cC : X.cS, hill ? 11 : 4);
-        X.q(B, X.pt(F0, j * Wi, k0), X.pt(F0, j * W, k0), X.pt(F1, j * W, k1), X.pt(F1, j * Wi, k1), F0.u, F1.u, col, 0);
+        X.q(B, X.pt(F0, j * Wi0, 0), X.pt(F0, j * Wi0, k0), X.pt(F1, j * Wi1, k1), X.pt(F1, j * Wi1, 0), r0, r1, hill ? X.cC : X.cS, hill ? 11 : 0);
+        X.q(B, X.pt(F0, j * Wi0, k0), X.pt(F0, j * W0, k0), X.pt(F1, j * W1, k1), X.pt(F1, j * Wi1, k1), F0.u, F1.u, col, 0);
       }
       if (hill) {
         /* Betonwangen bis unter die Fahrbahn */
         for (j = -1; j <= 1; j += 2) {
-          var g0 = at(S.a + (S.l * i) / n, j * W),
-            g1 = at(S.a + (S.l * (i + 1)) / n, j * W),
+          var g0 = at(s0, j * W0),
+            g1 = at(s1, j * W1),
             nn = [j * F0.r[0], 0, j * F0.r[2]];
-          X.q(B, X.pt(F0, j * W, k0), [g0[0], g0[1] - 0.4, g0[2]], [g1[0], g1[1] - 0.4, g1[2]], X.pt(F1, j * W, k1), nn, nn, X.cC, 11);
+          X.q(B, X.pt(F0, j * W0, k0), [g0[0], g0[1] - 0.4, g0[2]], [g1[0], g1[1] - 0.4, g1[2]], X.pt(F1, j * W1, k1), nn, nn, X.cC, 11);
         }
         continue;
       }
-      /* Unterbau nur, wo er über der Fahrbahn liegt */
+      /* Kastenträger: Seitenflächen immer; Unterseite, Rückgrat, Rippen und Stützen nur, wo das Deck über der Fahrbahn liegt */
       ((nu0 = X.sc(F0.u, -1)), (nu1 = X.sc(F1.u, -1)));
-      ((a = P(S.a + (S.l * i) / n)[1] + 0.5), (b = P(S.a + (S.l * (i + 1)) / n)[1] + 0.5), (e = [0, 0, 0]));
-      for (j = -1; j <= 1; j += 2) e[j + 1] = X.pt(F0, j * (W + 0.1), -T - 0.2)[1] > a && X.pt(F1, j * (W + 0.1), -T - 0.2)[1] > b ? 1 : 0;
-      (e[0] || e[2]) && X.q(B, X.pt(F0, -W, -T), X.pt(F0, W, -T), X.pt(F1, W, -T), X.pt(F1, -W, -T), nu0, nu1, X.cU, 0);
+      ((a = P(s0)[1] + 0.5), (b = P(s1)[1] + 0.5), (e = [0, 0, 0]));
+      for (j = -1; j <= 1; j += 2) e[j + 1] = X.pt(F0, j * (W0 + 0.1), -T - 0.2)[1] > a && X.pt(F1, j * (W1 + 0.1), -T - 0.2)[1] > b ? 1 : 0;
+      (e[0] || e[2]) && X.q(B, X.pt(F0, -W0, -T), X.pt(F0, W0, -T), X.pt(F1, W1, -T), X.pt(F1, -W1, -T), nu0, nu1, X.cU, 0);
       for (j = -1; j <= 1; j += 2) {
-        X.q(B, X.pt(F0, j * W, Hk), X.pt(F0, j * W, -T), X.pt(F1, j * W, -T), X.pt(F1, j * W, Hk), X.sc(F0.r, j), X.sc(F1.r, j), X.cO, 0);
-        e[j + 1] && e[1 - j] && 0 == i % 4 && X.tube(B, X.pt(F0, j * (W - 0.3), -T), X.pt(F0, 0, -T - 0.75), 0.13, X.cO, 0);
-        e[j + 1] && 0 == i % 8 && F0.u[1] > 0.35 && X.foot(B, X.pt(F0, j * (W - 0.4), -T), 0.26);
+        X.q(B, X.pt(F0, j * W0, Hk), X.pt(F0, j * W0, -T), X.pt(F1, j * W1, -T), X.pt(F1, j * W1, Hk), X.sc(F0.r, j), X.sc(F1.r, j), X.cO, 0);
+        e[j + 1] && e[1 - j] && 0 == i % 4 && X.tube(B, X.pt(F0, j * (W0 - 0.3), -T), X.pt(F0, 0, -T - 0.7), 0.12, X.cO, 0);
+        e[j + 1] && 0 == i % 8 && F0.u[1] > 0.35 && X.foot(B, X.pt(F0, j * (W0 - 0.4), -T), 0.24);
       }
-      e[0] && e[2] && Ar(B, (a = X.pt(F0, 0, -T - 0.75))[0], a[1], a[2], 0.46, (b = X.pt(F1, 0, -T - 0.75))[0], b[1], b[2], 0.46, 10, X.cO, X.cO, 0);
+      e[0] && e[2] && Ar(B, (a = X.pt(F0, 0, -T - 0.7))[0], a[1], a[2], 0.4, (b = X.pt(F1, 0, -T - 0.7))[0], b[1], b[2], 0.4, 10, X.cO, X.cO, 0);
     }
-    "loop" == S.k && X.portal(B, S, W);
-    "cork" == S.k && X.arches(B, S, W);
+    "loop" == S.k && X.portal(B, S, S.N);
+    "cork" == S.k && X.arches(B, S, S.N);
   },
   /* Looping: zwei A-Türme (je zwei gespreizte Beine mit Riegeln und Kreuzverband), schwerer Querriegel über dem
      Scheitel, Arme von den Türmen zum Kastenträger, kurze Hänger am Scheitel */
@@ -449,14 +479,14 @@ var FFX = {
       }
       /* Arme zum Kastenträger an der Flanke */
       for (i = 0; i < 2; i++) {
-        F = FF3(S.a + S.l * (j < 0 ? [0.21, 0.31][i] : [0.69, 0.79][i]));
+        F = FF3(S.a + S.l * (S.e + (1 - 2 * S.e) * (j < 0 ? [0.2, 0.3][i] : [0.7, 0.8][i])));
         e = X.pt(F, j * W, -0.4);
         k = Math.min(0.92, Math.max(0.1, (e[1] - f[0][1]) / (t[1] - f[0][1])));
         X.tube(B, e, lv(f[i], t, k), 0.2, X.cO, 0);
       }
     }
     Ar(B, tops[0][0], tops[0][1], tops[0][2], 0.4, tops[1][0], tops[1][1], tops[1][2], 0.4, 10, X.cS, X.cS, 0);
-    for (k = 0.46; k < 0.55; k += 0.04) {
+    for (k = 0.45; k < 0.56; k += 0.05) {
       F = FF3(S.a + S.l * k);
       for (j = -1; j <= 1; j += 2) {
         e = X.pt(F, j * (W - 0.2), -0.8);

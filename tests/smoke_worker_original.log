@@ -1,0 +1,6 @@
+URL http://127.0.0.1:8754/ref/original_v10.html
+geladen nach 105 s: {"rt": "worker", "go": "START", "dis": false, "ar": null, "errs": [], "rw": {"fr": 4, "st": 0}, "fr": 4, "ui": "", "sp": "START press Enter or click", "msg": "", "pe": [], "ti": "Fast & Fable"}
+Schritt 0 | Knöpfe: ['START', 'CAREER', 'GARAGE', 'MORE', 'ACHIEVEMENTS', 'CONTROLS']
+  klicke {'t': 'START', 'x': 93, 'y': 171}
+Schritt 1 | Knöpfe: ['START', 'CAREER', 'GARAGE', 'MORE', 'ACHIEVEMENTS', 'CONTROLS']
+Schritt 2 | Knöpfe: []

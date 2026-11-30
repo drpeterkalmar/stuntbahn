@@ -1,0 +1,31 @@
+geladen nach 95 s: {"rt": "worker", "go": "START", "dis": false, "ar": null, "errs": [], "rw": {"fr": 1, "st": 0}, "fr": 1, "ui": "", "sp": "START press Enter or click", "msg": "", "pe": [], "ti": "Stuntbahn"}
+Schritt 0 | Knöpfe: ['START', 'CAREER', 'GARAGE', 'MORE', 'ACHIEVEMENTS', 'CONTROLS']
+  klicke {'t': 'START', 'x': 93, 'y': 171}
+Schritt 1 | Knöpfe: []
+Schritt 2 | Knöpfe: []
+Schritt 3 | Knöpfe: []
+Schritt 4 | Knöpfe: []
+Rennen läuft, HUD: {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '', 'air': False}
+vor der Fahrt: {"rt": "worker", "go": "START", "dis": false, "ar": null, "errs": [], "rw": {"fr": 30, "st": 1}, "fr": 30, "ui": "", "sp": " (function(){var S=')|(FV(}|)E@(}|(DS|)1E}|)GA(~ ),|(O*1/2@U", "msg": "", "pe": [], "ti": "Stuntbahn"} {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '', 'air': False}
+15 s Fahrt: fr 32 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '', 'air': False} | rt worker None []
+30 s Fahrt: fr 34 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '', 'air': False} | rt worker None []
+45 s Fahrt: fr 35 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '', 'air': False} | rt worker None []
+60 s Fahrt: fr 40 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '3', 'air': False} | rt worker None []
+75 s Fahrt: fr 54 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '3', 'air': False} | rt worker None []
+90 s Fahrt: fr 58 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '2', 'air': False} | rt worker None []
+105 s Fahrt: fr 62 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '2', 'air': False} | rt worker None []
+120 s Fahrt: fr 63 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '2', 'air': False} | rt worker None []
+135 s Fahrt: fr 64 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '2', 'air': False} | rt worker None []
+150 s Fahrt: fr 67 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '2', 'air': False} | rt worker None []
+165 s Fahrt: fr 67 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '2', 'air': False} | rt worker None []
+180 s Fahrt: fr 71 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '2', 'air': False} | rt worker None []
+195 s Fahrt: fr 73 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '1', 'air': False} | rt worker None []
+210 s Fahrt: fr 73 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '1', 'air': False} | rt worker None []
+225 s Fahrt: fr 76 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '1', 'air': False} | rt worker None []
+240 s Fahrt: fr 76 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '1', 'air': False} | rt worker None []
+255 s Fahrt: fr 79 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '1', 'air': False} | rt worker None []
+270 s Fahrt: fr 79 {'spd': '0', 'sub': '', 'pos': '6/6', 'time': '0:00.00', 'msg': '1', 'air': False} | rt worker None []
+412 s Fahrt: fr 79 {'spd': '', 'sub': '', 'pos': '', 'time': '', 'msg': '', 'air': False} | rt page (the worker failed: it stopped sending frames) the worker failed: it stopped sending frames []
+BIG AIR gesehen: False | Höchsttempo laut HUD: 0
+Foto: shots/smoke_worker.png
+ERGEBNIS: FEHLER ["Rückfall auf page: the worker failed: it stopped sending frames"]

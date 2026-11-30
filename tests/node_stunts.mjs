@@ -32,7 +32,17 @@ for (const S of T.FFS) {
     for (let i = 20; i < 190; i++) for (let j = 210; j < 380; j++) { const a = pts[i], b = pts[j]; // Abstand in der Ebene vorn/hoch
       const q = T.P(S.a + S.l/2), sh = Math.sin(q[3]), ch = Math.cos(q[3]); const dx = (a.p[0]-b.p[0])*sh + (a.p[2]-b.p[2])*ch, dy = a.p[1]-b.p[1], dl = (a.p[0]-b.p[0])*ch - (a.p[2]-b.p[2])*sh;
       const d2 = Math.hypot(dx, dy); if (d2 < 0.6) best = Math.min(best, Math.abs(dl)); }
-    console.log(`   Kreuzung: kleinster Querabstand der Schenkel ${best.toFixed(2)} m (Deckbreite ${(2*S.W).toFixed(1)})`); ok(best > 2 * S.W + 0.5, 'Schenkel berühren sich');
+    console.log(`   Kreuzung: kleinster Querabstand der Schenkel ${best.toFixed(2)} m (Deckbreite ${(2*S.N).toFixed(1)})`); ok(best > 2 * S.N + 0.5, 'Schenkel berühren sich');
+    // Form: Breite der Schlaufe in der Seitenansicht, kleinster Krümmungsradius, Freiraum zwischen den Schenkeln (Deck gegen Deck + 1,7 m Fahrzeughülle)
+    const q = T.P(S.a + S.l/2), sh = Math.sin(q[3]), ch = Math.cos(q[3]); const fx = p => (p[0]-q[0])*sh + (p[2]-q[2])*ch;
+    const up = pts.filter(F => F.p[1] - q[1] > S.R), wid = Math.max(...up.map(F => fx(F.p))) - Math.min(...up.map(F => fx(F.p)));
+    let rmin = 1e9; for (let i = 2; i < 399; i++) { const a = pts[i-1], b = pts[i+1], c = pts[i]; const d = Math.hypot(b.p[0]-a.p[0], b.p[1]-a.p[1], b.p[2]-a.p[2]); const da = Math.acos(Math.min(1, dot(a.f, b.f))); if (c.p[1] - q[1] > 0.5 && da > 1e-6) rmin = Math.min(rmin, d / da); }
+    let clr = 1e9; for (let i = 0; i <= 400; i += 4) for (let j = i + 100; j <= 400; j += 4) { const A = pts[i], B = pts[j]; if (Math.hypot(A.p[0]-B.p[0], A.p[1]-B.p[1], A.p[2]-B.p[2]) > 14) continue;
+      const wa = T.FFwd(S, S.a + S.l * i / 400), wb = T.FFwd(S, S.a + S.l * j / 400);
+      for (let a = -1; a <= 1; a += 0.25) for (const h of [0, 0.85, 1.7]) for (let c = -1; c <= 1; c += 0.25) for (const g of [0, 0.85, 1.7]) { if (h && g) continue;
+        const d = Math.hypot(...[0,1,2].map(k => A.p[k] + A.r[k]*a*wa + A.u[k]*h - B.p[k] - B.r[k]*c*wb - B.u[k]*g)); if (d < clr) clr = d; } }
+    console.log(`   Form: Schlaufenbreite ${wid.toFixed(1)} m bei ${(2*S.R).toFixed(0)} m Höhe, kleinster Krümmungsradius ${rmin.toFixed(1)} m, Freiraum zwischen den Schenkeln ${clr.toFixed(2)} m`);
+    ok(wid > 9, 'Schlaufe zu schmal'); ok(rmin > 3.5, 'Scheitel zu spitz'); ok(clr > 0.6, 'Schenkel zu nah');
   }
 }
 // Flugphase: Auto mit festem Tempo über den Hügel
@@ -42,5 +52,36 @@ for (const v of [8, 20, 35, 50, 65]) {
   const S = T.FFS[1], c = { D: S.a - 5, lat: 0, v, bp: 0 }; let air = 0, maxh = 0, land = null, t = 0, off = null, impact = 0;
   for (let i = 0; i < 120 * 12; i++) { c.D += v / 120; t += 1 / 120; const was = c.aj; T.FFJ(c, 1 / 120); if (c.aj) { air += 1 / 120; if (off == null) off = c.D; } if (was && !c.aj) { land = c.D; impact = c.ali || 0; } maxh = Math.max(maxh, c.ay || 0); if (c.D > S.a + S.l + 5 && !c.aj && land) break; }
   console.log(`  Hügel @${S.a} v=${v} m/s: Abheben s=${off && off.toFixed(1)}, Flugzeit ${air.toFixed(2)} s, Gipfel ${maxh.toFixed(2)} m, Landung s=${land && land.toFixed(1)} (${land ? (land - off).toFixed(0) : '-'} m), Aufprall ${(impact||0).toFixed(2)}`);
+}
+// Verfolgerkamera im 3D-Rahmen: bleibt über dem Deck (im Looping innen), in sinnvollem Abstand, ohne Sprung
+for (const S of T.FFS) {
+  if (S.k === 'hill') continue;
+  for (const cam of [0, 1, 3]) {
+    let prev = null, jump = 0, hmin = 9, dmin = 99, dmax = 0, upmin = 9, n = 0;
+    vm.runInContext(`var Pl = 1, yu = { cam: ${cam} }, cs = 0, kw = 0;`, ctx);
+    for (let s = S.a - 6; s <= S.a + S.l + 6; s += 0.5) {
+      const F = T.FF3(s), Ff = T.FFfr(s), D = 4.3 * [1, 1.922, 0.25, 1.3256, 2.7][cam], H = 1.9 * [1, 1.4505, 0.62, 1.1158, 1.9][cam];
+      const flat = T.FFfr(s - D);
+      const c = { eye: [0, 1, 2].map(i => flat.p[i] + flat.u[i] * H), tg: [0, 1, 2].map(i => Ff.p[i] + Ff.f[i] * 6 + Ff.u[i] * 0.9), up: [0, 1, 0], right: [1, 0, 0], c: { F3: F } };
+      vm.runInContext(`cs = ${s}; kw = 1.2;`, ctx);
+      T.FF3cam(c, 0.016);
+      ok([...c.eye, ...c.tg, ...c.up, ...c.right].every(Number.isFinite), `Kamera NaN @${s}`);
+      if (F && F.w > 0.999) {
+        n++;
+        // Höhe der Kamera über dem Deck an ihrer eigenen Bahnstelle
+        let sc = s, Fc = F; for (let i = 0; i < 6; i++) { sc -= D / 6 / Fc.k; Fc = T.FFfr(sc); }
+        const rel = [0, 1, 2].map(i => c.eye[i] - Fc.p[i]);
+        hmin = Math.min(hmin, dot(rel, Fc.u));
+        const car = [0, 1, 2].map(i => F.p[i] + F.r[i] * 1.2);
+        const d = Math.hypot(c.eye[0] - car[0], c.eye[1] - car[1], c.eye[2] - car[2]);
+        dmin = Math.min(dmin, d); dmax = Math.max(dmax, d);
+        upmin = Math.min(upmin, dot(c.up, F.u));
+      }
+      if (prev) jump = Math.max(jump, Math.hypot(c.eye[0] - prev[0], c.eye[1] - prev[1], c.eye[2] - prev[2]));
+      prev = c.eye.slice();
+    }
+    console.log(`Kamera ${S.k} Modus ${cam}: Höhe über Deck min ${hmin.toFixed(2)} m, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, up·u min ${upmin.toFixed(2)}, größter Schritt je 0,5 m ${jump.toFixed(2)} m (${n} Proben)`);
+    ok(hmin > 1.2, 'Kamera zu tief/unter dem Deck'); ok(dmin > 2 && dmax < 14, 'Kameraabstand'); ok(upmin > 0.3, 'Kamera-Oben'); ok(jump < 3, 'Kamerasprung');
+  }
 }
 console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);

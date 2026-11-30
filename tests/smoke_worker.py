@@ -24,10 +24,12 @@ class Srv(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 url = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != '-' else None
 drive_s = int(sys.argv[2]) if len(sys.argv) > 2 else 200
-if not url:
-    srv = Srv(('127.0.0.1', 8710), functools.partial(Hd, directory=ROOT))
+if not url or not url.startswith('http'):
+    port = 8710 + (os.getpid() % 50)
+    srv = Srv(('127.0.0.1', port), functools.partial(Hd, directory=ROOT))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = 'http://127.0.0.1:8710/index.html'
+    url = 'http://127.0.0.1:%d/%s' % (port, url or 'index.html')
+print('URL', url, flush=True)
 ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--mute-audio',
         '--autoplay-policy=no-user-gesture-required', '--disable-dev-shm-usage', '--disable-background-timer-throttling',
         '--disable-renderer-backgrounding']
