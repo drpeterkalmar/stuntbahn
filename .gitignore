@@ -5,3 +5,5 @@ shots/
 .dream-loop/
 *.pyc
 dev.html
+tests/*.log
+tools/shots.log

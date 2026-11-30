@@ -54,6 +54,20 @@ SETS = {
   ('cork_seite', car(5692, 30) + JS_AT + "__ff.cam(W(5692,42,7),W(5692,0,8),1.2);"),
   ('cork_chase', car(5680, 30)),
  ],
+ # Kurzrunde zur Abnahme: Looping von der Seite/schräg/Kamera am Scheitel, Korkenzieher von der Hangseite, Rampe
+ 'kurz': [
+  ('loop_seite', car(5481.5, 30) + JS_AT + "__ff.cam(W(5482,46,9),W(5482,0,11),1.15);"),
+  ('loop_schraeg', car(5474, 30) + JS_AT + "__ff.cam(W(5436,12,4.5),W(5482,0,10),1.15);"),
+  ('loop_chase_oben', car(5481.5, 30)),
+  ('cork_hang', car(5692, 30) + JS_AT + "__ff.cam(W(5645,-28,9),W(5692,0,8),1.15);"),
+  ('hill_schraeg', car(5262) + JS_AT + "__ff.cam(W(5262,9,3.2),W(5304,0,1.3),1.0);"),
+ ],
+ 'kurz2': [
+  ('loop_chase_auf', car(5474, 30)),
+  ('loop_chase_einfahrt', car(5462, 30)),
+  ('cork_chase', car(5680, 30)),
+  ('cork_seite', car(5692, 30) + JS_AT + "__ff.cam(W(5692,42,7),W(5692,0,8),1.2);"),
+ ],
  'hill2': [
   ('hillroad_schraeg', car(588) + JS_AT + "__ff.cam(W(586,7,3.4),W(628,0,1.3),1.0);"),
   ('flats_schraeg', car(2930) + JS_AT + "__ff.cam(W(2930,8,3.2),W(2972,0,1.3),1.0);"),
