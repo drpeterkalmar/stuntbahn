@@ -1,3 +1,32 @@
-// Patches auf die minifizierten Originale. find muss genau `count`-mal (Standard 1) vorkommen.
-export const patches = [];
-export const shellPatches = [];
+// Patches auf die minifizierten Originale (ref/). `find` muss genau `count`-mal (Standard 1) vorkommen.
+// A*-Haken: Auto-Lage, Kamera, Effekte (Herleitung: notes/A3_car_camera.md). H1: Zusatz-Geometrie je Chunk (notes/A2_road_mesh.md).
+export const patches = [
+  { id: "A1", find: "Zh(n),o.fz&&tv(n),", replace: "Zh(n),FFJ(n,t),o.fz&&tv(n)," }, // Flug-Physik je Fixschritt Ep fuer jedes Auto (n=Auto, t=Ep)
+  { id: "A2", find: "(b?0:o*Math.cos(w)*(P(e+1.4)[1]-P(e-1.4)[1])/2.8*zl)", replace: "(b?0:o*Math.cos(w)*FFsl(e,t)*zl)" }, // Hangabtrieb: im Flug 0, im Looping Tangente statt P-Hoehendifferenz
+  { id: "A20", find: "u=l.gr*n.grip*Lv*(t!==n.P?fh.gm:1)", replace: "u=l.gr*n.grip*Lv*(t!==n.P?fh.gm:1)*(t.aj?.05:1)" }, // optional: Grip im Flug fast 0
+  { id: "A3", find: "cs=Ih(m),kw=m.lat,cv=m.v,Ew=m.hd||0,", replace: "cs=Ih(m),kw=m.lat,cv=m.v,Ew=m.hd||0,FFY.ay=FFa(m),FFY.ap=FFp(m)," }, // Spieler-Flugwerte (bereits interpoliert) in Global FFY
+  { id: "A4", find: "ty=Jw<0?0:a.bp?1-n[0]:n[0],n=ny(),", replace: "ty=Jw<0?0:a.bp?1-n[0]:n[0],FFY.g=[FFY.ay,FFY.ap],FFY.ay=FFa(a),FFY.ap=FFp(a),n=ny(),FFY.ay=FFY.g[0],FFY.ap=FFY.g[1]," }, // Live-Geist: FFY um ny()-Aufruf tauschen
+  { id: "A4b", find: "M:model(n.x,n.y,n.z,n.yaw,n.pit,n.rol)", replace: "M:n.M3||model(n.x,n.y,n.z,n.yaw,n.pit,n.rol)" }, // Live-Geist: 3D-Matrix aus Pose
+  { id: "A5", find: "function ny(){", replace: "function ny(){return FF3n(ny0())}function ny0(){" }, // Posen-Wrapper: ay/ap addieren, im Looping Pose+Matrix M3 aus 3D-Rahmen (wirkt auf Kamera rk, Live-Geist JR, Au
+  { id: "A6", find: "var g=lw&&!wy.on?xy(\"c\",", replace: "var g=lw&&!wy.on&&!v.M3&&!(G&&FFY.ay>.02)?xy(\"c\"," }, // Spieler: Federung xy() im Flug/Looping umgehen (xy liest Hoehe aus He(s,lat), ignoriert v.y)
+  { id: "A7", find: "x=g?g.M:model(v.x,v.y,v.z,v.yaw,v.pit,v.rol)", replace: "x=v.M3||(g?g.M:model(v.x,v.y,v.z,v.yaw,v.pit,v.rol))" }, // Spieler: Rad-/Karosseriematrix aus M3 (it=x, da g=0)
+  { id: "A8", find: "k[0]=hy[0],k[1]=hy[1],k[2]=cv;", replace: "k[0]=hy[0],k[1]=hy[1],k[2]=cv,k[3]=v.M3?1:clamp((G?FFY.ay:0)/2.5,0,1);" }, // Kontaktschatten Spieler ausblenden (uSz.w: 0=voll, 1=aus)
+  { id: "A9", find: "(1-(Y.fz||0)),lw){var mt=G&&G.P", replace: "(1-(Y.fz||0)),lw&&!v.M3&&!(G&&FFY.ay>.02)){var mt=G&&G.P" }, // Spieler: Reifenspuren (bR) + Rauch/Gischt (sR) aus
+  { id: "A19", find: "_r>0&&(Yr||Or)&&(Or=at(", replace: "_r>0&&(Yr||Or)&&!v.M3&&!(G&&FFY.ay>.02)&&(Or=at(" }, // Funken bei Wand-/Autokontakt im Flug/Looping aus
+  { id: "A10", find: "Math.abs(d[1]-m[1])>2.5", replace: "Math.abs(d[1]+(t.ay||0)-m[1]-(r.ay||0))>2.5" }, // Kollision: Hoehentest beruecksichtigt ay
+  { id: "A11", find: "function nE(){", replace: "function nE(){return FF3cars(nE0())}function nE0(){" }, // KI/Verkehr-Posen-Wrapper: q[1]+=ay, pit+=ap, im Looping .M (Matrix) + .ff=1 + q[0..2]
+  { id: "A12", find: "Kt=Math.abs(Math.sin(Ut[3]-Vt))<.7?xy(", replace: "Kt=!Ot.ff&&Math.abs(Math.sin(Ut[3]-Vt))<.7?xy(" }, // KI: Federung xy() bei .ff umgehen (sonst ueberschreibt Kt.M/Kt.B die .M)
+  { id: "A13", find: "k[4*H+3]=1-zt[i][15]", replace: "k[4*H+3]=zt[i][3].ff?1:1-zt[i][15]" }, // Kontaktschatten KI/Verkehr bei .ff aus
+  { id: "A18", find: "if(jt<300){var pr=", replace: "if(jt<300&&!Ot.ff){var pr=" }, // KI: Reifenspuren + Rauch/Gischt bei .ff aus (sR emittiert nur nach bR im selben Frame)
+  { id: "A14", find: "function rk(t,r){", replace: "function rk(t,r){return FF3cam(rk0(t,r),t)}function rk0(t,r){" }, // Kamera-Wrapper: im Looping eye/tg/up/right aus dem 3D-Rahmen
+  { id: "A15", find: "[a,-.2,n]", replace: "[t[8]-.2*t[4],t[9]-.2*t[5],t[10]-.2*t[6]]" }, // Scheinwerfer-Richtung aus Matrix statt nur yaw (flach identisch: fwd-0.2*up)
+  { id: "A15b", find: "[.6*-a,-.8,.6*-n]", replace: "[-.6*t[8]-.8*t[4],-.6*t[9]-.8*t[5],-.6*t[10]-.8*t[6]]" }, // Ruecklicht-Richtung aus Matrix (flach identisch: -0.6*fwd-0.8*up)
+  { id: "A16", find: "M:model(i[0],i[1],i[2],i[3],i[4],0)", replace: "M:FF3g(o,M.la[s]||0,i)||model(i[0],i[1],i[2],i[3],i[4],0)" }, // Bestzeit-Geist: Flug/Looping aus s ableiten (Aufzeichnung kennt kein ay)
+  { id: "W1", find: "function Wh(t,r){", replace: "function Wh(t,r){r=FFw(t,r);" }, // Vorrücken entlang s durch die Bahnstreckung im 3D-Rahmen teilen (Tempo = echtes Bahntempo)
+  { id: "H1", file: "ws", find: "Jn(s,c,t,u,v),{B:yr(s,t),V:yr(c,t),s0:u,s1:v}", replace: "Jn(s,c,t,u,v),FFX.chunk(s,t,u,v),{B:yr(s,t),V:yr(c,t),s0:u,s1:v}" }, // Stunt-Geometrie in die Chunk-Statik
+];
+export const shellPatches = [
+  { id: "T1", find: "<title>Fast &amp; Fable</title>", replace: "<title>Stuntbahn</title>" },
+  { id: "T2", find: 'apple-mobile-web-app-title" content="Fast &amp; Fable"', replace: 'apple-mobile-web-app-title" content="Stuntbahn"' },
+  { id: "T3", find: ">Version 1.151 - A game by Chris Benjaminsen<", replace: ">Stuntbahn FF 0.1 &middot; Remix of Fast &amp; Fable 1.151 - A game by Chris Benjaminsen (compo.tv/w/fast-fable)<" },
+];
