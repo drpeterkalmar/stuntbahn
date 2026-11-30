@@ -44,7 +44,7 @@ def main():
         pg.on('pageerror', lambda e: logs.append('PE ' + str(e)[:400]))
         pg.on('console', lambda m: logs.append('C ' + m.type + ' ' + m.text[:300]) if m.type in ('error', 'warning') else None)
         pg.add_init_script(INIT)
-        page = sys.argv[5] if len(sys.argv) > 5 else 'index.html'
+        page = sys.argv[5] if len(sys.argv) > 5 else 'dev.html'
         pg.goto(f'http://127.0.0.1:{PORT}/{page}')
         ss = socket.socket(); ss.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         ss.bind(('127.0.0.1', PORT + 1)); ss.listen(4)
@@ -73,7 +73,7 @@ def main():
                     elif op == 'click':
                         pg.mouse.click(cmd['x'], cmd['y'])
                     elif op == 'goto':
-                        logs.clear(); pg.goto(f"http://127.0.0.1:{PORT}/{cmd.get('page','index.html')}")
+                        logs.clear(); pg.goto(f"http://127.0.0.1:{PORT}/{cmd.get('page','dev.html')}")
                     elif op == 'logs':
                         out['r'] = logs[-cmd.get('n', 30):]
                     elif op == 'quit':

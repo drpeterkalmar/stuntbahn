@@ -1,5 +1,5 @@
 // Baut index.html aus dem unveränderten Original (ref/) + Patches (src/patches.mjs) + neuen Modulen (src/*.js).
-// Aufruf: node build.mjs [--check]
+// Aufruf: node build.mjs [--check]   → dev.html (entpackt) + index.html (gepackt)
 import fs from 'fs';
 import { patches, shellPatches } from './src/patches.mjs';
 const rd = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -26,5 +26,11 @@ if (mainAdd) {
 for (const [n, s] of [['ws', ws], ['main', main]]) if (/<\/script/i.test(s)) { console.error('</script in ' + n); fail++; }
 if (fail) { console.error(fail + ' Fehler – nichts geschrieben'); process.exit(1); }
 const html = src.shell.replace('<!--@SCRIPTS@-->', () => '<script id="ws">' + ws + '</script><script id="js">' + main + '</script>');
-if (!process.argv.includes('--check')) fs.writeFileSync(new URL('./index.html', import.meta.url), html);
-console.log('ok', patches.length + shellPatches.length, 'Patches,', html.length, 'Bytes');
+console.log('ok', patches.length + shellPatches.length, 'Patches,', html.length, 'Bytes (dev.html, entpackt)');
+if (!process.argv.includes('--check')) {
+  // dev.html = entpackt (Tests, Fehlersuche); index.html = gepackt wie das Original (LZMA im Entpacker-Skript), das geht live
+  fs.writeFileSync(new URL('./dev.html', import.meta.url), html);
+  const { execFileSync } = await import('node:child_process');
+  const dir = new URL('.', import.meta.url).pathname;
+  process.stdout.write(execFileSync('python3', [dir + 'tools/pack.py', dir + 'dev.html', dir + 'index.html']).toString());
+}

@@ -10,7 +10,7 @@ export const patches = [
   { id: "A5", find: "function ny(){", replace: "function ny(){return FF3n(ny0())}function ny0(){" }, // Posen-Wrapper: ay/ap addieren, im Looping Pose+Matrix M3 aus 3D-Rahmen (wirkt auf Kamera rk, Live-Geist JR, Au
   { id: "A6", find: "var g=lw&&!wy.on?xy(\"c\",", replace: "var g=lw&&!wy.on&&!v.M3&&!(G&&FFY.ay>.02)?xy(\"c\"," }, // Spieler: Federung xy() im Flug/Looping umgehen (xy liest Hoehe aus He(s,lat), ignoriert v.y)
   { id: "A7", find: "x=g?g.M:model(v.x,v.y,v.z,v.yaw,v.pit,v.rol)", replace: "x=v.M3||(g?g.M:model(v.x,v.y,v.z,v.yaw,v.pit,v.rol))" }, // Spieler: Rad-/Karosseriematrix aus M3 (it=x, da g=0)
-  { id: "A8", find: "k[0]=hy[0],k[1]=hy[1],k[2]=cv;", replace: "k[0]=hy[0],k[1]=hy[1],k[2]=cv,k[3]=v.M3?1:clamp((G?FFY.ay:0)/2.5,0,1);" }, // Kontaktschatten Spieler ausblenden (uSz.w: 0=voll, 1=aus)
+  { id: "A8", find: "k[0]=hy[0],k[1]=hy[1],k[2]=cv;", replace: "k[0]=hy[0],k[1]=hy[1],k[2]=cv,k[3]=v.M3?1:clamp((G?FFY.ay:0)/7,0,.7);" }, // Kontaktschatten Spieler ausblenden (uSz.w: 0=voll, 1=aus)
   { id: "A9", find: "(1-(Y.fz||0)),lw){var mt=G&&G.P", replace: "(1-(Y.fz||0)),lw&&!v.M3&&!(G&&FFY.ay>.02)){var mt=G&&G.P" }, // Spieler: Reifenspuren (bR) + Rauch/Gischt (sR) aus
   { id: "A19", find: "_r>0&&(Yr||Or)&&(Or=at(", replace: "_r>0&&(Yr||Or)&&!v.M3&&!(G&&FFY.ay>.02)&&(Or=at(" }, // Funken bei Wand-/Autokontakt im Flug/Looping aus
   { id: "A10", find: "Math.abs(d[1]-m[1])>2.5", replace: "Math.abs(d[1]+(t.ay||0)-m[1]-(r.ay||0))>2.5" }, // Kollision: Hoehentest beruecksichtigt ay

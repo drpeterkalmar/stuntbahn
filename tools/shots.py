@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Fotorunde über den laufenden Treiber (tools/drv.py, Port 8700).
+   shots.py <satz> [wetter]     Sätze: hill, flug, loop, cork, alle
+   Jede Aufnahme: JS-Vorbereitung (Teleport/Sim/Kamera) → warten bis Chunks da + n Bilder gerendert → Canvas als JPG."""
+import sys, json, socket, time, os
+PORT = 8700
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def call(cmd, t=900):
+    s = socket.create_connection(('127.0.0.1', PORT + 1), timeout=t)
+    s.sendall((json.dumps(cmd) + '\n').encode()); r = json.loads(s.makefile('rb').readline()); s.close()
+    if not r.get('ok'): raise RuntimeError(str(r)[:500])
+    return r.get('r')
+def ev(js, t=900): return call({'op': 'eval', 'js': js}, t)
+def wait_frames(n=3, tmax=600):
+    f0 = ev('ST.frames'); t0 = time.time()
+    while time.time() - t0 < tmax:
+        time.sleep(4)
+        st = ev('({f:ST.frames,v:__ff.visible()})')
+        if st['v'] and st['f'] >= f0 + n: return st
+    return None
+def ensure(wx=1, scale=1.0, lvl=2):
+    if not ev('!!window.__ff'):
+        t0 = time.time()
+        while not ev('!!(window.GO && GO.disabled===false)'):
+            time.sleep(5)
+            if time.time() - t0 > 900: raise RuntimeError('lädt nicht')
+        ev(open(os.path.join(ROOT, 'tools', 'ffctl.js')).read())
+        ev('__ff.boot()')
+        ev(f'__ff.quality({scale}, {lvl})')
+    if not ev('!!G') or ev('G.o.wx') != wx or ev('G.o.type') != 'X':
+        ev(f"__ff.start({{type:'X', wx:{wx}, traf:0, quiet:1}})")
+        wait_frames(2)
+# Kamera-Helfer in JS: Weltpunkt aus (s, lat, Höhe über Fahrbahn)
+JS_AT = "function W(s,l,h){var e=at(s,l,h);return [e[0],e[1],e[2]]}"
+def car(s, v=0, lat=0, sim=0):
+    return f"__ff.cam(); __ff.pause(0); __ff.teleport({s},{v},{lat},1); __ff.autopilot(1);" + (f"__ff.vhold({v}); __ff.sim({sim},1/120); __ff.vhold(null);" if sim else "") + "__ff.pause(1); __ff.syncCam();"
+SETS = {
+ 'hill': [
+  ('hill_schraeg', car(5262) + JS_AT + "__ff.cam(W(5262,9,3.2),W(5304,0,1.3),1.0);"),
+  ('hill_seite', car(5262) + JS_AT + "__ff.cam(W(5304,26,4.5),W(5304,0,1.2),1.1);"),
+ ],
+ 'flug': [
+  ('flug_seite', car(5262, 40, 0, 1.45) + JS_AT + "var s=Ih(G.P);__ff.cam(W(s+4,17,2.2),W(s+2,0,2.4),1.0);"),
+  ('flug_chase', car(5262, 40, 0, 1.45)),
+ ],
+ 'loop': [
+  ('loop_seite', car(5481.5, 30) + JS_AT + "__ff.cam(W(5482,46,9),W(5482,0,11),1.15);"),
+  ('loop_schraeg', car(5466, 30) + JS_AT + "__ff.cam(W(5426,13,4.5),W(5482,0,10),1.15);"),
+  ('loop_chase_einfahrt', car(5463.5, 30)),
+  ('loop_chase_oben', car(5481.5, 30)),
+ ],
+ 'cork': [
+  ('cork_schraeg', car(5692, 30) + JS_AT + "__ff.cam(W(5628,11,4),W(5692,0,7),1.15);"),
+  ('cork_seite', car(5692, 30) + JS_AT + "__ff.cam(W(5692,42,7),W(5692,0,8),1.2);"),
+  ('cork_chase', car(5680, 30)),
+ ],
+ 'hill2': [
+  ('hillroad_schraeg', car(588) + JS_AT + "__ff.cam(W(586,7,3.4),W(628,0,1.3),1.0);"),
+  ('flats_schraeg', car(2930) + JS_AT + "__ff.cam(W(2930,8,3.2),W(2972,0,1.3),1.0);"),
+ ],
+}
+if __name__ == '__main__':
+    which = sys.argv[1] if len(sys.argv) > 1 else 'alle'
+    wx = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+    tag = sys.argv[3] if len(sys.argv) > 3 else ''
+    ensure(wx)
+    names = list(SETS) if which == 'alle' else which.split(',')
+    os.makedirs(os.path.join(ROOT, 'shots'), exist_ok=True)
+    for n in names:
+        for name, js in SETS[n]:
+            ev('(()=>{' + js + ' return 1})()')
+            st = wait_frames(3)
+            p = os.path.join(ROOT, 'shots', f'{tag}{name}.jpg')
+            call({'op': 'shot', 'path': p, 'q': 0.9})
+            print(name, st, os.path.getsize(p), flush=True)
+    print('errs', ev('({e:window.__errs.slice(0,5), s:ST.errs.slice(0,5)})'))

@@ -1,6 +1,6 @@
 // Baut die Chunks mit Stunts in Node (wie im Welt-Worker) und zählt, was dazukommt. Aufruf: node tests/node_chunks.cjs
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'dev.html'), 'utf8');
 const a = html.indexOf('<script id="ws">') + 16, b = html.indexOf('</script>', a);
 const src = html.slice(a, b), orig = fs.readFileSync(path.join(__dirname, '..', 'ref', 'ws.min.js'), 'utf8');
 function load(s) { const ctx = { console }; vm.createContext(ctx); vm.runInContext(s + '\n;this.__g={Qn:Qn,FFS:typeof FFS!="undefined"?FFS:[]};', ctx, { filename: 'ws.js' }); return ctx.__g; }
