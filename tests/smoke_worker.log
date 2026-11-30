@@ -1,0 +1,18 @@
+geladen nach 125 s: {"rt": "worker", "go": "START", "dis": false, "ar": null, "errs": [], "rw": {"fr": 19, "st": 0}, "fr": 19, "ui": "", "sp": "START press Enter or click", "msg": "", "pe": [], "ti": "Stuntbahn"}
+Schritt 0 | ui:  | Knöpfe: []
+vor der Fahrt: {"rt": "worker", "go": "START", "dis": false, "ar": null, "errs": [], "rw": {"fr": 20, "st": 1}, "fr": 20, "ui": "", "sp": "START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS", "msg": "", "pe": [], "ti": "Stuntbahn"}
+20 s Fahrt: fr 22 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+40 s Fahrt: fr 22 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+60 s Fahrt: fr 24 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+80 s Fahrt: fr 24 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+100 s Fahrt: fr 26 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+120 s Fahrt: fr 30 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+140 s Fahrt: fr 36 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+160 s Fahrt: fr 51 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+180 s Fahrt: fr 56 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+200 s Fahrt: fr 58 | sp START CAREER GARAGE MORE ACHIEVEMENTS CONTROLS | msg  | ui  | rt worker None []
+Foto ging nicht: Page.screenshot: Timeout 90000ms exceeded.
+Call log:
+  - taking page screenshot
+
+ERGEBNIS: OK

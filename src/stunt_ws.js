@@ -240,27 +240,48 @@ function FF3cars(L) {
   }
   return L;
 }
-/* Kamera (Wrapper um rk): im 3D-Rahmen sitzt die Verfolgerkamera im Rahmen des Autos, an den Rändern eingeblendet */
+/* Rahmen für beliebiges s: im Stunt der 3D-Rahmen, sonst die flache Fahrbahn */
+function FFfr(s) {
+  s = lt(s);
+  var F = s < 1e6 ? FF3(s) : null;
+  if (F) return F;
+  var q = P(s),
+    g = (P(s + 1.4)[1] - P(s - 1.4)[1]) / 2.8,
+    n = Math.hypot(1, g),
+    sh = Math.sin(q[3]),
+    ch = Math.cos(q[3]);
+  return { p: [q[0], q[1], q[2]], f: [sh / n, g / n, ch / n], r: [ch, 0, -sh], u: [(-g * sh) / n, 1 / n, (-g * ch) / n], k: 1, w: 0 };
+}
+/* Kamera (Wrapper um rk): im 3D-Rahmen fährt die Verfolgerkamera auf der Bahn hinter dem Auto her (eigener Rahmen
+   D Meter Bahnlänge zurück) – so bleibt sie im Looping innen über dem Deck. An den Rändern eingeblendet. */
 function FF3cam(c, dt) {
   var n = c && c.c,
     F = n && n.F3;
   if (!F) return c;
-  var M = n.M3,
-    g = "undefined" != typeof Pl && Pl < 0 ? -1 : 1,
-    f = [g * F.f[0], g * F.f[1], g * F.f[2]],
-    u = F.u,
-    w = F.w,
+  var g = "undefined" != typeof Pl && Pl < 0 ? -1 : 1,
     m = "undefined" != typeof yu && yu ? yu.cam | 0 : 0,
-    D = 4.3 * ([1, 1.922, 0.25, 1.3256, 2.7][m] || 1),
-    H = 1.9 * ([1, 1.4505, 0.62, 1.1158, 1.9][m] || 1),
-    e = [M[12] - D * f[0] + H * u[0], M[13] - D * f[1] + H * u[1], M[14] - D * f[2] + H * u[2]],
-    t = [M[12] + 6 * f[0] + 0.85 * u[0], M[13] + 6 * f[1] + 0.85 * u[1], M[14] + 6 * f[2] + 0.85 * u[2]],
+    D = 4.3 * [1, 1.922, -0.12, 1.3256, 2.7][m],
+    H = 1.9 * [1, 1.4505, 0.6, 1.1158, 1.9][m],
+    w = F.w,
+    sc = cs,
+    st = cs,
+    Fc = F,
+    Ft = F,
     i,
+    e = [0, 0, 0],
+    t = [0, 0, 0],
     U = [0, 0, 0],
     l;
-  for (i = 0; i < 3; i++) ((c.eye[i] += (e[i] - c.eye[i]) * w), (c.tg[i] += (t[i] - c.tg[i]) * w), (U[i] = c.up[i] + (u[i] - c.up[i]) * w));
+  for (i = 0; i < 6; i++) ((sc -= (g * D) / 6 / Fc.k), (Fc = FFfr(sc)), (st += g / Ft.k), (Ft = FFfr(st)));
+  for (i = 0; i < 3; i++) {
+    e[i] = Fc.p[i] + Fc.r[i] * kw * 0.6 + Fc.u[i] * H;
+    t[i] = Ft.p[i] + Ft.r[i] * kw + Ft.u[i] * 0.9;
+    c.eye[i] += (e[i] - c.eye[i]) * w;
+    c.tg[i] += (t[i] - c.tg[i]) * w;
+    U[i] = c.up[i] + (0.5 * (Fc.u[i] + F.u[i]) - c.up[i]) * w;
+  }
   l = Math.hypot(U[0], U[1], U[2]);
-  if (l < 0.05) ((U = u), (l = 1));
+  if (l < 0.05) ((U = F.u.slice()), (l = 1));
   ((U[0] /= l), (U[1] /= l), (U[2] /= l));
   var d = [c.tg[0] - c.eye[0], c.tg[1] - c.eye[1], c.tg[2] - c.eye[2]],
     r = [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]];
@@ -279,9 +300,10 @@ var FFX = {
   cW: [0.7, 0.7, 0.66],
   cYl: [0.64, 0.52, 0.13],
   cR: [0.5, 0.13, 0.1],
-  cS: [0.42, 0.44, 0.46] /* Stahl */,
-  cO: [0.6, 0.21, 0.07] /* Träger, Rostrot gestrichen */,
+  cS: [0.33, 0.35, 0.37] /* Stahl */,
+  cO: [0.5, 0.19, 0.09] /* Träger, Rostrot gestrichen */,
   cK: [0.08, 0.08, 0.085],
+  cU: [0.19, 0.2, 0.21] /* Unterseite Kastenträger */,
   pt: function (F, a, o) {
     return [F.p[0] + F.r[0] * a + F.u[0] * o, F.p[1] + F.r[1] * a + F.u[1] * o, F.p[2] + F.r[2] * a + F.u[2] * o];
   },
@@ -298,7 +320,14 @@ var FFX = {
   },
   leg: function (B, a, r, col, mat) {
     var y = we(a[0], a[2]) - 0.3;
-    a[1] > y + 0.5 && FFX.tube(B, a, [a[0], y, a[2]], r, col, mat || 12);
+    a[1] > y + 0.5 && FFX.tube(B, a, [a[0], y, a[2]], r, col, mat || 0);
+  },
+  /* Stütze mit Betonfundament */
+  foot: function (B, a, r) {
+    var y = we(a[0], a[2]);
+    if (a[1] < y + 0.6) return;
+    Ar(B, a[0], a[1], a[2], 0.8 * r, a[0], y + 0.3, a[2], r, 8, FFX.cS, FFX.cS, 0);
+    box(B, -0.9, -0.5, -0.9, 0.9, 0.45, 0.9, FFX.cC, 11, 0, a[0], y, a[2]);
   },
   sc: function (v, k) {
     return [v[0] * k, v[1] * k, v[2] * k];
@@ -313,9 +342,9 @@ var FFX = {
       Wi = W - 0.3 /* Innenkante der Aufkantung */,
       Hk = 0.22,
       n = Math.round(hill ? S.l : "loop" == S.k ? 96 : 80),
-      T = hill ? 0 : 0.36,
-      top = hill ? X.cC : X.cA,
-      tm = hill ? 11 : 0,
+      T = hill ? 0 : 0.8 /* Kastenträger */,
+      top = X.cC,
+      tm = 11,
       strips = [
         [-Wi, -Wi + 0.3, top],
         [-Wi + 0.3, -Wi + 0.44, X.cW],
@@ -370,57 +399,77 @@ var FFX = {
       ((nu0 = X.sc(F0.u, -1)), (nu1 = X.sc(F1.u, -1)));
       ((a = P(S.a + (S.l * i) / n)[1] + 0.5), (b = P(S.a + (S.l * (i + 1)) / n)[1] + 0.5), (e = [0, 0, 0]));
       for (j = -1; j <= 1; j += 2) e[j + 1] = X.pt(F0, j * (W + 0.1), -T - 0.2)[1] > a && X.pt(F1, j * (W + 0.1), -T - 0.2)[1] > b ? 1 : 0;
-      (e[0] || e[2]) && X.q(B, X.pt(F0, -W, -T), X.pt(F0, W, -T), X.pt(F1, W, -T), X.pt(F1, -W, -T), nu0, nu1, X.cS, 12);
+      (e[0] || e[2]) && X.q(B, X.pt(F0, -W, -T), X.pt(F0, W, -T), X.pt(F1, W, -T), X.pt(F1, -W, -T), nu0, nu1, X.cU, 0);
       for (j = -1; j <= 1; j += 2) {
-        X.q(B, X.pt(F0, j * W, Hk), X.pt(F0, j * W, -T), X.pt(F1, j * W, -T), X.pt(F1, j * W, Hk), X.sc(F0.r, j), X.sc(F1.r, j), X.cO, 4);
-        e[j + 1] && X.tube(B, X.pt(F0, j * (W + 0.1), -T - 0.2), X.pt(F1, j * (W + 0.1), -T - 0.2), 0.17, X.cO, 4);
-        e[j + 1] && 0 == i % 6 && F0.u[1] > 0.3 && X.leg(B, X.pt(F0, j * (W + 0.1), -T - 0.2), 0.15, X.cS, 12);
+        X.q(B, X.pt(F0, j * W, Hk), X.pt(F0, j * W, -T), X.pt(F1, j * W, -T), X.pt(F1, j * W, Hk), X.sc(F0.r, j), X.sc(F1.r, j), X.cO, 0);
+        e[j + 1] && e[1 - j] && 0 == i % 4 && X.tube(B, X.pt(F0, j * (W - 0.3), -T), X.pt(F0, 0, -T - 0.75), 0.13, X.cO, 0);
+        e[j + 1] && 0 == i % 8 && F0.u[1] > 0.35 && X.foot(B, X.pt(F0, j * (W - 0.4), -T), 0.26);
       }
-      e[0] && e[2] && 0 == i % 4 && X.tube(B, X.pt(F0, -W, -T - 0.2), X.pt(F0, W, -T - 0.2), 0.11, X.cS, 12);
+      e[0] && e[2] && Ar(B, (a = X.pt(F0, 0, -T - 0.75))[0], a[1], a[2], 0.46, (b = X.pt(F1, 0, -T - 0.75))[0], b[1], b[2], 0.46, 10, X.cO, X.cO, 0);
     }
     "loop" == S.k && X.portal(B, S, W);
     "cork" == S.k && X.arches(B, S, W);
   },
-  /* Looping: zwei Pylone mit Querträger, Hänger zum Scheitel, Streben zu den Flanken */
+  /* Looping: zwei A-Türme (je zwei gespreizte Beine mit Riegeln und Kreuzverband), schwerer Querriegel über dem
+     Scheitel, Arme von den Türmen zum Kastenträger, kurze Hänger am Scheitel */
   portal: function (B, S, W) {
     var X = FFX,
       sm = S.a + S.l / 2,
-      L = S.A + W + 2.4,
-      Ht = 2 * S.R + 3.2,
+      L = S.A + W + 2.6,
+      Ht = 2 * S.R + 3.6,
+      y0 = P(sm)[1],
       j,
       k,
+      i,
       F,
-      b,
       t,
       e,
-      tops = [];
+      f = [],
+      tops = [],
+      lv = function (p, q, h) {
+        return [p[0] + (q[0] - p[0]) * h, p[1] + (q[1] - p[1]) * h, p[2] + (q[2] - p[2]) * h];
+      };
     for (j = -1; j <= 1; j += 2) {
-      b = at(sm, j * L);
-      b[1] = we(b[0], b[2]) - 0.3;
-      t = at(sm, j * (L - 1.2));
-      t[1] = P(sm)[1] + Ht;
-      for (k = -1; k <= 1; k += 2) ((e = at(sm + 3.5 * k, j * (L + 1.5))), (e[1] = we(e[0], e[2]) - 0.3), Ar(B, e[0], e[1], e[2], 0.3, t[0], t[1], t[2], 0.2, 8, X.cS, X.cS, 12));
-      Ar(B, b[0], b[1], b[2], 0.34, t[0], t[1], t[2], 0.22, 8, X.cS, X.cS, 12);
+      t = at(sm, j * L);
+      t[1] = y0 + Ht;
+      t = [t[0], t[1], t[2]];
       tops.push(t);
-      F = FF3(S.a + S.l * (j < 0 ? 0.25 : 0.75));
-      e = X.pt(F, j * (W + 0.1), -0.56);
-      k = (e[1] - b[1]) / (t[1] - b[1]);
-      X.tube(B, e, [b[0] + (t[0] - b[0]) * k, e[1] + 1.2, b[2] + (t[2] - b[2]) * k], 0.13, X.cS, 12);
+      f = [];
+      for (k = -1; k <= 1; k += 2) {
+        e = at(sm + 5.5 * k, j * (L + 0.8));
+        e = [e[0], we(e[0], e[2]), e[2]];
+        f.push(e);
+        Ar(B, e[0], e[1] + 0.3, e[2], 0.46, t[0], t[1], t[2], 0.28, 10, X.cS, X.cS, 0);
+        box(B, -1.1, -0.6, -1.1, 1.1, 0.5, 1.1, X.cC, 11, 0, e[0], e[1], e[2]);
+      }
+      for (i = 1; i <= 3; i++) {
+        X.tube(B, lv(f[0], t, i / 4), lv(f[1], t, i / 4), 0.16, X.cS, 0);
+        X.tube(B, lv(f[0], t, (i - 1) / 4 + 0.02), lv(f[1], t, i / 4), 0.09, X.cS, 0);
+        X.tube(B, lv(f[1], t, (i - 1) / 4 + 0.02), lv(f[0], t, i / 4), 0.09, X.cS, 0);
+      }
+      /* Arme zum Kastenträger an der Flanke */
+      for (i = 0; i < 2; i++) {
+        F = FF3(S.a + S.l * (j < 0 ? [0.21, 0.31][i] : [0.69, 0.79][i]));
+        e = X.pt(F, j * W, -0.4);
+        k = Math.min(0.92, Math.max(0.1, (e[1] - f[0][1]) / (t[1] - f[0][1])));
+        X.tube(B, e, lv(f[i], t, k), 0.2, X.cO, 0);
+      }
     }
-    X.tube(B, tops[0], tops[1], 0.26, X.cS, 12);
-    for (k = 0.44; k < 0.57; k += 0.04) {
+    Ar(B, tops[0][0], tops[0][1], tops[0][2], 0.4, tops[1][0], tops[1][1], tops[1][2], 0.4, 10, X.cS, X.cS, 0);
+    for (k = 0.46; k < 0.55; k += 0.04) {
       F = FF3(S.a + S.l * k);
       for (j = -1; j <= 1; j += 2) {
-        e = X.pt(F, j * (W + 0.1), -0.56);
-        t = (j * (W + 0.1) + L - 1.2) / (2 * (L - 1.2));
-        X.tube(B, e, [tops[0][0] + (tops[1][0] - tops[0][0]) * t, tops[0][1], tops[0][2] + (tops[1][2] - tops[0][2]) * t], 0.05, X.cS, 4);
+        e = X.pt(F, j * (W - 0.2), -0.8);
+        t = (j * (W - 0.2) + L) / (2 * L);
+        X.tube(B, e, [tops[0][0] + (tops[1][0] - tops[0][0]) * t, tops[0][1], tops[0][2] + (tops[1][2] - tops[0][2]) * t], 0.12, X.cS, 0);
       }
     }
   },
-  /* Korkenzieher: Stahlbögen über die Bahn, Streben zu den Deckrändern */
+  /* Korkenzieher: drei kräftige Stahlringe um die Rollachse (unten offen, auf Fundamenten), kurze Konsolen
+     von den Deckrändern zum Ring – das Band hängt sichtbar in den Ringen */
   arches: function (B, S, W) {
     var X = FFX,
-      us = [0.24, 0.37, 0.5, 0.63, 0.76],
+      us = [0.38, 0.5, 0.62] /* dort liegt das Deck im Ringbogen, beide Konsolen treffen den Ring */,
       i,
       j,
       s,
@@ -428,35 +477,39 @@ var FFX = {
       sh,
       ch,
       cy,
-      Rr = Math.hypot(W + 0.6, S.H + 0.8),
+      Rr = Math.hypot(W + 1, S.H + 1.7),
+      a0 = -0.62,
       a1,
       p0,
       p1,
       F,
       e,
       d,
-      g;
+      g,
+      y;
     for (i = 0; i < us.length; i++) {
       ((s = S.a + S.l * us[i]), (q = P(s)), (sh = Math.sin(q[3])), (ch = Math.cos(q[3])));
       g = Math.sin(Math.PI * us[i]);
       cy = q[1] + S.H + S.U * g * g;
       p0 = null;
-      for (j = 0; j <= 28; j++) {
-        a1 = -0.62 + (j / 28) * (Math.PI + 1.24);
+      for (j = 0; j <= 30; j++) {
+        a1 = a0 + (j / 30) * (Math.PI - 2 * a0);
         p1 = [q[0] + ch * Rr * Math.cos(a1), cy + Rr * Math.sin(a1), q[2] - sh * Rr * Math.cos(a1)];
-        p0 && X.tube(B, p0, p1, 0.2, X.cO, 4);
+        p0 && Ar(B, p0[0], p0[1], p0[2], 0.36, p1[0], p1[1], p1[2], 0.36, 8, X.cO, X.cO, 0);
         p0 = p1;
       }
       for (j = -1; j <= 1; j += 2) {
-        e = at(s, j * Rr * Math.cos(-0.62));
-        X.leg(B, [e[0], cy + Rr * Math.sin(-0.62), e[2]], 0.2, X.cO, 4);
+        e = [q[0] + j * ch * Rr * Math.cos(a0), cy + Rr * Math.sin(a0), q[2] - j * sh * Rr * Math.cos(a0)];
+        y = we(e[0], e[2]);
+        e[1] > y + 0.4 && Ar(B, e[0], e[1], e[2], 0.36, e[0], y + 0.3, e[2], 0.44, 8, X.cO, X.cO, 0);
+        box(B, -1.1, -0.6, -1.1, 1.1, 0.5, 1.1, X.cC, 11, 0, e[0], y, e[2]);
       }
       F = FF3(s);
       for (j = -1; j <= 1; j += 2) {
-        e = X.pt(F, j * (W + 0.1), -0.56);
-        d = [e[0] - q[0], e[1] - cy, e[2] - q[2]];
-        g = Math.hypot(d[0] * ch - d[2] * sh, d[1]) || 1;
-        X.tube(B, e, [q[0] + (ch * (d[0] * ch - d[2] * sh) * Rr) / g, cy + (d[1] * Rr) / g, q[2] - (sh * (d[0] * ch - d[2] * sh) * Rr) / g], 0.09, X.cS, 12);
+        e = X.pt(F, j * W, -0.4);
+        d = [(e[0] - q[0]) * ch - (e[2] - q[2]) * sh, e[1] - cy];
+        g = Math.hypot(d[0], d[1]) || 1;
+        d[1] / g > Math.sin(a0) && X.tube(B, e, [q[0] + (ch * d[0] * Rr) / g, cy + (d[1] * Rr) / g, q[2] - (sh * d[0] * Rr) / g], 0.2, X.cO, 0);
       }
     }
   },

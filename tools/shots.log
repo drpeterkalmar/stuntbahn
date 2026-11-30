@@ -1,0 +1,6 @@
+loop_seite {'f': 29, 'v': True} 57529
+loop_schraeg {'f': 57, 'v': True} 86730
+loop_chase_einfahrt {'f': 85, 'v': True} 92167
+loop_chase_oben {'f': 113, 'v': True} 64111
+cork_schraeg {'f': 141, 'v': True} 88443
+cork_seite {'f': 166, 'v': True} 89318
