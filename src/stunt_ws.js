@@ -275,7 +275,21 @@ function FFfr(s) {
   return { p: [q[0], q[1], q[2]], f: [sh / n, g / n, ch / n], r: [ch, 0, -sh], u: [(-g * sh) / n, 1 / n, (-g * ch) / n], k: 1, w: 0 };
 }
 /* Kamera (Wrapper um rk): im 3D-Rahmen fährt die Verfolgerkamera auf der Bahn hinter dem Auto her (eigener Rahmen
-   D Meter Bahnlänge zurück) – so bleibt sie im Looping innen über dem Deck. An den Rändern eingeblendet. */
+   D Meter Bahnlänge zurück) – so bleibt sie im Looping innen über dem Deck. In enger Krümmung rückt sie stufenlos
+   näher (Bahn-Oben von Kamera und Auto höchstens rund 35° auseinander), sonst wandert das Auto aus dem Bild.
+   Blickziel ist das Auto mit 1,2 m Vorhalt. An den Rändern des Stunts eingeblendet. */
+function FF3eye(D, g) {
+  /* D Meter Bahnlänge hinter dem Auto: in kleinen s-Schritten zurück, Weg an den echten Punkten gemessen
+     (die Streckung k springt am Übergang Einlauf/Schleife – mit k gerechnet würde die Kamera dort hüpfen) */
+  for (var sc = cs, F = FFfr(cs), A, acc = 0, d, h, i = 0; i < 70 && acc < D; i++) {
+    h = g * Math.min(0.3, 0.5 / F.k);
+    A = FFfr(sc - h);
+    d = Math.hypot(A.p[0] - F.p[0], A.p[1] - F.p[1], A.p[2] - F.p[2]) || 1e-6;
+    if (acc + d > D) return FFfr(sc - (h * (D - acc)) / d);
+    ((acc += d), (sc -= h), (F = A));
+  }
+  return F;
+}
 function FF3cam(c, dt) {
   var n = c && c.c,
     F = n && n.F3;
@@ -285,16 +299,24 @@ function FF3cam(c, dt) {
     D = 4.3 * ([1, 1.922, 0.25, 1.3256, 2.7][m] || 1),
     H = 1.9 * ([1, 1.4505, 0.62, 1.1158, 1.9][m] || 1),
     w = F.w,
-    sc = cs,
     st = cs,
-    Fc = F,
+    Fc = FF3eye(D, g),
     Ft = F,
+    lo = 0.3 * D,
+    md,
     i,
     e = [0, 0, 0],
     t = [0, 0, 0],
     U = [0, 0, 0],
-    l;
-  for (i = 0; i < 6; i++) ((sc -= (g * D) / 6 / Fc.k), (Fc = FFfr(sc)), (st += g / Ft.k), (Ft = FFfr(st)));
+    l,
+    ok = function (A) {
+      return A.u[0] * F.u[0] + A.u[1] * F.u[1] + A.u[2] * F.u[2] > 0.82;
+    };
+  if (!ok(Fc)) {
+    for (i = 0; i < 6; i++) ((md = 0.5 * (lo + D)), ok(FF3eye(md, g)) ? (lo = md) : (D = md));
+    Fc = FF3eye(lo, g);
+  }
+  for (i = 0; i < 3; i++) ((st += (g * 0.4) / Ft.k), (Ft = FFfr(st)));
   for (i = 0; i < 3; i++) {
     e[i] = Fc.p[i] + Fc.r[i] * kw * 0.6 + Fc.u[i] * H;
     t[i] = Ft.p[i] + Ft.r[i] * kw + Ft.u[i] * 0.9;
@@ -318,14 +340,15 @@ function FF3g(s, lat, i) {
 /* ===== Geometrie (Welt-Worker): Deck, Aufkantung, Unterseite, Träger, Stützen ===== */
 var FFX = {
   cA: [0.37, 0.355, 0.335] /* Asphalt, warm-grau wie die trockene Fahrbahn */,
-  cC: [0.56, 0.56, 0.54] /* Beton */,
+  cC: [0.46, 0.46, 0.44] /* Beton */,
   cW: [0.7, 0.7, 0.66],
   cYl: [0.64, 0.52, 0.13],
   cR: [0.5, 0.13, 0.1],
   cS: [0.33, 0.35, 0.37] /* Stahl */,
   cO: [0.5, 0.19, 0.09] /* Träger, Rostrot gestrichen */,
   cK: [0.08, 0.08, 0.085],
-  cU: [0.19, 0.2, 0.21] /* Unterseite Kastenträger */,
+  cG: [0.6, 0.47, 0.12] /* Ringe am Korkenzieher: Signalgelb, hebt sich vom rostroten Träger ab */,
+  cU: [0.29, 0.3, 0.31] /* Unterseite Kastenträger */,
   pt: function (F, a, o) {
     return [F.p[0] + F.r[0] * a + F.u[0] * o, F.p[1] + F.r[1] * a + F.u[1] * o, F.p[2] + F.r[2] * a + F.u[2] * o];
   },
@@ -482,7 +505,7 @@ var FFX = {
         F = FF3(S.a + S.l * (S.e + (1 - 2 * S.e) * (j < 0 ? [0.2, 0.3][i] : [0.7, 0.8][i])));
         e = X.pt(F, j * W, -0.4);
         k = Math.min(0.92, Math.max(0.1, (e[1] - f[0][1]) / (t[1] - f[0][1])));
-        X.tube(B, e, lv(f[i], t, k), 0.2, X.cO, 0);
+        X.tube(B, e, lv(f[i], t, k), 0.2, X.cS, 0);
       }
     }
     Ar(B, tops[0][0], tops[0][1], tops[0][2], 0.4, tops[1][0], tops[1][1], tops[1][2], 0.4, 10, X.cS, X.cS, 0);
@@ -525,13 +548,13 @@ var FFX = {
       for (j = 0; j <= 30; j++) {
         a1 = a0 + (j / 30) * (Math.PI - 2 * a0);
         p1 = [q[0] + ch * Rr * Math.cos(a1), cy + Rr * Math.sin(a1), q[2] - sh * Rr * Math.cos(a1)];
-        p0 && Ar(B, p0[0], p0[1], p0[2], 0.36, p1[0], p1[1], p1[2], 0.36, 8, X.cO, X.cO, 0);
+        p0 && Ar(B, p0[0], p0[1], p0[2], 0.36, p1[0], p1[1], p1[2], 0.36, 8, X.cG, X.cG, 0);
         p0 = p1;
       }
       for (j = -1; j <= 1; j += 2) {
         e = [q[0] + j * ch * Rr * Math.cos(a0), cy + Rr * Math.sin(a0), q[2] - j * sh * Rr * Math.cos(a0)];
         y = we(e[0], e[2]);
-        e[1] > y + 0.4 && Ar(B, e[0], e[1], e[2], 0.36, e[0], y + 0.3, e[2], 0.44, 8, X.cO, X.cO, 0);
+        e[1] > y + 0.4 && Ar(B, e[0], e[1], e[2], 0.36, e[0], y + 0.3, e[2], 0.44, 8, X.cG, X.cG, 0);
         box(B, -1.1, -0.6, -1.1, 1.1, 0.5, 1.1, X.cC, 11, 0, e[0], y, e[2]);
       }
       F = FF3(s);
@@ -539,7 +562,7 @@ var FFX = {
         e = X.pt(F, j * W, -0.4);
         d = [(e[0] - q[0]) * ch - (e[2] - q[2]) * sh, e[1] - cy];
         g = Math.hypot(d[0], d[1]) || 1;
-        d[1] / g > Math.sin(a0) && X.tube(B, e, [q[0] + (ch * d[0] * Rr) / g, cy + (d[1] * Rr) / g, q[2] - (sh * d[0] * Rr) / g], 0.2, X.cO, 0);
+        d[1] / g > Math.sin(a0) && X.tube(B, e, [q[0] + (ch * d[0] * Rr) / g, cy + (d[1] * Rr) / g, q[2] - (sh * d[0] * Rr) / g], 0.2, X.cG, 0);
       }
     }
   },

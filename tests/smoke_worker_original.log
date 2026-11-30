@@ -13,3 +13,8 @@ Schritt 8 | Knöpfe: ['press Enter or click']
 vor der Fahrt: {"rt": "page (the worker failed: it stopped sending frames)", "go": "START", "dis": false, "ar": "the worker failed: it stopped sending frames", "errs": [], "rw": {"fr": 25, "st": 1}, "fr": 25, "ui": "", "sp": "START press Enter or click", "msg": "", "pe": [], "ti": "Fast & Fable"} {'spd': '', 'sub': '', 'pos': '', 'time': '', 'msg': '', 'air': False}
 15 s Fahrt: fr 25 {'spd': '', 'sub': '', 'pos': '', 'time': '', 'msg': '', 'air': False} | rt page (the worker failed: it stopped sending frames) the worker failed: it stopped sending frames []
 BIG AIR gesehen: False | Höchsttempo laut HUD: 0
+Foto ging nicht: Page.screenshot: Timeout 90000ms exceeded.
+Call log:
+  - taking page screenshot
+
+ERGEBNIS: FEHLER ["kein Rennen gestartet (HUD leer)", "Rückfall auf page: the worker failed: it stopped sending frames", "Worker liefert keine neuen Bilder (25 → 25)"]

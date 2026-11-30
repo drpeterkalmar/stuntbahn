@@ -57,7 +57,7 @@ for (const v of [8, 20, 35, 50, 65]) {
 for (const S of T.FFS) {
   if (S.k === 'hill') continue;
   for (const cam of [0, 1, 3]) {
-    let prev = null, jump = 0, hmin = 9, dmin = 99, dmax = 0, upmin = 9, n = 0;
+    let prev = null, jump = 0, hmin = 9, dmin = 99, dmax = 0, upmin = 9, n = 0, offmax = 0;
     vm.runInContext(`var Pl = 1, yu = { cam: ${cam} }, cs = 0, kw = 0;`, ctx);
     for (let s = S.a - 6; s <= S.a + S.l + 6; s += 0.5) {
       const F = T.FF3(s), Ff = T.FFfr(s), D = 4.3 * [1, 1.922, 0.25, 1.3256, 2.7][cam], H = 1.9 * [1, 1.4505, 0.62, 1.1158, 1.9][cam];
@@ -69,19 +69,22 @@ for (const S of T.FFS) {
       if (F && F.w > 0.999) {
         n++;
         // Höhe der Kamera über dem Deck an ihrer eigenen Bahnstelle
-        let sc = s, Fc = F; for (let i = 0; i < 6; i++) { sc -= D / 6 / Fc.k; Fc = T.FFfr(sc); }
-        const rel = [0, 1, 2].map(i => c.eye[i] - Fc.p[i]);
-        hmin = Math.min(hmin, dot(rel, Fc.u));
+        // Höhe über dem Deck: kleinster Abstand der Kamera zur Deckfläche in der Umgebung (entlang Bahn-Oben)
+        let hm = 99; for (let q = s - 6; q <= s + 0.5; q += 0.1) { const A = T.FFfr(q); const rel = [0,1,2].map(i => c.eye[i] - A.p[i]); if (Math.abs(dot(rel, A.f)) < 0.6) hm = Math.min(hm, dot(rel, A.u)); }
+        hmin = Math.min(hmin, hm);
         const car = [0, 1, 2].map(i => F.p[i] + F.r[i] * 1.2);
         const d = Math.hypot(c.eye[0] - car[0], c.eye[1] - car[1], c.eye[2] - car[2]);
         dmin = Math.min(dmin, d); dmax = Math.max(dmax, d);
         upmin = Math.min(upmin, dot(c.up, F.u));
+        // Auto im Bild: Winkel zwischen Blickachse (eye→tg) und Richtung eye→Auto
+        const ax = [0,1,2].map(i => c.tg[i] - c.eye[i]), ca = [0,1,2].map(i => car[i] + F.u[i]*0.7 - c.eye[i]);
+        offmax = Math.max(offmax, Math.acos(Math.min(1, dot(ax, ca) / Math.hypot(...ax) / Math.hypot(...ca))) * 57.3);
       }
-      if (prev) jump = Math.max(jump, Math.hypot(c.eye[0] - prev[0], c.eye[1] - prev[1], c.eye[2] - prev[2]));
+      if (prev) jump = Math.max(jump, Math.hypot(c.eye[0] - prev[0], c.eye[1] - prev[1], c.eye[2] - prev[2]) / (0.5 * Ff.k));
       prev = c.eye.slice();
     }
-    console.log(`Kamera ${S.k} Modus ${cam}: Höhe über Deck min ${hmin.toFixed(2)} m, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, up·u min ${upmin.toFixed(2)}, größter Schritt je 0,5 m ${jump.toFixed(2)} m (${n} Proben)`);
-    ok(hmin > 1.2, 'Kamera zu tief/unter dem Deck'); ok(dmin > 2 && dmax < 14, 'Kameraabstand'); ok(upmin > 0.3, 'Kamera-Oben'); ok(jump < 3, 'Kamerasprung');
+    console.log(`Kamera ${S.k} Modus ${cam}: Höhe über Deck min ${hmin.toFixed(2)} m, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, up·u min ${upmin.toFixed(2)}, Kameraweg höchstens ${jump.toFixed(2)}× Autoweg, Auto höchstens ${offmax.toFixed(0)}° neben der Blickachse (${n} Proben)`);
+    ok(hmin > 1.2, 'Kamera zu tief/unter dem Deck'); ok(dmin > 1.5 && dmax < 14, 'Kameraabstand'); ok(offmax < 24, 'Auto wandert aus dem Bild'); ok(upmin > 0.3, 'Kamera-Oben'); ok(jump < 2.6, 'Kamerasprung');
   }
 }
 console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);
