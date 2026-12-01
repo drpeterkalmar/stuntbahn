@@ -50,9 +50,12 @@ export const patches = [
   { id: "B4", find: 'title:"Fast & Fable",text:"Race my time in Fast & Fable"', replace: 'title:"Stuntbahn",text:"Race my time in Stuntbahn"' }, // Teilen-Dialog: der Link führt auf diese Seite
 ];
 export const shellPatches = [
+  // Installierbare App wie bisher: Manifest und Icon der Stuntbahn, Service-Worker (offline, löst die Fassung bis 0.22.0 ab).
+  // Registriert wird nur über https (und auf localhost für tests/sw_upgrade.py); ?nosw schaltet ihn ab.
+  { id: "P1", find: '<meta name="build" content="ii1">', replace: '<meta name="build" content="ii1"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script>"serviceWorker"in navigator&&("https:"==location.protocol||"localhost"==location.hostname)&&!/[?&]nosw/.test(location.search)&&addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</' + 'script>' },
   { id: "T1", find: "<title>Fast &amp; Fable</title>", replace: "<title>Stuntbahn</title>" },
   { id: "T2", find: 'apple-mobile-web-app-title" content="Fast &amp; Fable"', replace: 'apple-mobile-web-app-title" content="Stuntbahn"' },
   // Schriftzug auf dem Startbild: eigener Name, Herkunft bleibt im Schriftzug und in der Fußzeile sichtbar (compo.tv: Remix verlinkt das Original)
   { id: "T4", from: '<h1 id="wm"', to: "</h1>", replace: '<h1 id="wm" aria-label="Stuntbahn"><svg viewBox="0 0 1518 457" aria-hidden="true" font-family="\'Arial Black\',\'Helvetica Neue\',Helvetica,Arial,sans-serif" font-weight="900" font-style="italic"><text x="14" y="226" font-size="262" fill="#fdf3e6" textLength="1010" lengthAdjust="spacingAndGlyphs">STUNT</text><text x="330" y="442" font-size="262" fill="#f40231" textLength="900" lengthAdjust="spacingAndGlyphs">BAHN</text><text x="24" y="330" font-size="50" fill="#fdf3e6" textLength="280" lengthAdjust="spacingAndGlyphs">A FAST &amp; FABLE</text><text x="24" y="392" font-size="50" fill="#fdf3e6" textLength="150" lengthAdjust="spacingAndGlyphs">REMIX</text></svg></h1>' },
-  { id: "T3", find: ">Version 1.151 - A game by Chris Benjaminsen<", replace: ">Stuntbahn FF 0.1 &middot; Remix of Fast &amp; Fable 1.151 - A game by Chris Benjaminsen (compo.tv/w/fast-fable)<" },
+  { id: "T3", find: ">Version 1.151 - A game by Chris Benjaminsen<", replace: ">Stuntbahn @VERSION@ &middot; Remix of Fast &amp; Fable 1.151 - A game by Chris Benjaminsen (compo.tv/w/fast-fable)<" },
 ];

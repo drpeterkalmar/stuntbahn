@@ -1,0 +1,10 @@
+{
+  "name": "stuntbahn",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stuntbahn – Stunt-Rennspiel im Browser. Remix von Fast & Fable (Chris Benjaminsen, compo.tv/w/fast-fable).",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node tests/node_stunts.mjs && node --max-old-space-size=900 tests/node_chunks.cjs && node --max-old-space-size=900 tests/node_race.cjs"
+  }
+}

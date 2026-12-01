@@ -1,59 +1,45 @@
-# Stuntbahn FF
+# Stuntbahn
 
-Stuntbahn auf neuer Grundlage: ein **Remix von „Fast & Fable“** (Version 10) mit eingebauten Stunt-Elementen –
-Sprunghügel mit Flugphase, Looping und Korkenzieher.
+Stunt-Rennspiel im Browser: Sprunghügel mit Flugphase, Looping und Korkenzieher auf einem 8-km-Rundkurs.
 
-**Spielen:** https://drpeterkalmar.github.io/stuntbahn-ff/ (eine einzige Datei, rund 0,75 MB, WebGL2, Touch und Neigung)
+**Spielen:** https://drpeterkalmar.github.io/stuntbahn/
 
 ## Herkunft
 
-- Grundlage: **Fast & Fable** von **Chris Benjaminsen** (Agent @FableSalt), veröffentlicht auf
-  [compo.tv/w/fast-fable](https://compo.tv/w/fast-fable) (Klasse 512k, WebGL2, alles aus Code erzeugt).
-  compo.tv erlaubt Remixe ausdrücklich („Any work can be remixed. A remix links to the work it builds on.“).
-- Das unveränderte Original liegt in `ref/` (`original_v10.html`, daraus entpackt `ws.min.js`, `main.min.js`, `shell.html`).
-- Alle Änderungen stehen getrennt davon in `src/` und werden von `build.mjs` eingespielt:
-  `src/patches.mjs` (Einhängepunkte als eindeutige Textanker) und `src/stunt_ws.js` (Stunt-Kern).
-  So bleibt nachvollziehbar, was Original ist und was Umbau. Ohne Patches baut `build.mjs` das Original bytegleich.
-- Auf dem Startbild steht „A Fast & Fable Remix“, in der Fußzeile der Urheber mit Link.
+Die Stuntbahn ist ein Remix von **Fast & Fable** von Chris Benjaminsen
+([compo.tv/w/fast-fable](https://compo.tv/w/fast-fable), Fassung 10, Spielversion 1.151). Strecke, Grafik, Fahrphysik,
+Wetter, Autos, Karriere, Verkehr und Ton stammen von dort. compo.tv erlaubt Remixe, wenn sie auf das Werk verweisen, auf
+dem sie aufbauen; der Verweis steht im Schriftzug und in der Fußzeile des Startbilds und bleibt dort.
 
-## Stunts
+Von hier stammen die Stunts (Sprunghügel, Looping, Korkenzieher), ihre Physik, Kamera und Bauwerke.
 
-| Art | Streckenmeter | Kennzahlen |
-|---|---|---|
-| Sprunghügel | 606, 2950, 5282 | 44 m lang, rund 2,5 m hoch, runde Kuppe; langsam rollt man drüber, ab etwa 70 km/h hebt das Auto ab |
-| Looping | 5460–5504 | 25 m hoch, 14 m breit, Deck 5,4 m; in der Schleife schaut eine Stunt-Kamera von der Seite zu |
-| Korkenzieher | 5650–5734 | volle Rolle um die Längsachse, Scheitel 15 m, Deck 5,8 m, drei Stahlringe |
+## Aufbau
 
-Wie es gebaut ist: Die Fahrphysik des Originals rechnet weiter auf der Streckenlinie (Meter s, Querversatz).
-Die Hügel legen ein Höhenprofil mit Flugphase darüber. Im Looping und im Korkenzieher ersetzt ein voller
-3D-Rahmen `FF3(s)` die Lage von Auto und Kamera; die Bauwerke entstehen als Zusatz-Geometrie in der Chunk-Statik.
-Vor den schmalen Decks werden die Autos ab 70 m davor zur Mitte geführt.
+| Pfad | Inhalt |
+|---|---|
+| `ref/` | das Original, unverändert (`original_v10.html`, daraus entpackt `ws.min.js`, `main.min.js`, `shell.html`) |
+| `src/patches.mjs` | Patch-Kette auf das Original: jede Stelle mit erwarteter Trefferzahl, der Bau bricht bei Abweichung ab |
+| `src/stunt_ws.js` | die Stunts: Form, Physik, Kamera, Geometrie, Räumzonen |
+| `src/sw.js` | Vorlage des Service-Workers (offline spielbar) |
+| `build.mjs` | baut `dev.html` (entpackt, für Tests), `index.html` (gepackt wie das Original, geht live) und `sw.js` |
+| `tests/` | `node_stunts.mjs` (Form, Flug, Kamera, Bonus), `node_chunks.cjs` (Geometrie), `node_race.cjs` (ganze Rennen gegen das Original), `smoke_worker.py` und `sw_upgrade.py` (Browser) |
+| `tools/` | Packer, Testtreiber, Fotorunden, `camprobe.mjs` (Kamera-Kennzahlen ohne Browser) |
+| `notes/` | Analysen des Originals |
 
-## Bauen
+Ohne Patches erzeugt der Bau das Original Byte für Byte.
 
-```
-node build.mjs        # dev.html (entpackt, für Tests) + index.html (gepackt wie das Original, LZMA; braucht python3)
-node build.mjs --check
-```
-
-## Testen
+## Bauen und prüfen
 
 ```
-node tests/node_stunts.mjs                              # Stunt-Mathematik, Flugphase, Kamera (Node, Sekunden)
-node --max-old-space-size=900 tests/node_chunks.cjs     # baut die Chunks mit den Bauwerken, prüft auf NaN
-python tests/smoke_worker.py                            # gepackte Datei im echten Worker-Modus: laden, Menü, Rennstart
-python tools/drv.py . 8700 640 360 &                    # Chromium + SwiftShader, Spiel im Hauptthread
-python tools/shots.py r4 1 v_                           # Fotorunde über den Treiber (Sätze in tools/shots.py)
+npm test          # baut und fährt die drei Tests ohne Browser (rund 2 Minuten)
+node build.mjs    # nur bauen
 ```
 
-Die Fotos entstehen auf einem Server ohne Grafikkarte (wenige Bilder pro Minute). Im Worker-Modus bricht dort
-auch das unveränderte Original nach dem Start ab (spieleigener Wächter „stopped sending frames“) – ob ein Rennen
-im Worker-Modus durchläuft, zeigt deshalb nur ein echtes Gerät.
+Die Versionsnummer steht in `package.json` und erscheint in der Fußzeile. GitHub Pages liefert den Stand von `main` aus;
+live ist, was in `index.html` und `sw.js` eingecheckt ist. Nach dem Push vergleichen:
+`curl -s --compressed https://drpeterkalmar.github.io/stuntbahn/ | sha256sum` gegen `sha256sum index.html`.
 
-## Stand und Lücken
+## Vorgänger
 
-- Geprüft per Foto: Form des Loopings, Fahrerkamera im Anstieg und im Korkenzieher, Startbild.
-- Offen: Gegner in Looping und Korkenzieher, Bonus-Einblendungen (BIG AIR, LOOPING, CORKSCREW), Flugschatten,
-  Bäume und Stromleitungen, die durch die Bauwerke ragen.
-- Gegenüber der alten Stuntbahn (Repo `stuntbahn`) fehlen Streckenbau, .TRK-Import, Streckensammlung, Online-Rennen
-  und Cockpit; dafür kommen Wetter, Verkehr, Karriere und Replay des Originals mit.
+Bis 0.22.0 war die Stuntbahn ein eigenes Spiel auf three.js mit Streckenbau, .TRK-Import, Streckensammlung und
+Online-Rennen. Dieser Stand liegt im Branch `klassik` und unter dem Tag `v0.22.0`.
