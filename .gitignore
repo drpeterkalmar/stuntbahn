@@ -7,3 +7,4 @@ shots/
 dev.html
 tests/*.log
 tools/shots.log
+tools/*.log
