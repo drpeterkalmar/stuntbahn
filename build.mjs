@@ -8,7 +8,13 @@ const count = (h, n) => { let c = 0, i = 0; while ((i = h.indexOf(n, i)) >= 0) {
 let fail = 0;
 function apply(list, key) {
   for (const p of list) {
-    const k = p.file || key, want = p.count || 1, have = count(src[k], p.find);
+    const k = p.file || key;
+    if (p.from) { // Bereichs-Patch: alles von der (eindeutigen) Marke `from` bis einschließlich der nächsten Marke `to` ersetzen
+      const i = src[k].indexOf(p.from), j = i < 0 ? -1 : src[k].indexOf(p.to, i);
+      if (count(src[k], p.from) !== 1 || j < 0) { console.error(`PATCH FEHLT [${p.id}] in ${k}: Bereich nicht eindeutig`); fail++; continue; }
+      src[k] = src[k].slice(0, i) + p.replace + src[k].slice(j + p.to.length); continue;
+    }
+    const want = p.count || 1, have = count(src[k], p.find);
     if (have !== want) { console.error(`PATCH FEHLT [${p.id}] in ${k}: ${have}× gefunden, ${want}× erwartet`); fail++; continue; }
     src[k] = src[k].split(p.find).join(typeof p.replace === 'function' ? p.replace(p.find) : p.replace);
   }

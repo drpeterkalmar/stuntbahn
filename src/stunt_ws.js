@@ -8,7 +8,7 @@
 var FFS = [
   { k: "hill", a: 2950, l: 44, H: 2.6 },
   { k: "hill", a: 5282, l: 44, H: 2.6 },
-  { k: "loop", a: 5460, l: 44, R: 11, A: 3.5, N: 2.7, e: 0.2273 },
+  { k: "loop", a: 5460, l: 44, R: 12.5, A: 3.5, N: 2.7, e: 0.2273 },
   { k: "cork", a: 5650, l: 84, H: 5.2, U: 5, N: 2.9, e: 0.14 },
   { k: "hill", a: 606, l: 44, H: 2.4 },
 ];
@@ -276,7 +276,7 @@ function FFfr(s) {
 }
 /* Kamera (Wrapper um rk): im 3D-Rahmen fährt die Verfolgerkamera auf der Bahn hinter dem Auto her (eigener Rahmen
    D Meter Bahnlänge zurück) – so bleibt sie im Looping innen über dem Deck. In enger Krümmung rückt sie stufenlos
-   näher (Bahn-Oben von Kamera und Auto höchstens rund 35° auseinander), sonst wandert das Auto aus dem Bild.
+   näher (Bahn-Oben von Kamera und Auto höchstens rund 50° auseinander) und tiefer, sonst wandert das Auto aus dem Bild.
    Blickziel ist das Auto mit 1,2 m Vorhalt. An den Rändern des Stunts eingeblendet. */
 function FF3eye(D, g) {
   /* D Meter Bahnlänge hinter dem Auto: in kleinen s-Schritten zurück, Weg an den echten Punkten gemessen
@@ -310,11 +310,12 @@ function FF3cam(c, dt) {
     U = [0, 0, 0],
     l,
     ok = function (A) {
-      return A.u[0] * F.u[0] + A.u[1] * F.u[1] + A.u[2] * F.u[2] > 0.82;
+      return A.u[0] * F.u[0] + A.u[1] * F.u[1] + A.u[2] * F.u[2] > 0.64;
     };
   if (!ok(Fc)) {
     for (i = 0; i < 6; i++) ((md = 0.5 * (lo + D)), ok(FF3eye(md, g)) ? (lo = md) : (D = md));
     Fc = FF3eye(lo, g);
+    H *= 0.45 + (0.55 * lo) / (4.3 * ([1, 1.922, 0.25, 1.3256, 2.7][m] || 1));
   }
   for (i = 0; i < 3; i++) ((st += (g * 0.4) / Ft.k), (Ft = FFfr(st)));
   for (i = 0; i < 3; i++) {

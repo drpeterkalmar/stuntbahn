@@ -24,9 +24,12 @@ export const patches = [
   { id: "A16", find: "M:model(i[0],i[1],i[2],i[3],i[4],0)", replace: "M:FF3g(o,M.la[s]||0,i)||model(i[0],i[1],i[2],i[3],i[4],0)" }, // Bestzeit-Geist: Flug/Looping aus s ableiten (Aufzeichnung kennt kein ay)
   { id: "W1", find: "function Wh(t,r){", replace: "function Wh(t,r){r=FFw(t,r);" }, // Vorrücken entlang s durch die Bahnstreckung im 3D-Rahmen teilen (Tempo = echtes Bahntempo)
   { id: "H1", file: "ws", find: "Jn(s,c,t,u,v),{B:yr(s,t),V:yr(c,t),s0:u,s1:v}", replace: "Jn(s,c,t,u,v),FFX.chunk(s,t,u,v),{B:yr(s,t),V:yr(c,t),s0:u,s1:v}" }, // Stunt-Geometrie in die Chunk-Statik
+  { id: "B2", find: '<div class="kk">FAST &amp; FABLE</div>', replace: '<div class="kk">STUNTBAHN</div>', count: 3 }, // Kopfzeile der Menüs
 ];
 export const shellPatches = [
   { id: "T1", find: "<title>Fast &amp; Fable</title>", replace: "<title>Stuntbahn</title>" },
   { id: "T2", find: 'apple-mobile-web-app-title" content="Fast &amp; Fable"', replace: 'apple-mobile-web-app-title" content="Stuntbahn"' },
+  // Schriftzug auf dem Startbild: eigener Name, Herkunft bleibt im Schriftzug und in der Fußzeile sichtbar (compo.tv: Remix verlinkt das Original)
+  { id: "T4", from: '<h1 id="wm"', to: "</h1>", replace: '<h1 id="wm" aria-label="Stuntbahn"><svg viewBox="0 0 1518 457" aria-hidden="true" font-family="\'Arial Black\',\'Helvetica Neue\',Helvetica,Arial,sans-serif" font-weight="900" font-style="italic"><text x="14" y="226" font-size="262" fill="#fdf3e6" textLength="1010" lengthAdjust="spacingAndGlyphs">STUNT</text><text x="330" y="442" font-size="262" fill="#f40231" textLength="900" lengthAdjust="spacingAndGlyphs">BAHN</text><text x="24" y="330" font-size="50" fill="#fdf3e6" textLength="280" lengthAdjust="spacingAndGlyphs">A FAST &amp; FABLE</text><text x="24" y="392" font-size="50" fill="#fdf3e6" textLength="150" lengthAdjust="spacingAndGlyphs">REMIX</text></svg></h1>' },
   { id: "T3", find: ">Version 1.151 - A game by Chris Benjaminsen<", replace: ">Stuntbahn FF 0.1 &middot; Remix of Fast &amp; Fable 1.151 - A game by Chris Benjaminsen (compo.tv/w/fast-fable)<" },
 ];

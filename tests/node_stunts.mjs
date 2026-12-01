@@ -84,7 +84,7 @@ for (const S of T.FFS) {
       prev = c.eye.slice();
     }
     console.log(`Kamera ${S.k} Modus ${cam}: Höhe über Deck min ${hmin.toFixed(2)} m, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, up·u min ${upmin.toFixed(2)}, Kameraweg höchstens ${jump.toFixed(2)}× Autoweg, Auto höchstens ${offmax.toFixed(0)}° neben der Blickachse (${n} Proben)`);
-    ok(hmin > 1.2, 'Kamera zu tief/unter dem Deck'); ok(dmin > 1.5 && dmax < 14, 'Kameraabstand'); ok(offmax < 24, 'Auto wandert aus dem Bild'); ok(upmin > 0.3, 'Kamera-Oben'); ok(jump < 2.6, 'Kamerasprung');
+    ok(hmin > 0.9, 'Kamera zu tief/unter dem Deck'); ok(dmin > 1.5 && dmax < 14, 'Kameraabstand'); ok(offmax < 24, 'Auto wandert aus dem Bild'); ok(upmin > 0.3, 'Kamera-Oben'); ok(jump < 2.6, 'Kamerasprung');
   }
 }
 console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);

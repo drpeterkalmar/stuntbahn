@@ -15,7 +15,7 @@ def wait_frames(n=3, tmax=600):
     f0 = ev('ST.frames'); t0 = time.time()
     while time.time() - t0 < tmax:
         time.sleep(4)
-        st = ev('({f:ST.frames,v:__ff.visible()&&[-1,0,1].every(function(d){var c=iS[((Ih(G.P)/120)|0)+d];return !!(c&&c.st)})})')
+        st = ev('({f:ST.frames,v:__ff.visible()&&[0].every(function(d){var c=iS[((Ih(G.P)/120)|0)+d];return !!(c&&c.st)})})')
         if st['v'] and st['f'] >= f0 + n: return st
     return None
 def ensure(wx=1, scale=1.0, lvl=2):
@@ -68,6 +68,11 @@ SETS = {
   ('loop_chase_auf', car(5474, 30)),
   ('cork_chase', car(5680, 30)),
   ('cork_seite', car(5692, 30) + JS_AT + "__ff.cam(W(5692,-44,8),W(5692,0,8),1.25);"),
+ ],
+ 'r3': [
+  ('loop_chase_oben', car(5481.5, 30)),
+  ('loop_seite', car(5481.5, 30) + JS_AT + "__ff.cam(W(5482,52,10),W(5482,0,12.5),1.2);"),
+  ('loop_chase_auf', car(5475, 30)),
  ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),
