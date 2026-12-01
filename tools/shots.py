@@ -74,6 +74,15 @@ SETS = {
   ('loop_seite', car(5481.5, 30) + JS_AT + "__ff.cam(W(5482,52,10),W(5482,0,12.5),1.2);"),
   ('loop_chase_auf', car(5475, 30)),
  ],
+ # r4: Stunt-Kamera im Looping (Spielkamera, kein freier Standort), neues Tragwerk von der Seite, Rampe
+ 'r4': [
+  ('warm', car(5475, 30)),
+  ('loop_tv_auf', car(5475, 30)),
+  ('loop_tv_oben', car(5481.5, 30)),
+  ('loop_tv_ab', car(5489, 30)),
+  ('loop_seite', car(5481.5, 30) + JS_AT + "__ff.cam(W(5482,52,10),W(5482,0,12.5),1.2);"),
+  ('hill_schraeg', car(5262) + JS_AT + "__ff.cam(W(5258,7,3.0),W(5304,0,1.3),1.0);"),
+ ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),
   ('loop_chase_einfahrt', car(5462, 30)),

@@ -309,6 +309,9 @@ function FF3cam(c, dt) {
     t = [0, 0, 0],
     U = [0, 0, 0],
     l,
+    S = F.S,
+    q,
+    b,
     ok = function (A) {
       return A.u[0] * F.u[0] + A.u[1] * F.u[1] + A.u[2] * F.u[2] > 0.64;
     };
@@ -324,6 +327,24 @@ function FF3cam(c, dt) {
     c.eye[i] += (e[i] - c.eye[i]) * w;
     c.tg[i] += (t[i] - c.tg[i]) * w;
     U[i] = c.up[i] + (0.5 * (Fc.u[i] + F.u[i]) - c.up[i]) * w;
+  }
+  /* Looping: Stunt-Kamera. Am engen Scheitel passt keine Verfolgerkamera hinter das Auto, deshalb sieht in der
+     Schleife eine feste Kamera von der Seite zu (Blick aufs Auto, Welt-Oben). Kurz ein- und ausgeblendet;
+     die Cockpit-/Stoßstangensicht (Modus 2) bleibt auf der Bahn. */
+  if ("loop" == S.k && 2 != m) {
+    b = ((cs - S.a) / S.l - S.e) / (1 - 2 * S.e);
+    b = (360 * Math.min(b, 1 - b) - 6) / 16;
+    b = b < 0 ? 0 : b > 1 ? 1 : b * b * (3 - 2 * b);
+    if (b > 0) {
+      q = P(S.a + S.l / 2);
+      l = (S.cs || -1) * (S.A + S.N + 9.5);
+      e = [q[0] + Math.cos(q[3]) * l - 2 * Math.sin(q[3]), q[1] + 0.84 * S.R, q[2] - Math.sin(q[3]) * l - 2 * Math.cos(q[3])];
+      for (i = 0; i < 3; i++) {
+        c.eye[i] += (e[i] - c.eye[i]) * b;
+        c.tg[i] += (F.p[i] + F.r[i] * kw + F.u[i] * 0.7 - c.tg[i]) * b;
+        U[i] += ((1 == i ? 1 : 0) - U[i]) * b;
+      }
+    }
   }
   l = Math.hypot(U[0], U[1], U[2]);
   if (l < 0.05) ((U = F.u.slice()), (l = 1));
@@ -464,60 +485,38 @@ var FFX = {
     "loop" == S.k && X.portal(B, S, S.N);
     "cork" == S.k && X.arches(B, S, S.N);
   },
-  /* Looping: zwei A-Türme (je zwei gespreizte Beine mit Riegeln und Kreuzverband), schwerer Querriegel über dem
-     Scheitel, Arme von den Türmen zum Kastenträger, kurze Hänger am Scheitel */
+  /* Looping: selbsttragender Kastenträger-Ring (keine Türme – die lasen sich als Strommasten). Unten je Schenkel
+     zwei Stützböcke an der Außenseite (V aus zwei Rohren auf Betonfundamenten), dazu kurze Querriegel zwischen
+     den Innenkanten der Schenkel auf Höhe ihrer Kreuzung */
   portal: function (B, S, W) {
     var X = FFX,
-      sm = S.a + S.l / 2,
-      L = S.A + W + 2.6,
-      Ht = 2 * S.R + 3.6,
-      y0 = P(sm)[1],
+      su = function (deg) {
+        return S.a + S.l * (S.e + ((1 - 2 * S.e) * deg) / 360);
+      },
+      q = P(su(180)),
+      sh = Math.sin(q[3]),
+      ch = Math.cos(q[3]),
+      i,
       j,
       k,
-      i,
       F,
-      t,
       e,
-      f = [],
-      tops = [],
-      lv = function (p, q, h) {
-        return [p[0] + (q[0] - p[0]) * h, p[1] + (q[1] - p[1]) * h, p[2] + (q[2] - p[2]) * h];
-      };
-    for (j = -1; j <= 1; j += 2) {
-      t = at(sm, j * L);
-      t[1] = y0 + Ht;
-      t = [t[0], t[1], t[2]];
-      tops.push(t);
-      f = [];
+      g,
+      f;
+    for (i = 0; i < 4; i++) {
+      F = FF3(su([40, 70, 290, 320][i]));
+      j = i < 2 ? -1 : 1; /* aufsteigender Schenkel liegt bei -lat, absteigender bei +lat */
+      e = X.pt(F, j * W, -0.4);
+      g = 1.6 + 0.42 * (e[1] - q[1]);
       for (k = -1; k <= 1; k += 2) {
-        e = at(sm + 5.5 * k, j * (L + 0.8));
-        e = [e[0], we(e[0], e[2]), e[2]];
-        f.push(e);
-        Ar(B, e[0], e[1] + 0.3, e[2], 0.46, t[0], t[1], t[2], 0.28, 10, X.cS, X.cS, 0);
-        box(B, -1.1, -0.6, -1.1, 1.1, 0.5, 1.1, X.cC, 11, 0, e[0], e[1], e[2]);
-      }
-      for (i = 1; i <= 3; i++) {
-        X.tube(B, lv(f[0], t, i / 4), lv(f[1], t, i / 4), 0.16, X.cS, 0);
-        X.tube(B, lv(f[0], t, (i - 1) / 4 + 0.02), lv(f[1], t, i / 4), 0.09, X.cS, 0);
-        X.tube(B, lv(f[1], t, (i - 1) / 4 + 0.02), lv(f[0], t, i / 4), 0.09, X.cS, 0);
-      }
-      /* Arme zum Kastenträger an der Flanke */
-      for (i = 0; i < 2; i++) {
-        F = FF3(S.a + S.l * (S.e + (1 - 2 * S.e) * (j < 0 ? [0.2, 0.3][i] : [0.7, 0.8][i])));
-        e = X.pt(F, j * W, -0.4);
-        k = Math.min(0.92, Math.max(0.1, (e[1] - f[0][1]) / (t[1] - f[0][1])));
-        X.tube(B, e, lv(f[i], t, k), 0.2, X.cS, 0);
+        f = [e[0] + j * ch * g + k * sh * 2.6, 0, e[2] - j * sh * g + k * ch * 2.6];
+        f[1] = we(f[0], f[2]);
+        if (e[1] < f[1] + 1) continue;
+        Ar(B, f[0], f[1] + 0.3, f[2], 0.34, e[0], e[1], e[2], 0.24, 8, X.cO, X.cO, 0);
+        box(B, -1, -0.6, -1, 1, 0.5, 1, X.cC, 11, 0, f[0], f[1], f[2]);
       }
     }
-    Ar(B, tops[0][0], tops[0][1], tops[0][2], 0.4, tops[1][0], tops[1][1], tops[1][2], 0.4, 10, X.cS, X.cS, 0);
-    for (k = 0.45; k < 0.56; k += 0.05) {
-      F = FF3(S.a + S.l * k);
-      for (j = -1; j <= 1; j += 2) {
-        e = X.pt(F, j * (W - 0.2), -0.8);
-        t = (j * (W - 0.2) + L) / (2 * L);
-        X.tube(B, e, [tops[0][0] + (tops[1][0] - tops[0][0]) * t, tops[0][1], tops[0][2] + (tops[1][2] - tops[0][2]) * t], 0.12, X.cS, 0);
-      }
-    }
+    for (i = 0; i < 2; i++) X.tube(B, X.pt(FF3(su([43, 49][i])), W, -0.45), X.pt(FF3(su([317, 311][i])), -W, -0.45), 0.2, X.cO, 0);
   },
   /* Korkenzieher: drei kräftige Stahlringe um die Rollachse (unten offen, auf Fundamenten), kurze Konsolen
      von den Deckrändern zum Ring – das Band hängt sichtbar in den Ringen */

@@ -56,7 +56,7 @@ for (const v of [8, 20, 35, 50, 65]) {
 // Verfolgerkamera im 3D-Rahmen: bleibt über dem Deck (im Looping innen), in sinnvollem Abstand, ohne Sprung
 for (const S of T.FFS) {
   if (S.k === 'hill') continue;
-  for (const cam of [0, 1, 3]) {
+  for (const cam of (S.k === 'loop' ? [2] : [0, 1, 3])) {
     let prev = null, jump = 0, hmin = 9, dmin = 99, dmax = 0, upmin = 9, n = 0, offmax = 0;
     vm.runInContext(`var Pl = 1, yu = { cam: ${cam} }, cs = 0, kw = 0;`, ctx);
     for (let s = S.a - 6; s <= S.a + S.l + 6; s += 0.5) {
@@ -84,7 +84,32 @@ for (const S of T.FFS) {
       prev = c.eye.slice();
     }
     console.log(`Kamera ${S.k} Modus ${cam}: Höhe über Deck min ${hmin.toFixed(2)} m, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, up·u min ${upmin.toFixed(2)}, Kameraweg höchstens ${jump.toFixed(2)}× Autoweg, Auto höchstens ${offmax.toFixed(0)}° neben der Blickachse (${n} Proben)`);
-    ok(hmin > 0.9, 'Kamera zu tief/unter dem Deck'); ok(dmin > 1.5 && dmax < 14, 'Kameraabstand'); ok(offmax < 24, 'Auto wandert aus dem Bild'); ok(upmin > 0.3, 'Kamera-Oben'); ok(jump < 2.6, 'Kamerasprung');
+    ok(hmin > 0.9, 'Kamera zu tief/unter dem Deck'); ok(dmin > 1.5 && dmax < 14, 'Kameraabstand'); ok(cam === 2 || offmax < 24, 'Auto wandert aus dem Bild'); ok(upmin > 0.3, 'Kamera-Oben'); ok(jump < 2.6, 'Kamerasprung');
   }
+}
+// Looping, Verfolgermodi: Stunt-Kamera von der Seite – fester Standort, Auto im Blick, Abstand sinnvoll, nicht im Bauwerk
+for (const S of T.FFS) {
+  if (S.k !== 'loop') continue;
+  vm.runInContext(`var Pl = 1, yu = { cam: 1 }, cs = 0, kw = 0;`, ctx);
+  let dmin = 99, dmax = 0, off = 0, clr = 99, eyeTV = null, moved = 0, nTV = 0, upmin = 9;
+  const ribbon = []; for (let s = S.a; s <= S.a + S.l; s += 0.2) ribbon.push(T.FF3(s).p);
+  for (let s = S.a - 4; s <= S.a + S.l + 4; s += 0.25) {
+    const F = T.FF3(s), Ff = T.FFfr(s), flat = T.FFfr(s - 8.3);
+    const c = { eye: [0,1,2].map(i => flat.p[i] + flat.u[i] * 2.76), tg: [0,1,2].map(i => Ff.p[i] + Ff.f[i] * 6 + Ff.u[i] * 0.9), up: [0,1,0], right: [1,0,0], c: { F3: F } };
+    vm.runInContext(`cs = ${s}; kw = 0.8;`, ctx); T.FF3cam(c, 0.016);
+    ok([...c.eye, ...c.tg, ...c.up, ...c.right].every(Number.isFinite), `Stunt-Kamera NaN @${s}`);
+    if (!F) continue;
+    const u = ((s - S.a) / S.l - S.e) / (1 - 2 * S.e), deg = 360 * Math.min(u, 1 - u);
+    if (deg < 24) continue; // Ein-/Ausblendung
+    nTV++; if (eyeTV) moved = Math.max(moved, Math.hypot(...[0,1,2].map(i => c.eye[i] - eyeTV[i]))); else eyeTV = c.eye.slice();
+    const car = [0,1,2].map(i => F.p[i] + F.r[i] * 0.8 + F.u[i] * 0.7), d = Math.hypot(...[0,1,2].map(i => car[i] - c.eye[i]));
+    dmin = Math.min(dmin, d); dmax = Math.max(dmax, d); upmin = Math.min(upmin, c.up[1]);
+    const ax = [0,1,2].map(i => c.tg[i] - c.eye[i]), ca = [0,1,2].map(i => car[i] - c.eye[i]);
+    off = Math.max(off, Math.acos(Math.min(1, dot(ax, ca) / Math.hypot(...ax) / Math.hypot(...ca))) * 57.3);
+    for (const p of ribbon) clr = Math.min(clr, Math.hypot(p[0] - c.eye[0], p[1] - c.eye[1], p[2] - c.eye[2]));
+  }
+  const base = T.P(S.a + S.l / 2);
+  console.log(`Stunt-Kamera Looping: ${nTV} Proben, Standort fest (Bewegung ${moved.toFixed(2)} m), ${(eyeTV[1] - base[1]).toFixed(1)} m über der Fahrbahn, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, Auto ${off.toFixed(1)}° neben der Blickachse, Abstand zur Bahnmitte mindestens ${clr.toFixed(1)} m`);
+  ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 8 && dmax < 30, 'Stunt-Kamera Abstand'); ok(off < 2, 'Stunt-Kamera zielt nicht aufs Auto'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
 }
 console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);
