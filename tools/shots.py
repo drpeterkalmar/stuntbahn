@@ -139,6 +139,13 @@ SETS = {
   ('loop_tv_oben', car(5481.5, 30)),
   ('loop_tv_ab', car(5489, 30)),
  ],
+ # r12: Looping-Kamera beginnt mit dem ganzen Looping im Bild (Schnitt, Einstieg, Anstieg)
+ 'r12': [
+  ('warm', car(5471, 30)),
+  ('loop_tv_schnitt', car(5471, 30)),
+  ('loop_tv_ein', car(5472.5, 30)),
+  ('loop_tv_auf', car(5475.5, 30)),
+ ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),
   ('loop_chase_einfahrt', car(5462, 30)),

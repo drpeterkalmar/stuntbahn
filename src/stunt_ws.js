@@ -366,11 +366,14 @@ function FF3cam(c, dt) {
   }
   /* Looping: Stunt-Kamera. Am engen Scheitel passt keine Verfolgerkamera hinter das Auto, deshalb zeigt in der
      Schleife eine feste Kamera von der Seite zu (rund 39 m Abstand, Welt-Oben). Sie schwenkt mit und fährt heran:
-     beim Schnitt weit (Bildwinkel 1,0 rad waagrecht, Blick wandert zu 55 % mit – der Großteil des Loopings ist im
-     Bild, man versteht sofort, was kommt), bis 135° stufenlos eng (0,76 rad, 75 % – das Auto ist dann rund 13 % der
-     Bildbreite lang statt 10 %) und bleibt eng bis zum Ausstieg. Nur eng gefasst zeigte der Einstieg bloß den Fuß
-     mit Stützen vor dem Auto. Der Zoom hängt am Fortschritt in Fahrtrichtung (auch rückwärts gefahrene Rennen).
-     Auch am Handy (19,5:9) bleibt das Auto ganz im Bild (Test).
+     - beim Schnitt weit: das ganze Looping ist im Bild, man versteht sofort, was kommt. Der Bildwinkel richtet sich
+       dafür nach dem Seitenverhältnis (16:9 rund 1,29 rad waagrecht, Handy 19,5:9 1,4, 4:3 1,05); der Blick wandert
+       nur zu 30 % mit, das Auto steht unten im Bild.
+     - bis 135° stufenlos eng (0,76 rad, Blick zu 75 % beim Auto: es ist dann rund 13 % der Bildbreite lang) und
+       bleibt eng bis zum Ausstieg.
+     Fotos dazu: nur eng zeigte der Einstieg bloß den Fuß mit Stützen vor dem Auto (4/10), nur weit war das Auto
+     im Anstieg 6 % der Bildbreite klein. Der Zoom hängt am Fortschritt in Fahrtrichtung (auch rückwärts gefahrene
+     Rennen). Das Auto bleibt bei jedem Seitenverhältnis ganz im Bild (Test).
      Harter Schnitt hinein und heraus (Bw = Verlauf von TAA/Unschärfe löschen).
      Die Cockpit-/Stoßstangensicht (Modus 2) bleibt auf der Bahn. */
   if ("loop" == S.k && 2 != m) {
@@ -385,8 +388,10 @@ function FF3cam(c, dt) {
       e = [q[0] + Math.cos(q[3]) * l, 0, q[2] - Math.sin(q[3]) * l];
       e[1] = Math.max(q[1] + 0.9 * S.R, we(e[0], e[2]) + 3);
       t = [q[0], q[1] + S.R, q[2]];
-      for (i = 0; i < 3; i++) ((c.eye[i] = e[i]), (c.tg[i] = t[i] + (0.55 + 0.2 * x) * (F.p[i] + F.u[i] * 0.7 - t[i])), (U[i] = 1 == i ? 1 : 0));
-      c.fov = 1 - 0.24 * x;
+      for (i = 0; i < 3; i++) ((c.eye[i] = e[i]), (c.tg[i] = t[i] + (0.3 + 0.45 * x) * (F.p[i] + F.u[i] * 0.7 - t[i])), (U[i] = 1 == i ? 1 : 0));
+      l = 2 * Math.atan(0.4228 * ("undefined" != typeof Bf && Bf && Bf.height ? Bf.width / Bf.height : 1.78));
+      l = l < 1 ? 1 : l > 1.4 ? 1.4 : l;
+      c.fov = l + (0.76 - l) * x;
     }
   }
   l = Math.hypot(U[0], U[1], U[2]);
