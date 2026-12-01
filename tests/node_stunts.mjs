@@ -107,7 +107,7 @@ for (const S of T.FFS) {
   for (const [an, asp] of [['16:9', 16 / 9], ['Handy 19,5:9', 19.5 / 9], ['4:3', 4 / 3]]) for (const dir of [1, -1]) {
     ctx.Bf = { width: 900 * asp, height: 900 };
     vm.runInContext(`var Pl = ${dir}, yu = { cam: 1 }, cs = 0, kw = 0;`, ctx);
-    let dmin = 99, dmax = 0, off = 0, clr = 99, eyeTV = null, moved = 0, nTV = 0, upmin = 9, fovs = [], edge = 99, shTop = 0, shCut = 0, fovTop = 0, seen = null;
+    let dmin = 99, dmax = 0, off = 0, clr = 99, eyeTV = null, moved = 0, nTV = 0, upmin = 9, fovs = [], edge = 99, shTop = 0, shCut = 0, fovTop = 0, seen = null, air = 0;
     const vHalf = fov => Math.min(Math.atan(Math.tan(fov / 2) / asp), 0.575) * 57.3;
     const list = []; for (let s = S.a - 4; s <= S.a + S.l + 4; s += 0.25) list.push(s); if (dir < 0) list.reverse();
     for (const s of list) {
@@ -131,16 +131,17 @@ for (const S of T.FFS) {
         const Uv = [c.right[1]*f[2]-c.right[2]*f[1], c.right[2]*f[0]-c.right[0]*f[2], c.right[0]*f[1]-c.right[1]*f[0]];
         const va = p => { const q = [0,1,2].map(i => p[i] - c.eye[i]); return Math.atan2(dot(q, Uv), dot(q, f)) * 57.3; };
         const ys = ribbon.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), h = vHalf(c.fov);
+        air = h - Math.max(...ribbon.map(va)); // Luft über dem Scheitel bis zum oberen Bildrand, in Grad
         seen = ribbon.filter(p => Math.abs(va(p)) <= h).map(p => p[1]); seen = (Math.max(...seen) - Math.min(...seen)) / (hi - lo) * 100;
       }
       for (const p of ribbon) clr = Math.min(clr, Math.hypot(p[0] - c.eye[0], p[1] - c.eye[1], p[2] - c.eye[2]));
     }
     const base = T.P(S.a + S.l / 2), mono = fovs.every((f, i) => !i || f <= fovs[i - 1] + 1e-9);
     if (asp > 1.7 && asp < 1.8) console.log(`Stunt-Kamera Looping (Fahrtrichtung ${dir > 0 ? '+' : '−'}): ${nTV} Proben, Standort fest (Bewegung ${moved.toFixed(2)} m), ${(eyeTV[1] - base[1]).toFixed(1)} m über der Fahrbahn, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, Auto höchstens ${off.toFixed(1)}° neben der Blickachse, Abstand zur Bahnmitte mindestens ${clr.toFixed(1)} m`);
-    console.log(`  Ausschnitt ${an}, Richtung ${dir > 0 ? '+' : '−'}: Bildwinkel ${fovs[0].toFixed(2)} rad beim Schnitt (${seen.toFixed(0)} % der Looping-Höhe im Bild, Auto ${shCut.toFixed(1)} % der Bildbreite) → ${fovTop.toFixed(2)} am Scheitel (Auto ${shTop.toFixed(1)} %) → ${fovs[fovs.length - 1].toFixed(2)} am Ausstieg; Auto mindestens ${edge.toFixed(1)}° vom Bildrand`);
+    console.log(`  Ausschnitt ${an}, Richtung ${dir > 0 ? '+' : '−'}: Bildwinkel ${fovs[0].toFixed(2)} rad beim Schnitt (${seen.toFixed(0)} % der Looping-Höhe im Bild, ${air.toFixed(1)}° Luft über dem Scheitel, Auto ${shCut.toFixed(1)} % der Bildbreite) → ${fovTop.toFixed(2)} am Scheitel (Auto ${shTop.toFixed(1)} %) → ${fovs[fovs.length - 1].toFixed(2)} am Ausstieg; Auto mindestens ${edge.toFixed(1)}° vom Bildrand`);
     ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 25 && dmax < 50, 'Stunt-Kamera Abstand'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
-    ok(fovs[0] >= 1 && fovs[0] <= 1.4 + 1e-9 && Math.abs(fovTop - 0.76) < 1e-6 && Math.abs(fovs[fovs.length - 1] - 0.76) < 1e-6 && mono, `Stunt-Kamera Zoom (${an}): weit beim Schnitt, eng am Scheitel und danach, nie wieder weiter`);
-    ok(seen > 92, `Stunt-Kamera (${an}): beim Schnitt nur ${seen.toFixed(0)} % des Loopings im Bild`); ok(shTop > 12, 'Stunt-Kamera: Auto am Scheitel zu klein'); ok(edge > 0.5, `Stunt-Kamera (${an}): Auto nicht ganz im Bild`);
+    ok(fovs[0] >= 1 && fovs[0] <= 1.45 + 1e-9 && Math.abs(fovTop - 0.76) < 1e-6 && Math.abs(fovs[fovs.length - 1] - 0.76) < 1e-6 && mono, `Stunt-Kamera Zoom (${an}): weit beim Schnitt, eng am Scheitel und danach, nie wieder weiter`);
+    ok(seen > 92, `Stunt-Kamera (${an}): beim Schnitt nur ${seen.toFixed(0)} % des Loopings im Bild`); ok(air > (asp > 2 ? 0 : 1.2), `Stunt-Kamera (${an}): Scheitel beim Schnitt am Bildrand (${air.toFixed(1)}°)`); ok(shTop > 12, 'Stunt-Kamera: Auto am Scheitel zu klein'); ok(edge > 0.5, `Stunt-Kamera (${an}): Auto nicht ganz im Bild`);
   }
 }
 delete ctx.Bf; vm.runInContext('Pl = 1;', ctx);

@@ -146,6 +146,11 @@ SETS = {
   ('loop_tv_ein', car(5472.5, 30)),
   ('loop_tv_auf', car(5475.5, 30)),
  ],
+ # r13: Schnittbild der Looping-Kamera mit Luft über dem Scheitel
+ 'r13': [
+  ('warm', car(5471, 30)),
+  ('loop_tv_schnitt', car(5471, 30)),
+ ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),
   ('loop_chase_einfahrt', car(5462, 30)),
