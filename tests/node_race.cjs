@@ -8,7 +8,9 @@
    Technik: je Variante und Gruppe ein Kindprozess (gleicher Global-Namensraum wie im Browser: ws + main per runInThisContext,
    DOM-Stubs wie notes/A4_nodesim.js). Physik direkt über Tp(Ep) (1/120 s, wie Ap ohne Render-Interpolation).
    Geometrie für die Auswertung (echte 3D-Lage im Looping usw.) kommt aus einer getrennten vm mit ws + stunt_ws.js,
-   die Messung greift also nicht in die Spielphysik ein. Nicht prüfbar in Node: Rendern/WebGL, Kamera-Bild, Ton, DOM. */
+   die Messung greift also nicht in die Spielphysik ein. Nicht prüfbar in Node: Rendern/WebGL, Kamera-Bild, Ton, DOM.
+   Korrekturen erproben, ohne src/ anzufassen: NODE_RACE_MOD=datei.cjs (exportiert {stunt:[{id,find,replace}], stuntAppend, main:[…]});
+   die Ausgabe trägt dann den Hinweis VERSUCHSBAU. Fehlercodes E0–E18: siehe notes/A6_race_sim.md. */
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path'), url = require('url'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
@@ -199,7 +201,8 @@ function makeMonitor(g, T, opt) {
       for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
         const a = cs[i].c, b = cs[j].c, o = M.overl[a.gi + '-' + b.gi] || (M.overl[a.gi + '-' + b.gi] = { cur: 0, max: 0, s: 0 });
         if (a.gh > 0 || b.gh > 0 || Math.abs(Bh(Ih(a), Ih(b))) > 12) { o.cur = 0; continue; }
-        const R = T.rel(a, b);
+        const sa = Ih(a), sb = Ih(b), inF = T.FF && (T.geo.FF3(sa) || T.geo.FF3(sb)); // im 3D-Rahmen auf der Deckfläche messen (Bahnmeter, Δlat), sonst echte 3D-Lage
+        const R = inF ? { along: T.path(sa, sb), lat: b.lat - a.lat, vert: (a.ay || 0) - (b.ay || 0) } : T.rel(a, b);
         if (Math.abs(R.along) < a.hz + b.hz - 0.15 && Math.abs(R.lat) < a.hx + b.hx - 0.1 && Math.abs(R.vert) < 1.2) { o.cur += 2 * Ep; if (o.cur > o.max) { o.max = o.cur; o.s = Ih(a); } } else o.cur = 0;
       }
       const order = cs.map(x => x.c).sort((a, b) => b.D - a.D).map(c => c.gi).join('');
@@ -228,9 +231,9 @@ function scRace(T) { // Frage 1+2: Rennen R, 6 Autos (5 Gegner + Spieler per Aut
   return Object.assign(M.summary(), { ms: Date.now() - t0, t: r1(G.t), cars: g.cars.map(c => ({ gi: c.gi, nm: c.nm, fin: c.fin, ft: r2(c.ft), lt: c.lt.map(r2), hx: r2(c.hx), hz: r2(c.hz) })) });
 }
 const PACKS = [ // Frage 3: Pulk 6 Autos, 8 m Abstand, 35 m/s (Spitze bei s0); Ende, wenn alle 30 m hinter send sind
-  { id: 'a', name: 'Looping (Spitze 150 m davor, Hügel 5282 liegt dazwischen)', s0: 5310, send: 5504 },
+  { id: 'a', name: 'Looping (Spitze 150 m davor = auf Hügel 5282)', s0: 5310, send: 5504 },
   { id: 'a2', name: 'Looping zweireihig (lat ±1,3)', s0: 5310, send: 5504, stag: 1 },
-  { id: 'b', name: 'Korkenzieher (Spitze 90 m davor, hinter dem Looping)', s0: 5560, send: 5734 },
+  { id: 'b', name: 'Korkenzieher (Spitze 90 m davor)', s0: 5560, send: 5734 },
   { id: 'c', name: 'Hügel 5282 (Spitze 150 m davor)', s0: 5132, send: 5326 },
   { id: 'd', name: 'Kontrolle Gerade s≈2700 ohne Stunt', s0: 2700, send: 2860, tmax: 5 },
 ];
@@ -390,7 +393,7 @@ function spawnChild(variant, group) {
     p.on('close', code => { const i = so.lastIndexOf('@@RESULT@@'); let r = null; if (i >= 0) try { r = JSON.parse(so.slice(i + 10).trim().split('\n')[0]); } catch (e) {} res(r || { variant, group, crash: 1, code, err: [('Kindprozess ' + variant + '/' + group + ' ohne Ergebnis, Exit ' + code + ': ' + (se || so).slice(-600))], res: {} }); });
   });
 }
-const pad = (s, n) => { s = String(s == null ? '–' : s); return s.length >= n ? s.slice(0, n) : s + ' '.repeat(n - s.length); };
+const pad = (s, n) => { s = String(s == null ? '–' : s); return s.length >= n ? s.slice(0, n - 2) + '… ' : s + ' '.repeat(n - s.length); };
 const lpad = (s, n) => { s = String(s == null ? '–' : s); return s.length >= n ? s.slice(0, n) : ' '.repeat(n - s.length) + s; };
 const fx = (x, d = 1) => (x == null || !isFinite(x) ? '–' : (+x).toFixed(d));
 const mm = (a, d = 1) => { a = a.filter(x => x != null && isFinite(x)); return a.length ? (Math.min(...a) === Math.max(...a) ? fx(a[0], d) : fx(Math.min(...a), d) + '–' + fx(Math.max(...a), d)) : '–'; };
@@ -466,12 +469,12 @@ async function parent() {
 
   /* ---- Frage 3: Pulk ---- */
   say('\n3) Pulk: 6 Autos, 8 m Abstand, 35 m/s – Werte ff (orig)');
-  say('   ' + pad('Test', 52) + pad('Kontakte', 11) + pad('Phantom', 9) + pad('echt/Logik', 11) + pad('zurückgesch.', 13) + pad('v min', 12) + pad('Reihenf.', 16) + pad('ineinander', 11) + 'Überh.');
+  say('   ' + pad('Test', 48) + pad('Kontakte', 10) + pad('Phantom', 9) + pad('echt/Logik', 11) + pad('zurück m', 13) + pad('v min', 13) + pad('Reihenfolge (Wechsel)', 23) + pad('ineinander', 11) + 'Überh.');
   for (const P of PACKS) {
     const f = fB.res['pack_' + P.id], o = oB.res['pack_' + P.id]; if (!f) { err('E1', 'Pulk ' + P.id + ' ohne Ergebnis'); continue; }
     const back = x => x ? Math.min(0, ...Object.values(x.push).map(p => p[0])) : null;
     const vmn = x => x ? Math.min(...Object.values(x.vmin).map(p => p[0])) : null;
-    say('   ' + pad(P.id + ') ' + P.name, 52) + pad(f.cont.n + ' (' + (o ? o.cont.n : '–') + ')', 11) + pad(f.cont.ph + ' (' + (o ? o.cont.ph : '–') + ')', 9) + pad(f.cont.ph ? '×' + fx(f.cont.rmax, 1) : '–', 11) + pad(fx(back(f), 1) + ' (' + fx(back(o), 1) + ')', 13) + pad(fx(vmn(f)) + ' (' + fx(vmn(o)) + ')', 12) + pad(f.ord0 + '→' + f.ord1 + ' ' + f.orderChanges + (o ? '(' + o.orderChanges + ')' : ''), 16) + pad(f.overl.length ? fx(f.overl[0].t, 2) + ' s' : '–', 11) + (f.over > -9 ? fx(f.over, 2) : '–'));
+    say('   ' + pad(P.id + ') ' + P.name, 48) + pad(f.cont.n + ' (' + (o ? o.cont.n : '–') + ')', 10) + pad(f.cont.ph + ' (' + (o ? o.cont.ph : '–') + ')', 9) + pad(f.cont.ph ? '×' + fx(f.cont.rmax, 1) : '–', 11) + pad(fx(back(f), 1) + ' (' + fx(back(o), 1) + ')', 13) + pad(fx(vmn(f)) + ' (' + fx(vmn(o)) + ')', 13) + pad(f.ord0 + '→' + f.ord1 + ' ' + f.orderChanges + (o ? ' (' + o.orderChanges + ')' : ''), 23) + pad(f.overl.length ? fx(Math.max(...f.overl.map(q => q.t)), 2) + ' s' : '–', 11) + (f.over > -9 ? fx(f.over, 2) : '–'));
     if (verbose) { say('      ff: ' + JSON.stringify({ ex: f.cont.ex, push: f.push, vmin: f.vmin, passes: f.passes.map(p => [p.car, p.z, p.vin, p.vmin, p.vto, p.vld, p.over]) })); }
     if (f.cont.ph) err('E9', `Pulk ${P.id}: ${f.cont.ph} Phantom-Kontakte – Kollision in s/lat, echte Bahn bis ×${fx(f.cont.rmax, 1)} länger (z. B. ${JSON.stringify(f.cont.ex[0])}); orig ${o ? o.cont.ph : '–'}`);
     const ovl = f.overl.filter(q => q.t > 0.3); if (ovl.length) err('E10', `Pulk ${P.id}: Autos stehen ineinander ${JSON.stringify(ovl)}`);
@@ -497,7 +500,7 @@ async function parent() {
   say('\n4) Verkehr / EXPLORE / Spieler von Hand');
   for (const k of ['traffic', 'trafficRev']) {
     const f = fB.res[k], o = oB.res[k]; if (!f) continue;
-    say(`   Verkehr traf:1${f.rev ? ' rückwärts (Zusatz)' : ''} (${f.t} s): Kontakte ${f.cont.n} (orig ${o ? o.cont.n : '–'}), mit Verkehr ${f.cont.traf}, davon in Stunt-Zonen ${f.cont.trafZone}, Phantom ${f.cont.ph} (orig ${o ? o.cont.ph : '–'}); Verkehr im Rahmen: ${f.traf.n} Fz., Überhang gefahren ${fx(f.traf.over, 2)} m / Spurlage aller Typen ${fx(f.lane.over, 2)} m, gemessenes Bahntempo bis ${fx(f.traf.vk, 2)}×v ${f.traf.vkEx ? JSON.stringify(f.traf.vkEx) : ''}; hängt/rückwärts ${f.ev.filter(e => e.k !== 'neben der Strecke').length}; NaN ${f.nan ? 'JA' : 'nein'}`);
+    say(`   Verkehr traf:1${f.rev ? ' rückwärts (Zusatz)' : ''} (${f.t} s): Kontakte ${f.cont.n} (orig ${o ? o.cont.n : '–'}), mit Verkehr ${f.cont.traf}, davon in Stunt-Zonen ${f.cont.trafZone}, Phantom ${f.cont.ph} (orig ${o ? o.cont.ph : '–'}); Verkehr im Rahmen: ${f.traf.n} Fz.${f.traf.n ? `, Überhang gefahren ${fx(f.traf.over, 2)} m, gemessenes Bahntempo bis ${fx(f.traf.vk, 2)}×v ${f.traf.vkEx ? JSON.stringify(f.traf.vkEx) : ''}` : ''}; Spurlage aller Typen (Uv) mitten im Deck ${fx(f.lane.over, 2)} m über der Kante; hängt/rückwärts ${f.ev.filter(e => e.k !== 'neben der Strecke').length}; NaN ${f.nan ? 'JA' : 'nein'}`);
     if (f.traf.n && Math.max(f.traf.over, f.lane.over) > 0.15) err('E13', `Verkehr${f.rev ? ' (rückwärts)' : ''} im Looping/Korkenzieher ragt bis ${fx(Math.max(f.traf.over, f.lane.over), 2)} m über die Deckkante (feste Spur |lat|=1,95, kein Einfädeln) ${JSON.stringify(f.lane.ex)}`);
     if (f.traf.vk > 1.5) err('E13', `Verkehr${f.rev ? ' (rückwärts)' : ''} rast durch den Looping: v=${f.traf.vkEx.v} m/s, auf der Bahn ${f.traf.vkEx.bahn} m/s (×${fx(f.traf.vk, 2)}; np rückt s ohne Streckung vor)`);
     if (f.cont.ph) err('E9', `Verkehr${f.rev ? ' rückwärts' : ''}: ${f.cont.ph} Phantom-Kontakte ${JSON.stringify(f.cont.ex[0])}`);
@@ -518,7 +521,7 @@ async function parent() {
     const o = (oB.res.human || [])[i] || {};
     const ps = h.passes.map(p => `${p.z} ein ${p.vin} min ${p.vmin}${p.vto != null ? ' Flug ' + p.air + ' s ' + p.vto + '→' + p.vld + ' m/s' : ''}${p.vminIn != null ? ' (nach Einfahrt ≥ ' + p.vminIn + ', Bahntempo/v ' + p.vr + ')' : ''}`).join('; ');
     say(`   Hand: ${h.name}: ${ps || 'keine Zone'}${h.steer ? '; Karosserie über der Deckkante max ' + fx(h.over, 2) + ' m' : ''}${h.err ? ' AUSNAHME ' + h.err : ''}; orig v min ${o.vmin ? o.vmin[0] : '–'}`);
-    if (h.steer && h.over > 0.15) err('E7', `Spieler von Hand verlässt das Deck: ${h.name} → Karosserie ${fx(h.over, 2)} m über der Deckkante (FFfun zieht nur weich, die Fahrbahngrenze fv kennt das Deck nicht)`);
+    if (h.steer && h.over > 0.15) err('E7', `Spieler von Hand verlässt das Deck: ${h.name} → Karosserie ${fx(h.over, 2)} m über der Deckkante (FFfun zieht nur weich, die Fahrbahngrenzen gW/fv kennen das Deck nicht)`);
     if (h.err) err('E1', `Spieler von Hand (${h.name}): ${h.err}`);
     for (const p of h.passes) { if (p.scrub != null && p.scrub < -3) err('E8', `Spieler von Hand: ${p.z} ${p.vto} → ${p.vld} m/s in der Luft bei Vollgas (zv-Abzug ${p.scrub} m/s: Untersteuer-Abzug bei Grip×0,05)`); if (!h.steer && p.vminIn != null && p.vminIn < 12) err('E15', `Spieler von Hand: ${p.z} nur ${p.vminIn} m/s im Rahmen`); }
     evErr(`Spieler von Hand (${h.name})`, h.ev);
