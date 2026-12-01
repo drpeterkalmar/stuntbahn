@@ -368,7 +368,9 @@ function FF3cam(c, dt) {
      Schleife eine feste Kamera von der Seite zu (rund 39 m Abstand, Welt-Oben). Sie schwenkt mit und fährt heran:
      - beim Schnitt weit: das ganze Looping ist im Bild, man versteht sofort, was kommt. Der Bildwinkel richtet sich
        dafür nach dem Seitenverhältnis (16:9 rund 1,33 rad waagrecht, Handy 19,5:9 1,45, 4:3 1,06); der Blick wandert
-       nur zu 24 % mit, das Auto steht unten im Bild, über dem Scheitel bleibt etwas Himmel.
+       nur zu 8 % mit: das Bild ist fast auf die Looping-Mitte gerichtet, das Auto steht unten im Bild, und über dem
+       Scheitel bleibt so viel Himmel wie unter den Fundamenten Wiese (gemessen am Bauwerk samt Deckbreite und
+       0,8 m Kastenträger, nicht an der Mittellinie – die liegt am Scheitel 20 Bildzeilen tiefer).
      - bis 135° stufenlos eng (0,76 rad, Blick zu 75 % beim Auto: es ist dann rund 13 % der Bildbreite lang) und
        bleibt eng bis zum Ausstieg.
      Fotos dazu: nur eng zeigte der Einstieg bloß den Fuß mit Stützen vor dem Auto (4/10), nur weit war das Auto
@@ -388,7 +390,7 @@ function FF3cam(c, dt) {
       e = [q[0] + Math.cos(q[3]) * l, 0, q[2] - Math.sin(q[3]) * l];
       e[1] = Math.max(q[1] + 0.9 * S.R, we(e[0], e[2]) + 3);
       t = [q[0], q[1] + S.R, q[2]];
-      for (i = 0; i < 3; i++) ((c.eye[i] = e[i]), (c.tg[i] = t[i] + (0.24 + 0.51 * x) * (F.p[i] + F.u[i] * 0.7 - t[i])), (U[i] = 1 == i ? 1 : 0));
+      for (i = 0; i < 3; i++) ((c.eye[i] = e[i]), (c.tg[i] = t[i] + (0.08 + 0.67 * x) * (F.p[i] + F.u[i] * 0.7 - t[i])), (U[i] = 1 == i ? 1 : 0));
       l = 2 * Math.atan(0.44 * ("undefined" != typeof Bf && Bf && Bf.height ? Bf.width / Bf.height : 1.78));
       l = l < 1 ? 1 : l > 1.45 ? 1.45 : l;
       c.fov = l + (0.76 - l) * x;
