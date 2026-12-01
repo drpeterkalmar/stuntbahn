@@ -33,7 +33,7 @@ def ensure(wx=1, scale=1.0, lvl=2):
 # Kamera-Helfer in JS: Weltpunkt aus (s, lat, Höhe über Fahrbahn)
 JS_AT = "function W(s,l,h){var e=at(s,l,h);return [e[0],e[1],e[2]]}"
 def car(s, v=0, lat=0, sim=0):
-    return f"__ff.cam(); __ff.pause(0); __ff.teleport({s},{v},{lat},1); __ff.autopilot(1);" + (f"__ff.vhold({v}); __ff.sim({sim},1/120); __ff.vhold(null);" if sim else "") + "__ff.pause(1); __ff.syncCam();"
+    return f"__ff.cam(); __ff.pause(0); __ff.teleport({s},{v},{lat},1); (function(p){{p.ay=p.ap=p.aj=p.ayv=p.ay0=p.ap0=p.ali=p.ati=p.awi=0;p.asi=null}})(G.P); __ff.autopilot(1);" + (f"__ff.vhold({v}); __ff.sim({sim},1/120); __ff.vhold(null);" if sim else "") + "__ff.pause(1); __ff.syncCam();"
 SETS = {
  'hill': [
   ('hill_schraeg', car(5262) + JS_AT + "__ff.cam(W(5262,9,3.2),W(5304,0,1.3),1.0);"),
@@ -114,6 +114,11 @@ SETS = {
   ('loop_tv_auf', car(5475, 30)),
   ('flug_oben', car(5262, 40, 0, 1.45) + JS_AT + "var s=Ih(G.P);__ff.cam(W(s-11,3.5,9.5),W(s+3,0,0.5),1.0);"),
   ('cork_chase', car(5680, 30)),
+ ],
+ # r9: Korkenzieher aus der Verfolgerkamera (Flugzustand nach Versetzen zurückgesetzt – v11_cork_chase war dadurch ungültig)
+ 'r9': [
+  ('cork_chase', car(5680, 30)),
+  ('cork_chase_oben', car(5692, 30)),
  ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),

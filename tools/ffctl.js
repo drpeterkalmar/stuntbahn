@@ -59,6 +59,8 @@
     p.yo = p.va = p.hd = p.si = p.dr = p.dc = p.dh = p.hb = p.rv = p.ar = p.sq = p.so = p.sg = p.of = 0;
     p.bt = p.nz = p.nf = p.skid = p.sb = p.rq = p.sl = p.jl = p.crp = p.bh = p.gh = 0;
     p.ws = -1;
+    p.ay = p.ap = p.aj = p.ayv = p.ay0 = p.ap0 = p.ali = p.ati = p.awi = 0; p.asi = null; // Flugzustand der Stunts zurücksetzen: sonst schwebt ein im Flug versetztes Auto am neuen Ort
+    p.agl = typeof FFg == 'function' ? FFg(s, lat || 0) : 0;
     g.pv = null; g.qy = null; jv = null;                    // Interpolations-/Sichtkegel-Puffer neu
     F.syncCam();
     if (!noHide) lL();                                      // Bild halten + Sim einfrieren, bis Chunks um s geladen

@@ -53,6 +53,17 @@ for (const v of [8, 20, 35, 50, 65]) {
   for (let i = 0; i < 120 * 12; i++) { c.D += v / 120; t += 1 / 120; const was = c.aj; T.FFJ(c, 1 / 120); if (c.aj) { air += 1 / 120; if (off == null) off = c.D; } if (was && !c.aj) { land = c.D; impact = c.ali || 0; } maxh = Math.max(maxh, c.ay || 0); if (c.D > S.a + S.l + 5 && !c.aj && land) break; }
   console.log(`  Hügel @${S.a} v=${v} m/s: Abheben s=${off && off.toFixed(1)}, Flugzeit ${air.toFixed(2)} s, Gipfel ${maxh.toFixed(2)} m, Landung s=${land && land.toFixed(1)} (${land ? (land - off).toFixed(0) : '-'} m), Aufprall ${(impact||0).toFixed(2)}`);
 }
+// Bonus: einmal je durchfahrenem Stunt (BIG AIR bei der Landung, LOOPING / CORKSCREW beim Verlassen), nicht beim Drüberrollen
+{
+  const log = []; ctx.bonus = (n, t) => log.push(`${t} ${n}`); ctx.Dp = () => {};
+  const pass = (S, v) => { const c = { D: S.a - 20, lat: 0, v, bp: 0 }; ctx.G.P = c; log.length = 0;
+    for (let i = 0; i < 120 * 40 && c.D < S.a + S.l + 90; i++) { const F = T.FF3(T.lt(c.D)); c.D += v / 120 / (F ? F.k : 1); T.FFJ(c, 1 / 120); }
+    return log.join(', '); };
+  const res = T.FFS.map(S => `${S.k}@${S.a}: ${pass(S, 36) || '-'}`); console.log('Bonus bei 36 m/s: ' + res.join(' | '));
+  for (const S of T.FFS) { const r = pass(S, 36); ok(S.k === 'hill' ? /^BIG AIR \d+$/.test(r) : r === (S.k === 'loop' ? 'LOOPING 100' : 'CORKSCREW 100'), `Bonus ${S.k}@${S.a}: "${r}"`); }
+  ok(pass(T.FFS.find(S => S.k === 'hill'), 7) === '', 'Bonus beim langsamen Drüberrollen');
+  delete ctx.bonus; delete ctx.Dp; delete ctx.G.P;
+}
 // Verfolgerkamera im 3D-Rahmen: bleibt über dem Deck (im Looping innen), in sinnvollem Abstand, ohne Sprung
 for (const S of T.FFS) {
   if (S.k === 'hill') continue;

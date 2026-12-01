@@ -158,6 +158,7 @@ function FFJ(c, dt) {
     S = c.bp ? null : FFat(s),
     a = c.ay || 0;
   c.bp || FFfun(c, s, dt);
+  FFbon(c, S, s, dt);
   if (!S && !a && !c.aj) {
     c.ay0 = 0;
     c.ap0 = c.ap || 0;
@@ -189,11 +190,16 @@ function FFJ(c, dt) {
   if (S && "hill" != S.k) {
     c.v < 14 && Math.cos(null == c.va ? c.yo : c.va) > 0.3 && (c.v += (14 - c.v) * Math.min(1, 4 * dt)); /* nur wenn das Auto vorwärts zeigt */
   }
-  if (c === G.P && "function" == typeof bonus) {
-    tg = S && "hill" != S.k ? S : null;
-    c.asi && c.asi !== tg && c.awi > 0.8 * c.asi.l && bonus(100, "loop" == c.asi.k ? "LOOPING" : "CORKSCREW");
-    tg ? (c.asi === tg ? (c.awi += c.v * dt / FF3(s).k) : ((c.asi = tg), (c.awi = 0))) : (c.asi = null);
-  }
+}
+/* Bonus für ein durchfahrenes Looping / einen Korkenzieher (nur Spieler): c.asi = Stunt, in dem das Auto gerade ist,
+   c.awi = darin gefahrene Strecke in s. Ausgezahlt wird beim Verlassen. Muss vor dem frühen Ausstieg von FFJ laufen –
+   hinter dem Stunt ist S leer, dort käme die Abfrage sonst nie an die Reihe. */
+function FFbon(c, S, s, dt) {
+  if (c !== G.P || "function" != typeof bonus) return;
+  var tg = S && "hill" != S.k ? S : null,
+    F;
+  c.asi && c.asi !== tg && c.awi > 0.8 * c.asi.l && bonus(100, "loop" == c.asi.k ? "LOOPING" : "CORKSCREW");
+  tg ? (c.asi === tg ? (c.awi += (c.v * dt) / ((F = FF3(s)) ? F.k : 1)) : ((c.asi = tg), (c.awi = 0))) : (c.asi = null);
 }
 /* Hangabtrieb in Fahrtrichtung +s (dy/ds) */
 function FFsl(s, t) {
