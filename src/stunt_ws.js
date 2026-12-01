@@ -328,22 +328,22 @@ function FF3cam(c, dt) {
     c.tg[i] += (t[i] - c.tg[i]) * w;
     U[i] = c.up[i] + (0.5 * (Fc.u[i] + F.u[i]) - c.up[i]) * w;
   }
-  /* Looping: Stunt-Kamera. Am engen Scheitel passt keine Verfolgerkamera hinter das Auto, deshalb sieht in der
-     Schleife eine feste Kamera von der Seite zu (Blick aufs Auto, Welt-Oben). Kurz ein- und ausgeblendet;
-     die Cockpit-/Stoßstangensicht (Modus 2) bleibt auf der Bahn. */
+  /* Looping: Stunt-Kamera. Am engen Scheitel passt keine Verfolgerkamera hinter das Auto, deshalb zeigt in der
+     Schleife eine feste Kamera von der Seite das ganze Looping (rund 39 m Abstand, Weitwinkel, Welt-Oben; der
+     Blick wandert zu 30 % mit dem Auto). Harter Schnitt hinein und heraus (Bw = Verlauf von TAA/Unschärfe löschen).
+     Die Cockpit-/Stoßstangensicht (Modus 2) bleibt auf der Bahn. */
   if ("loop" == S.k && 2 != m) {
     b = ((cs - S.a) / S.l - S.e) / (1 - 2 * S.e);
-    b = (360 * Math.min(b, 1 - b) - 6) / 16;
-    b = b < 0 ? 0 : b > 1 ? 1 : b * b * (3 - 2 * b);
-    if (b > 0) {
+    b = 360 * Math.min(b, 1 - b) > 12 ? 1 : 0;
+    b != FFY.tv && ((FFY.tv = b), "undefined" != typeof Bw && (Bw = 1));
+    if (b) {
       q = P(S.a + S.l / 2);
-      l = (S.cs || -1) * (S.A + S.N + 9.5);
-      e = [q[0] + Math.cos(q[3]) * l - 2 * Math.sin(q[3]), q[1] + 0.84 * S.R, q[2] - Math.sin(q[3]) * l - 2 * Math.cos(q[3])];
-      for (i = 0; i < 3; i++) {
-        c.eye[i] += (e[i] - c.eye[i]) * b;
-        c.tg[i] += (F.p[i] + F.r[i] * kw + F.u[i] * 0.7 - c.tg[i]) * b;
-        U[i] += ((1 == i ? 1 : 0) - U[i]) * b;
-      }
+      l = (S.cs || -1) * (S.A + S.N + 33);
+      e = [q[0] + Math.cos(q[3]) * l, 0, q[2] - Math.sin(q[3]) * l];
+      e[1] = Math.max(q[1] + 0.9 * S.R, we(e[0], e[2]) + 3);
+      t = [q[0], q[1] + S.R, q[2]];
+      for (i = 0; i < 3; i++) ((c.eye[i] = e[i]), (c.tg[i] = t[i] + 0.3 * (F.p[i] + F.u[i] * 0.7 - t[i])), (U[i] = 1 == i ? 1 : 0));
+      c.fov = 1.2;
     }
   }
   l = Math.hypot(U[0], U[1], U[2]);
@@ -362,7 +362,8 @@ function FF3g(s, lat, i) {
 /* ===== Geometrie (Welt-Worker): Deck, Aufkantung, Unterseite, Träger, Stützen ===== */
 var FFX = {
   cA: [0.37, 0.355, 0.335] /* Asphalt, warm-grau wie die trockene Fahrbahn */,
-  cC: [0.46, 0.46, 0.44] /* Beton */,
+  cC: [0.4, 0.4, 0.38] /* Beton */,
+  cJ: [0.17, 0.165, 0.16] /* Fugen, Anschluss */,
   cW: [0.7, 0.7, 0.66],
   cYl: [0.64, 0.52, 0.13],
   cR: [0.5, 0.13, 0.1],
@@ -392,8 +393,8 @@ var FFX = {
   /* Stütze mit Betonfundament */
   foot: function (B, a, r) {
     var y = we(a[0], a[2]);
-    if (a[1] < y + 0.6) return;
-    Ar(B, a[0], a[1], a[2], 0.8 * r, a[0], y + 0.3, a[2], r, 8, FFX.cS, FFX.cS, 0);
+    if (a[1] < y + 0.6 || a[1] > y + 6.5) return; /* nur niedrige Stützen; höher trägt der Kastenträger bzw. die Stützböcke */
+    Ar(B, a[0], a[1], a[2], 0.8 * r, a[0], y + 0.3, a[2], r, 8, FFX.cO, FFX.cO, 0);
     box(B, -0.9, -0.5, -0.9, 0.9, 0.45, 0.9, FFX.cC, 11, 0, a[0], y, a[2]);
   },
   sc: function (v, k) {
@@ -405,13 +406,18 @@ var FFX = {
   build: function (B, S) {
     var X = FFX,
       hill = "hill" == S.k,
-      Hk = 0.22,
+      Hk = hill ? 0.42 : 0.22,
+      Bk = hill ? 0.45 : 0.3 /* Breite der Aufkantung */,
       n = Math.round(hill ? S.l : "loop" == S.k ? 112 : 84),
       T = hill ? 0 : 0.8 /* Kastenträger */,
-      top = X.cC,
-      tm = 11,
+      top = X.cA /* Fahrbelag wie die Straße; Beton (Mat 11) überstrahlt in der Sonne fast weiß */,
+      dk = function (A, C, a, c, d) {
+        for (var j = 0; j < a.length; j++) X.q(B, X.pt(A, a[j][0], 0), X.pt(A, a[j][1], 0), X.pt(C, c[j][1], 0), X.pt(C, c[j][0], 0), A.u, C.u, d && a[j][2] === top ? X.cJ : a[j][2], 0);
+      },
+      Fm,
+      am,
       st = function (W) {
-        var Wi = W - 0.3; /* Innenkante der Aufkantung */
+        var Wi = W - Bk; /* Innenkante der Aufkantung */
         return [
           [-Wi, -Wi + 0.3, top],
           [-Wi + 0.3, -Wi + 0.44, X.cW],
@@ -449,9 +455,11 @@ var FFX = {
     for (i = 0; i < n; i++) {
       ((s0 = S.a + (S.l * i) / n), (s1 = S.a + (S.l * (i + 1)) / n));
       ((F0 = FFd(S, s0)), (F1 = FFd(S, s1)));
-      ((W0 = FFwd(S, s0)), (W1 = FFwd(S, s1)), (Wi0 = W0 - 0.3), (Wi1 = W1 - 0.3), (a0 = st(W0)), (a1 = st(W1)));
-      for (j = 0; j < a0.length; j++)
-        X.q(B, X.pt(F0, a0[j][0], 0), X.pt(F0, a0[j][1], 0), X.pt(F1, a1[j][1], 0), X.pt(F1, a1[j][0], 0), F0.u, F1.u, a0[j][2], a0[j][2] === top ? tm : 0);
+      ((W0 = FFwd(S, s0)), (W1 = FFwd(S, s1)), (Wi0 = W0 - Bk), (Wi1 = W1 - Bk), (a0 = st(W0)), (a1 = st(W1)));
+      if (hill && i > 1 && i < n - 2 && 0 == i % 4) {
+        /* Dehnfuge: 14 cm dunkler Querstreifen alle 4 m – macht die Wölbung der Kuppe lesbar */
+        ((Fm = FFd(S, s0 + 0.14)), (am = st(FFwd(S, s0 + 0.14))), dk(F0, Fm, a0, am, 1), dk(Fm, F1, am, a1, 0));
+      } else dk(F0, F1, a0, a1, hill && (i < 2 || i >= n - 2)); /* am Fuß 2 m dunkel: Anschlussfuge */
       /* Aufkantung beidseits: innen hoch, oben Warnfarbe in Blöcken */
       ((k0 = Hk * Math.min(1, (hill ? FFhh(S, s0) : 9) / 0.5)), (k1 = Hk * Math.min(1, (hill ? FFhh(S, s1) : 9) / 0.5)));
       col = ((i / (n / (hill ? S.l / 2 : 44))) | 0) & 1 ? (hill ? X.cK : X.cR) : hill ? X.cYl : X.cW;

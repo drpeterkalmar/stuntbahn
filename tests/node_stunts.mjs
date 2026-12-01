@@ -91,7 +91,7 @@ for (const S of T.FFS) {
 for (const S of T.FFS) {
   if (S.k !== 'loop') continue;
   vm.runInContext(`var Pl = 1, yu = { cam: 1 }, cs = 0, kw = 0;`, ctx);
-  let dmin = 99, dmax = 0, off = 0, clr = 99, eyeTV = null, moved = 0, nTV = 0, upmin = 9;
+  let dmin = 99, dmax = 0, off = 0, clr = 99, eyeTV = null, moved = 0, nTV = 0, upmin = 9, c0fov = 0;
   const ribbon = []; for (let s = S.a; s <= S.a + S.l; s += 0.2) ribbon.push(T.FF3(s).p);
   for (let s = S.a - 4; s <= S.a + S.l + 4; s += 0.25) {
     const F = T.FF3(s), Ff = T.FFfr(s), flat = T.FFfr(s - 8.3);
@@ -100,8 +100,8 @@ for (const S of T.FFS) {
     ok([...c.eye, ...c.tg, ...c.up, ...c.right].every(Number.isFinite), `Stunt-Kamera NaN @${s}`);
     if (!F) continue;
     const u = ((s - S.a) / S.l - S.e) / (1 - 2 * S.e), deg = 360 * Math.min(u, 1 - u);
-    if (deg < 24) continue; // Ein-/Ausblendung
-    nTV++; if (eyeTV) moved = Math.max(moved, Math.hypot(...[0,1,2].map(i => c.eye[i] - eyeTV[i]))); else eyeTV = c.eye.slice();
+    if (deg <= 12) continue; // davor/danach Verfolgerkamera
+    nTV++; c0fov = c.fov; if (eyeTV) moved = Math.max(moved, Math.hypot(...[0,1,2].map(i => c.eye[i] - eyeTV[i]))); else eyeTV = c.eye.slice();
     const car = [0,1,2].map(i => F.p[i] + F.r[i] * 0.8 + F.u[i] * 0.7), d = Math.hypot(...[0,1,2].map(i => car[i] - c.eye[i]));
     dmin = Math.min(dmin, d); dmax = Math.max(dmax, d); upmin = Math.min(upmin, c.up[1]);
     const ax = [0,1,2].map(i => c.tg[i] - c.eye[i]), ca = [0,1,2].map(i => car[i] - c.eye[i]);
@@ -110,6 +110,6 @@ for (const S of T.FFS) {
   }
   const base = T.P(S.a + S.l / 2);
   console.log(`Stunt-Kamera Looping: ${nTV} Proben, Standort fest (Bewegung ${moved.toFixed(2)} m), ${(eyeTV[1] - base[1]).toFixed(1)} m über der Fahrbahn, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, Auto ${off.toFixed(1)}° neben der Blickachse, Abstand zur Bahnmitte mindestens ${clr.toFixed(1)} m`);
-  ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 8 && dmax < 30, 'Stunt-Kamera Abstand'); ok(off < 2, 'Stunt-Kamera zielt nicht aufs Auto'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
+  ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 25 && dmax < 50, 'Stunt-Kamera Abstand'); ok(off < 16, 'Auto zu weit neben der Blickachse'); ok(Math.abs(c0fov - 1.2) < 1e-9, 'Stunt-Kamera Bildwinkel'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
 }
 console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);
