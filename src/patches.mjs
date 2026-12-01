@@ -46,6 +46,8 @@ export const patches = [
   { id: "H6b", file: "ws", find: "function rt(t,r){return t>=et||r>0&&or(t)?0:", replace: "function rt(t,r){return t>=et||r>0&&or(t)||FFhz(t)?0:" }, // dito Zäune
   { id: "H1", file: "ws", find: "Jn(s,c,t,u,v),{B:yr(s,t),V:yr(c,t),s0:u,s1:v}", replace: "Jn(s,c,t,u,v),FFX.chunk(s,t,u,v),{B:yr(s,t),V:yr(c,t),s0:u,s1:v}" }, // Stunt-Geometrie in die Chunk-Statik
   { id: "B2", find: '<div class="kk">FAST &amp; FABLE</div>', replace: '<div class="kk">STUNTBAHN</div>', count: 3 }, // Kopfzeile der Menüs
+  { id: "B3", find: 'e.fillText("FAST & FABLE",840,961,348)', replace: 'e.fillText("STUNTBAHN",840,961,348)' }, // Schriftzug auf dem Start-/Zielbogen (Textur-Atlas)
+  { id: "B4", find: 'title:"Fast & Fable",text:"Race my time in Fast & Fable"', replace: 'title:"Stuntbahn",text:"Race my time in Stuntbahn"' }, // Teilen-Dialog: der Link führt auf diese Seite
 ];
 export const shellPatches = [
   { id: "T1", find: "<title>Fast &amp; Fable</title>", replace: "<title>Stuntbahn</title>" },

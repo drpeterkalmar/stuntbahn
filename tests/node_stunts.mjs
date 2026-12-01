@@ -120,8 +120,12 @@ for (const S of T.FFS) {
     for (const p of ribbon) clr = Math.min(clr, Math.hypot(p[0] - c.eye[0], p[1] - c.eye[1], p[2] - c.eye[2]));
   }
   const base = T.P(S.a + S.l / 2);
+  // Ausschnitt: fov gilt waagrecht (aL: fy = 2·atan(tan(fov/2)/Seitenverhältnis)). Auto 4,3 m lang.
+  const share = d => 4.3 / (2 * d * Math.tan(c0fov / 2)) * 100, vHalf = a => Math.atan(Math.tan(c0fov / 2) / a) * 57.3, carHalf = Math.atan(2.15 / dmin) * 57.3;
   console.log(`Stunt-Kamera Looping: ${nTV} Proben, Standort fest (Bewegung ${moved.toFixed(2)} m), ${(eyeTV[1] - base[1]).toFixed(1)} m über der Fahrbahn, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, Auto ${off.toFixed(1)}° neben der Blickachse, Abstand zur Bahnmitte mindestens ${clr.toFixed(1)} m`);
-  ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 25 && dmax < 50, 'Stunt-Kamera Abstand'); ok(off < 10, 'Auto zu weit neben der Blickachse'); ok(Math.abs(c0fov - 1) < 1e-9, 'Stunt-Kamera Bildwinkel'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
+  console.log(`  Ausschnitt: Bildwinkel ${c0fov} rad, Auto ${share(dmax).toFixed(1)}..${share(dmin).toFixed(1)} % der Bildbreite lang; halber senkrechter Bildwinkel ${vHalf(16 / 9).toFixed(1)}° (16:9) bzw. ${vHalf(19.5 / 9).toFixed(1)}° (Handy 19,5:9), Auto samt halber Länge höchstens ${(off + carHalf).toFixed(1)}° neben der Achse`);
+  ok(share(dmax) > 12, 'Stunt-Kamera: Auto zu klein'); ok(off + carHalf < vHalf(19.5 / 9), 'Stunt-Kamera: Auto am Handy nicht ganz im Bild');
+  ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 25 && dmax < 50, 'Stunt-Kamera Abstand'); ok(off < 10, 'Auto zu weit neben der Blickachse'); ok(Math.abs(c0fov - 0.76) < 1e-9, 'Stunt-Kamera Bildwinkel'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
 }
 // Fahrbahn-Mesh (te): mit den ws-Patches im Hügel um das Profil angehoben, sonst Punkt für Punkt wie im Original
 {

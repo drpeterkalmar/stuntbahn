@@ -120,6 +120,17 @@ SETS = {
   ('cork_chase', car(5680, 30)),
   ('cork_chase_oben', car(5692, 30)),
  ],
+ # r10: Korkenzieher-Kamera flacher, Looping-Kamera enger (Einstieg, Anstieg, Scheitel, Abstieg), Zielbogen mit neuem Schriftzug
+ 'r10': [
+  ('warm', car(5692, 30)),
+  ('cork_chase_oben', car(5692, 30)),
+  ('cork_chase', car(5680, 30)),
+  ('loop_tv_ein', car(5472, 30)),
+  ('loop_tv_auf', car(5475.5, 30)),
+  ('loop_tv_oben', car(5481.5, 30)),
+  ('ziel', car(40) + JS_AT + "__ff.cam(W(44,0,2.4),W(70,0,6),1.0);"),
+  ('ziel_nah', car(40) + JS_AT + "__ff.cam(W(56,0,3),W(70,0,6.5),0.9);"),
+ ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),
   ('loop_chase_einfahrt', car(5462, 30)),

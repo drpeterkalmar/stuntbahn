@@ -301,7 +301,7 @@ function FFfr(s) {
 /* Kamera (Wrapper um rk): im 3D-Rahmen fährt die Verfolgerkamera auf der Bahn hinter dem Auto her (eigener Rahmen
    D Meter Bahnlänge zurück) – so bleibt sie im Looping innen über dem Deck. In enger Krümmung rückt sie stufenlos
    näher (Bahn-Oben von Kamera und Auto höchstens rund 50° auseinander) und tiefer, sonst wandert das Auto aus dem Bild.
-   Blickziel ist das Auto mit 1,2 m Vorhalt. An den Rändern des Stunts eingeblendet. */
+   Blickziel ist das Auto mit 1,2 m Vorhalt (in gekrümmter Bahn mehr). An den Rändern des Stunts eingeblendet. */
 function FF3eye(D, g) {
   /* D Meter Bahnlänge hinter dem Auto: in kleinen s-Schritten zurück, Weg an den echten Punkten gemessen
      (die Streckung k springt am Übergang Einlauf/Schleife – mit k gerechnet würde die Kamera dort hüpfen) */
@@ -336,6 +336,9 @@ function FF3cam(c, dt) {
     S = F.S,
     q,
     b,
+    D0 = D,
+    H0 = H,
+    x,
     ok = function (A) {
       return A.u[0] * F.u[0] + A.u[1] * F.u[1] + A.u[2] * F.u[2] > 0.64;
     };
@@ -344,7 +347,16 @@ function FF3cam(c, dt) {
     Fc = FF3eye(lo, g);
     H *= 0.45 + (0.55 * lo) / (4.3 * ([1, 1.922, 0.25, 1.3256, 2.7][m] || 1));
   }
-  for (i = 0; i < 3; i++) ((st += (g * 0.4) / Ft.k), (Ft = FFfr(st)));
+  /* Krümmt sich die Bahn zum Deck hin (Korkenzieher: Radius rund 20 m), läge die Kamera weit über der Deckebene des
+     Autos und sähe steil aufs Dach; die ansteigende Bahn voraus fiele oben aus dem Bild. Deshalb absenken, bis die
+     Erhebung über dem Auto der auf ebener Straße entspricht (nie tiefer als 1,1 m über dem eigenen Deck), und den
+     Blick mit der Krümmung weiter voraus richten (1,2 m auf der Ebene, bis 2,7 m). Alles stetig, kein Sprung.
+     Kennzahlen dazu: node tools/camprobe.mjs cork 1 */
+  for (x = 0, b = 0, l = 0, i = 0; i < 3; i++) ((q = Fc.p[i] + Fc.u[i] * H - F.p[i]), (x += q * F.u[i]), (b -= q * F.f[i]), (l += Fc.u[i] * F.u[i]));
+  x -= (Math.max(1, b) * H0) / D0;
+  b = x < 0 ? 0 : x > 1.5 ? 1 : x / 1.5;
+  x > 0 && (H -= Math.min(H - Math.min(H, 1.1), x / Math.max(0.4, l)));
+  for (l = 1.2 + 1.5 * b * b * (3 - 2 * b), x = 0; x < l - 1e-6; ) ((q = Math.min(0.4, l - x)), (st += (g * q) / Ft.k), (Ft = FFfr(st)), (x += q));
   for (i = 0; i < 3; i++) {
     e[i] = Fc.p[i] + Fc.r[i] * kw * 0.6 + Fc.u[i] * H;
     t[i] = Ft.p[i] + Ft.r[i] * kw + Ft.u[i] * 0.9;
@@ -353,8 +365,11 @@ function FF3cam(c, dt) {
     U[i] = c.up[i] + (0.5 * (Fc.u[i] + F.u[i]) - c.up[i]) * w;
   }
   /* Looping: Stunt-Kamera. Am engen Scheitel passt keine Verfolgerkamera hinter das Auto, deshalb zeigt in der
-     Schleife eine feste Kamera von der Seite zu (rund 39 m Abstand, Welt-Oben). Der Blick wandert zu 55 % mit
-     dem Auto: es bleibt rund 10 % der Bildbreite groß, und gut zwei Drittel des Loopings sind im Bild. Harter Schnitt hinein und heraus (Bw = Verlauf von TAA/Unschärfe löschen).
+     Schleife eine feste Kamera von der Seite zu (rund 39 m Abstand, Welt-Oben). Sie ist eng gefasst und schwenkt mit:
+     Bildwinkel 0,76 rad waagrecht, der Blick wandert zu 70 % mit dem Auto. So ist das Auto rund 14 % der Bildbreite
+     lang (vorher 10 %), im Bild ist jeweils gut die Hälfte des Loopings um das Auto herum – am Einstieg samt Fuß und
+     Fahrbahn, oben der Scheitel vor dem Himmel. Auch am Handy (19,5:9) bleibt das Auto ganz im Bild (Test).
+     Harter Schnitt hinein und heraus (Bw = Verlauf von TAA/Unschärfe löschen).
      Die Cockpit-/Stoßstangensicht (Modus 2) bleibt auf der Bahn. */
   if ("loop" == S.k && 2 != m) {
     b = ((cs - S.a) / S.l - S.e) / (1 - 2 * S.e);
@@ -366,8 +381,8 @@ function FF3cam(c, dt) {
       e = [q[0] + Math.cos(q[3]) * l, 0, q[2] - Math.sin(q[3]) * l];
       e[1] = Math.max(q[1] + 0.9 * S.R, we(e[0], e[2]) + 3);
       t = [q[0], q[1] + S.R, q[2]];
-      for (i = 0; i < 3; i++) ((c.eye[i] = e[i]), (c.tg[i] = t[i] + 0.55 * (F.p[i] + F.u[i] * 0.7 - t[i])), (U[i] = 1 == i ? 1 : 0));
-      c.fov = 1;
+      for (i = 0; i < 3; i++) ((c.eye[i] = e[i]), (c.tg[i] = t[i] + 0.7 * (F.p[i] + F.u[i] * 0.7 - t[i])), (U[i] = 1 == i ? 1 : 0));
+      c.fov = 0.76;
     }
   }
   l = Math.hypot(U[0], U[1], U[2]);
