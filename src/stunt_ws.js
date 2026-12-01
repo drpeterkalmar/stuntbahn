@@ -8,7 +8,7 @@
 var FFS = [
   { k: "hill", a: 2950, l: 44, H: 2.6 },
   { k: "hill", a: 5282, l: 44, H: 2.6 },
-  { k: "loop", a: 5460, l: 44, R: 12.5, A: 3.5, N: 2.7, e: 0.2273 },
+  { k: "loop", a: 5460, l: 44, R: 12.5, A: 3.5, N: 2.7, e: 0.2273, cs: -1, c0: 48, c1: 40 },
   { k: "cork", a: 5650, l: 84, H: 5.2, U: 5, N: 2.9, e: 0.14 },
   { k: "hill", a: 606, l: 44, H: 2.4 },
 ];
@@ -16,7 +16,7 @@ var FFG = 13, // Fallbeschleunigung im Flug (m/s²), etwas über 9,81 = knackige
   FFY = { ay: 0, ap: 0 },
   FFT = 6.2831853;
 (function () {
-  for (var i = 0; i < FFS.length; i++) FFS[i].W = pt(FFS[i].a + FFS[i].l / 2) + 0.55;
+  for (var i = 0; i < FFS.length; i++) FFS[i].W = pt(FFS[i].a + FFS[i].l / 2) + ("hill" == FFS[i].k ? 1.3 : 0.55);
 })();
 function FFat(s) {
   for (var i = 0, S; i < FFS.length; i++) if (s >= (S = FFS[i]).a && s <= S.a + S.l) return S;
@@ -31,11 +31,23 @@ function FFhh(S, s) {
   d = ((Math.sqrt(L * L + 1.7) - Math.sqrt(x * x + 1.7)) * L) / (Math.sqrt(L * L + 1.7) - 1.3038);
   var t = d / L,
     a = 0.35;
-  return S.H * (t < a ? (t * t) / (a * (2 - a)) : (2 * t - a) / (2 - a)) + 0.09 * ((t = Math.min(1, (L - Math.abs(x)) / 0.8)) * t * (3 - 2 * t));
+  return S.H * (t < a ? (t * t) / (a * (2 - a)) : (2 * t - a) / (2 - a));
 }
 function FFg(s, lat) {
   var S = FFat(s);
-  return S && "hill" == S.k && Math.abs(lat) <= S.W ? FFhh(S, s) : 0;
+  return S && "hill" == S.k && Math.abs(lat) <= FFwd(S, s) ? FFhh(S, s) : 0;
+}
+/* Sprunghügel liegen in der echten Fahrbahn: te() hebt alle 7 Punkte jeder Querschnittszeile um das Profil an (Patch H3).
+   Nur das Bild – Strecke und Gelände bleiben flach, die Physik rechnet FFhh dazu. So trägt der Hügel Belag, Markierung,
+   Nässe und Schatten der Straße. Leitplanken, Zäune und Pfosten im Hügel entfallen (sie stünden im angehobenen Bankett). */
+function FFdy(s) {
+  var S = FFS ? FFat(s) : null;
+  return S && "hill" == S.k ? FFhh(S, s) : 0;
+}
+function FFhz(s) {
+  if (!FFS) return false;
+  for (var i = 0, S; i < FFS.length; i++) if ("hill" == (S = FFS[i]).k && s >= S.a - 1 && s <= S.a + S.l + 1) return true;
+  return false;
 }
 /* --- 3D-Rahmen: Mittellinie des Decks (o = Ausgabe [x,y,z]); legt die ideale Querachse in FFq ab --- */
 var FFq = [1, 0, 0];
@@ -69,6 +81,7 @@ function FFc(S, s, o) {
 }
 /* halbe Deckbreite an der Stelle s: Looping und Korkenzieher verjüngen sich im Einlauf von der Fahrbahnbreite auf S.N */
 function FFwd(S, s) {
+  if ("hill" == S.k) return pt(s) + 1.3; /* Außenkante der Fahrbahn-Querschnittszeile */
   if (!S.N) return S.W;
   var u = (s - S.a) / S.l,
     x = Math.min(u, 1 - u) / S.e;
@@ -83,6 +96,7 @@ function FFfun(c, s, dt) {
       x = x > 1 ? 1 : x;
       t = S.N + (S.W - S.N) * x * x * (3 - 2 * x) - 0.45 - (c.hx || 0.9);
       Math.abs(c.lat) > t && (c.lat += ((c.lat > 0 ? t : -t) - c.lat) * Math.min(1, 5 * dt));
+      s >= S.a && s <= S.a + S.l && Math.abs(c.lat) > (t = FFwd(S, s) - 0.05 - (c.hx || 0.9)) && (c.lat = c.lat > 0 ? t : -t); /* harte Deckkante (Rempler, Ausweichen) */
       return;
     }
 }
@@ -151,9 +165,9 @@ function FFJ(c, dt) {
     c.agl = 0;
     return;
   }
-  var g = S && "hill" == S.k && Math.abs(c.lat) <= S.W ? FFhh(S, s) : 0,
+  var g = S && "hill" == S.k && Math.abs(c.lat) <= FFwd(S, s) ? FFhh(S, s) : 0,
     vy = c.ayv || 0,
-    gs = (g - (c.agl || 0)) / dt,
+    gs = g - (c.agl || 0) > 0.25 ? 0 : (g - (c.agl || 0)) / dt /* Stufe nach oben (seitlich auf den Hügel, Teleport, Reset): kein Vertikaltempo, sonst Katapult */,
     tg;
   ((c.ay0 = a), (c.ap0 = c.ap || 0));
   if (c.aj) {
@@ -173,7 +187,7 @@ function FFJ(c, dt) {
   c.ap = c.ap0 + (tg - c.ap0) * Math.min(1, dt * (c.aj ? 5 : 30));
   c.ali > 0 && (c.ali = Math.max(0, c.ali - 3 * dt));
   if (S && "hill" != S.k) {
-    c.v < 14 && (c.v += (14 - c.v) * Math.min(1, 4 * dt));
+    c.v < 14 && Math.cos(null == c.va ? c.yo : c.va) > 0.3 && (c.v += (14 - c.v) * Math.min(1, 4 * dt)); /* nur wenn das Auto vorwärts zeigt */
   }
   if (c === G.P && "function" == typeof bonus) {
     tg = S && "hill" != S.k ? S : null;
@@ -187,7 +201,7 @@ function FFsl(s, t) {
   var S = FFat(s),
     n = (P(s + 1.4)[1] - P(s - 1.4)[1]) / 2.8;
   if (!S) return n;
-  if ("hill" == S.k) return t && Math.abs(t.lat) > S.W ? n : n + (FFhh(S, s + 0.7) - FFhh(S, s - 0.7)) / 1.4;
+  if ("hill" == S.k) return t && Math.abs(t.lat) > FFwd(S, s) ? n : n + (FFhh(S, s + 0.7) - FFhh(S, s - 0.7)) / 1.4;
   return 0.5 * FF3(s).f[1];
 }
 /* Darstellungswerte (zwischen zwei Fixschritten interpoliert) */
@@ -249,7 +263,11 @@ function FF3cars(L) {
       S,
       h,
       d;
-    if (!q || !G || "t" == (e.id + "")[0] || !(S = FFat(q[4]))) continue;
+    if (!q || !G || "t" == (e.id + "")[0]) continue;
+    if (!(S = FFat(q[4]))) {
+      c && (h = FFa(c)) > 0.02 && ((q[1] += h), (e.pit = (e.pit || 0) + FFp(c)), (e.ff = 1)); /* Flug über das Hügelende hinaus */
+      continue;
+    }
     d = q[3] - P(q[4])[3];
     if (Math.abs(Math.sin(d)) > 0.6) continue;
     if ("hill" == S.k) {
@@ -368,7 +386,7 @@ var FFX = {
   cYl: [0.64, 0.52, 0.13],
   cR: [0.5, 0.13, 0.1],
   cS: [0.33, 0.35, 0.37] /* Stahl */,
-  cO: [0.36, 0.19, 0.13] /* Träger: gedecktes Rostrot (heller wirkt es in der Sonne feuerwehrrot) */,
+  cO: [0.29, 0.16, 0.115] /* Träger: dunkles Rostbraun (heller wirkt es in der Sonne feuerwehrrot) */,
   cK: [0.08, 0.08, 0.085],
   cG: [0.6, 0.47, 0.12] /* Ringe am Korkenzieher: Signalgelb, hebt sich vom rostroten Träger ab */,
   cU: [0.29, 0.3, 0.31] /* Unterseite Kastenträger */,
@@ -414,8 +432,7 @@ var FFX = {
       dk = function (A, C, a, c, d) {
         for (var j = 0; j < a.length; j++) X.q(B, X.pt(A, a[j][0], 0), X.pt(A, a[j][1], 0), X.pt(C, c[j][1], 0), X.pt(C, c[j][0], 0), A.u, C.u, d && a[j][2] === top ? X.cJ : a[j][2], 0);
       },
-      Fm,
-      am,
+
       st = function (W) {
         var Wi = W - Bk; /* Innenkante der Aufkantung */
         return [
@@ -456,16 +473,13 @@ var FFX = {
       ((s0 = S.a + (S.l * i) / n), (s1 = S.a + (S.l * (i + 1)) / n));
       ((F0 = FFd(S, s0)), (F1 = FFd(S, s1)));
       ((W0 = FFwd(S, s0)), (W1 = FFwd(S, s1)), (Wi0 = W0 - Bk), (Wi1 = W1 - Bk), (a0 = st(W0)), (a1 = st(W1)));
-      if (hill && i > 1 && i < n - 2 && 0 == i % 4) {
-        /* Dehnfuge: 14 cm dunkler Querstreifen alle 4 m – macht die Wölbung der Kuppe lesbar */
-        ((Fm = FFd(S, s0 + 0.14)), (am = st(FFwd(S, s0 + 0.14))), dk(F0, Fm, a0, am, 1), dk(Fm, F1, am, a1, 0));
-      } else dk(F0, F1, a0, a1, hill && (i < 2 || i >= n - 2)); /* am Fuß 2 m dunkel: Anschlussfuge */
+      hill || dk(F0, F1, a0, a1, 0); /* Hügel: die Fahrbahn selbst ist angehoben (FFdy), hier nur Aufkantung und Wangen */
       /* Aufkantung beidseits: innen hoch, oben Warnfarbe in Blöcken */
       ((k0 = Hk * Math.min(1, (hill ? FFhh(S, s0) : 9) / 0.5)), (k1 = Hk * Math.min(1, (hill ? FFhh(S, s1) : 9) / 0.5)));
       col = ((i / (n / (hill ? S.l / 2 : 44))) | 0) & 1 ? (hill ? X.cK : X.cR) : hill ? X.cYl : X.cW;
       for (j = -1; j <= 1; j += 2) {
         ((r0 = X.sc(F0.r, -j)), (r1 = X.sc(F1.r, -j)));
-        X.q(B, X.pt(F0, j * Wi0, 0), X.pt(F0, j * Wi0, k0), X.pt(F1, j * Wi1, k1), X.pt(F1, j * Wi1, 0), r0, r1, hill ? X.cC : X.cS, hill ? 11 : 0);
+        X.q(B, X.pt(F0, j * Wi0, hill ? -0.4 : 0), X.pt(F0, j * Wi0, k0), X.pt(F1, j * Wi1, k1), X.pt(F1, j * Wi1, hill ? -0.4 : 0), r0, r1, hill ? X.cC : X.cS, hill ? 11 : 0);
         X.q(B, X.pt(F0, j * Wi0, k0), X.pt(F0, j * W0, k0), X.pt(F1, j * W1, k1), X.pt(F1, j * Wi1, k1), F0.u, F1.u, col, 0);
       }
       if (hill) {
@@ -575,3 +589,136 @@ var FFX = {
     }
   },
 };
+
+/* ===== Korrekturen aus notes/A6_race_sim.md (K4–K7), geprüft mit tests/node_race.cjs ===== */
+/* Bahnmeter statt s: im 3D-Rahmen ist 1 m s bis zu k m Bahn. FFx(s) = zusätzliche Bahnmeter bis s (stetig, monoton) */
+var FFB = null;
+function FFx(s) {
+  if (!FFB) {
+    FFB = [];
+    for (var i = 0, S, n, j, h, F, acc, c; i < FFS.length; i++) {
+      if ("hill" == (S = FFS[i]).k) continue;
+      ((n = Math.ceil(S.l / 0.1)), (h = S.l / n), (c = new Float64Array(n + 1)), (acc = 0));
+      for (j = 0; j < n; j++) ((F = FF3(S.a + (j + 0.5) * h)), (acc += h * (F ? F.k : 1)), (c[j + 1] = acc));
+      FFB.push({ a: S.a, l: S.l, n: n, h: h, c: c, x: acc - S.l });
+    }
+  }
+  for (var x = 0, k = 0, B, u, m; k < FFB.length; k++) {
+    B = FFB[k];
+    if (s >= B.a + B.l) x += B.x;
+    else if (s > B.a) ((u = (s - B.a) / B.h), (m = Math.min(B.n - 1, u | 0)), (x += B.c[m] + (B.c[m + 1] - B.c[m]) * (u - m) - (s - B.a)));
+  }
+  return x;
+}
+/* Abstand a-b wie Bh, aber in Bahnmetern (nur Hauptstrecke, nicht über die Ziellinie hinweg) */
+function FFbh(a, b) {
+  var d = Bh(a, b);
+  return a < 1e6 && b < 1e6 && Math.abs(a - b) < 1e3 ? d + FFx(a) - FFx(b) : d;
+}
+/* liegt eines der beiden Fahrzeuge in einem 3D-Rahmen? (dann rechnet die Kollision in s/lat statt mit at()-Lagen der flachen Strecke) */
+function FFin(t, r) {
+  var a = Ih(t),
+    b = r.T ? r.s : Ih(r);
+  return (a < 1e6 && !!FF3(a)) || (b < 1e6 && !!FF3(b));
+}
+/* Höhe über der Fahrbahn für den Kollisions-Höhentest: Verkehr fährt auf dem Hügel (so zeigt ihn FF3cars) */
+function FFhy(c) {
+  return c.T ? (c.X ? 0 : FFg(c.s, c.lat)) : c.ay || 0;
+}
+/* Deckkante als Wand für den Spieler: im Looping/Korkenzieher die Fahrbahngrenzen aus gW (Ev, zv) auf das Deck klemmen */
+function FFlim(b, s, hx) {
+  var S = s < 1e6 ? FFat(s) : null,
+    m;
+  if (!S || !S.N) return b;
+  m = FFwd(S, s) - 0.05 - (hx || 0);
+  b[0] < -m && (b[0] = -m);
+  b[1] > m && (b[1] = m);
+  return b;
+}
+/* Fahrbahn-Halbbreite für die KI-Linie: im Looping/Korkenzieher und 70 m davor/danach höchstens das Deck (Trichter wie FFfun) */
+function FFpt(s) {
+  var w = pt(s);
+  for (var i = 0, S, x; i < FFS.length; i++)
+    if ((S = FFS[i]).N && s > S.a - 70 && s < S.a + S.l + 70) {
+      x = Math.max(S.a + S.e * S.l - s, s - (S.a + S.l - S.e * S.l), 0) / (70 + S.e * S.l);
+      x = x > 1 ? 1 : x;
+      return Math.min(w, S.N + (S.W - S.N) * x * x * (3 - 2 * x) - 0.6);
+    }
+  return w;
+}
+/* Verkehr fährt nicht durch Looping/Korkenzieher: wie vor einer gesperrten Strecke bremsen und unsichtbar hinter den
+   Abschnitt umsetzen (t.off=2, t.rs; Wiedereinsetzen übernimmt das Original). l = Wunschtempo, -1 = umgesetzt. */
+function FFtq(t, l) {
+  for (var i = 0, S, a, b, o, inn; i < FFS.length; i++) {
+    if (!(S = FFS[i]).N) continue;
+    ((a = S.a - 30), (b = S.a + S.l + 30), (inn = t.s >= a && t.s <= b));
+    o = inn ? 0 : t.dir > 0 ? a - t.s : t.s - b;
+    if (o < 0 || o > 120) continue;
+    if ((o < 40 || t.v < 1) && !Kv(t)) return ((t.off = 2), (t.rs = lt(t.dir > 0 ? b + 10 : a - 10)), -1);
+    return $v(o, l);
+  }
+  return l;
+}
+
+/* ===== A5 Räumzonen: an Looping und Korkenzieher nichts aufstellen ==============================
+   FFclr(s, lat, m) → true = hier nichts setzen. Zonen = alle FFS-Einträge mit k "loop" oder "cork"
+   (Sprunghügel nicht): s in [a-m, a+l+m] und lat in [-c0, c1] (Standard je 30; das Looping räumt auf der
+   Kameraseite bis 48 m und gegenüber bis 40 m, dort stand ein Funkmast mitten im Bild). m = 12 für Bäume, Büsche, Gras, Felsen,
+   Gebäude und Deko; m = 62 für Strommasten. Ein Leitungsfeld fällt weg, sobald einer seiner Masten fällt.
+   Aufrufe nur beim Chunk-Bau (Qn, Job "chunk") und im Job "glows" (Wa). Beides läuft erst nach dem
+   ganzen ws-Skript, FFS ist dann initialisiert (beim Laden läuft keine Platzierung, in Node geprüft). */
+function FFclr(s, lat, m) {
+  m = null == m ? 12 : m;
+  for (var i = 0, S; i < FFS.length; i++)
+    if (("loop" == (S = FFS[i]).k || "cork" == S.k) && s >= S.a - m && s <= S.a + S.l + m && lat >= -(S.c0 || 30) && lat <= (S.c1 || 30)) return true;
+  return false;
+}
+/* Ja-Einträge (Hütten, Türme, Mauern, Deko, Felsen, Schilder, km-Pfosten …) räumen.
+   Leitpfosten (reflector) und Leitplanken-Enden (railEnd) bleiben stehen. */
+function FFclrJ(R) {
+  if (FFhz(R[0]) && Math.abs(R[1]) < pt(R[0]) + 1.7) return true; /* Sprunghügel: nichts im angehobenen Bankett */
+  return FFclr(R[0], R[1]) && !/^(reflector|railEnd)$/.test(R[2]);
+}
+/* Variante für Weltkoordinaten (tree, Vr, Gr, Hr kennen nur x,z). Rechnet wie nearest(x,z) des Originals
+   (nächster 2-m-Stützpunkt, dann Projektion auf dessen Tangente: s += d·(sin h, cos h), lat = d·(cos h, -sin h)),
+   sucht aber nur unter den Stützpunkten der Zone (a-14 … a+l+14) statt über die ganze Runde.
+   Vorfilter: Rechteck um die Zone (|lat| <= 32). Beides wird beim ersten Aufruf einmal berechnet. */
+var FFclrZ = null;
+function FFclrXZ(x, z) {
+  var Z = FFclrZ, i, j, s, p, q, b, S, d, e, n;
+  if (!Z) {
+    Z = FFclrZ = [];
+    for (i = 0; i < FFS.length; i++)
+      if ("loop" == (S = FFS[i]).k || "cork" == S.k) {
+        b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, p: [] };
+        for (s = S.a - 14; s <= S.a + S.l + 14; s += 2) {
+          q = P(s);
+          b.p.push([q[0], q[2], Math.sin(q[3]), Math.cos(q[3]), s]);
+          for (j = 0; j < 2; j++)
+            ((p = at(s, j ? (S.c1 || 30) + 2 : -(S.c0 || 30) - 2)), (b.x0 = Math.min(b.x0, p[0])), (b.x1 = Math.max(b.x1, p[0])), (b.z0 = Math.min(b.z0, p[2])), (b.z1 = Math.max(b.z1, p[2])));
+        }
+        Z.push(b);
+      }
+  }
+  for (i = 0; i < Z.length; i++)
+    if (x >= (b = Z[i]).x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) {
+      for (j = 0, d = 1e18; j < b.p.length; j++) {
+        e = x - b.p[j][0];
+        n = z - b.p[j][1];
+        e * e + n * n < d && ((d = e * e + n * n), (q = b.p[j]));
+      }
+      e = x - q[0];
+      n = z - q[1];
+      if (FFclr(q[4] + e * q[2] + n * q[3], e * q[3] - n * q[2])) return true;
+    }
+  return false;
+}
+/* Attrappen-Puffer: Geräumtes wird normal erzeugt (gleicher Zufallsstrom, gleiche Seiteneffekte, alle
+   übrigen Objekte bleiben exakt, wo sie waren), landet aber hier statt im Chunk. Ein schon umgeleiteter
+   Puffer bleibt unverändert (verschachtelte Aufrufe, z. B. Hr in tree, Vr in Vr). */
+var FFclrD = {};
+function FFclrB(b) {
+  if (b.ffd) return b;
+  var d = FFclrD[b.st] || (FFclrD[b.st] = new pr(b.st));
+  return ((d.ffd = 1), (d.n = 0), (d.vc = 0), (d.ix.length = 0), d);
+}

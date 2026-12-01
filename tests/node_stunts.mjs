@@ -10,7 +10,7 @@ for (const S of T.FFS) {
   if (S.k === 'hill') {
     let mx = 0, ms = 0; for (let s = S.a; s <= S.a + S.l; s += 0.25) { const h = T.FFhh(S, s); mx = Math.max(mx, h); ms = Math.max(ms, Math.abs(T.FFhh(S, s + .1) - T.FFhh(S, s - .1)) / .2); }
     console.log(`hill @${S.a}: W=${S.W.toFixed(2)} Hmax=${mx.toFixed(2)} maxSteigung=${(ms*100).toFixed(1)}% Fuss=${T.FFhh(S,S.a+1).toFixed(3)}`);
-    ok(Math.abs(mx - S.H - 0.09) < 0.05, 'Hügelhöhe'); continue;
+    ok(Math.abs(mx - S.H) < 0.05, 'Hügelhöhe'); ok(T.FFhh(S, S.a + 0.5) < 0.01, 'Hügelfuß nicht bündig'); continue;
   }
   let len = 0, kmin = 9, kmax = 0, ymin = 9, ymax = -9, prev = null, edgeMin = 9, ortho = 0;
   const base = T.P(S.a)[1];
@@ -111,5 +111,21 @@ for (const S of T.FFS) {
   const base = T.P(S.a + S.l / 2);
   console.log(`Stunt-Kamera Looping: ${nTV} Proben, Standort fest (Bewegung ${moved.toFixed(2)} m), ${(eyeTV[1] - base[1]).toFixed(1)} m über der Fahrbahn, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, Auto ${off.toFixed(1)}° neben der Blickachse, Abstand zur Bahnmitte mindestens ${clr.toFixed(1)} m`);
   ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 25 && dmax < 50, 'Stunt-Kamera Abstand'); ok(off < 10, 'Auto zu weit neben der Blickachse'); ok(Math.abs(c0fov - 1) < 1e-9, 'Stunt-Kamera Bildwinkel'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
+}
+// Fahrbahn-Mesh (te): mit den ws-Patches im Hügel um das Profil angehoben, sonst Punkt für Punkt wie im Original
+{
+  const { patches } = await import('../src/patches.mjs');
+  let wsP = ws; for (const p of patches) if (p.file === 'ws') { const n = wsP.split(p.find).length - 1; ok(n === (p.count || 1), `ws-Patch ${p.id}: ${n}× gefunden`); wsP = wsP.split(p.find).join(p.replace); }
+  const ctx2 = vm.createContext({ console }); vm.runInContext(wsP + '\n;' + st, ctx2, { filename: 'ws-gepatcht+stunt.js' });
+  const A = T.te(), B = ctx2.te(), stp = A.st; let n = 0, dev = 0, out = 0, top = 0, rows = 0;
+  ok(A.n === B.n && A.ix.length === B.ix.length, 'Fahrbahn-Mesh: Punktzahl geändert');
+  for (let i = 0; i < A.n; i += stp) {
+    const d = B.a[i + 1] - A.a[i + 1], lat = A.a[i + 3], s = A.a[i + 4];
+    const S = s < 7980 ? T.FFS.find(S => S.k === 'hill' && s >= S.a && s <= S.a + S.l) : null;
+    if (S) { const want = T.FFhh(S, s); n++; dev = Math.max(dev, Math.abs(d - want)); top = Math.max(top, d); if (Math.abs(lat) < 0.01) rows++; }
+    else if (Math.abs(d) > 1e-6 || B.a[i] !== A.a[i] || B.a[i + 2] !== A.a[i + 2]) out++;
+  }
+  console.log(`Fahrbahn-Mesh: ${n} Punkte in ${rows} Querschnittszeilen angehoben (höchstens ${top.toFixed(2)} m, Abweichung vom Profil ${dev.toFixed(4)} m), außerhalb der Hügel ${out} Punkte verändert`);
+  ok(rows >= 60 && top > 2.3 && top < 2.7, 'Fahrbahn im Hügel nicht angehoben'); ok(dev < 1e-4, 'Fahrbahnhöhe im Hügel weicht vom Profil ab'); ok(out === 0, 'Fahrbahn außerhalb der Hügel verändert');
 }
 console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);

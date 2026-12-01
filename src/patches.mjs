@@ -13,7 +13,7 @@ export const patches = [
   { id: "A8", find: "k[0]=hy[0],k[1]=hy[1],k[2]=cv;", replace: "k[0]=hy[0],k[1]=hy[1],k[2]=cv,k[3]=v.M3?1:clamp((G?FFY.ay:0)/7,0,.7);" }, // Kontaktschatten Spieler ausblenden (uSz.w: 0=voll, 1=aus)
   { id: "A9", find: "(1-(Y.fz||0)),lw){var mt=G&&G.P", replace: "(1-(Y.fz||0)),lw&&!v.M3&&!(G&&FFY.ay>.02)){var mt=G&&G.P" }, // Spieler: Reifenspuren (bR) + Rauch/Gischt (sR) aus
   { id: "A19", find: "_r>0&&(Yr||Or)&&(Or=at(", replace: "_r>0&&(Yr||Or)&&!v.M3&&!(G&&FFY.ay>.02)&&(Or=at(" }, // Funken bei Wand-/Autokontakt im Flug/Looping aus
-  { id: "A10", find: "Math.abs(d[1]-m[1])>2.5", replace: "Math.abs(d[1]+(t.ay||0)-m[1]-(r.ay||0))>2.5" }, // Kollision: Hoehentest beruecksichtigt ay
+  { id: "A10", find: "Math.abs(d[1]-m[1])>2.5", replace: "Math.abs(d[1]+FFhy(t)-m[1]-FFhy(r))>2.5" }, // Kollision: Hoehentest beruecksichtigt ay
   { id: "A11", find: "function nE(){", replace: "function nE(){return FF3cars(nE0())}function nE0(){" }, // KI/Verkehr-Posen-Wrapper: q[1]+=ay, pit+=ap, im Looping .M (Matrix) + .ff=1 + q[0..2]
   { id: "A12", find: "Kt=Math.abs(Math.sin(Ut[3]-Vt))<.7?xy(", replace: "Kt=!Ot.ff&&Math.abs(Math.sin(Ut[3]-Vt))<.7?xy(" }, // KI: Federung xy() bei .ff umgehen (sonst ueberschreibt Kt.M/Kt.B die .M)
   { id: "A13", find: "k[4*H+3]=1-zt[i][15]", replace: "k[4*H+3]=zt[i][3].ff?1:1-zt[i][15]" }, // Kontaktschatten KI/Verkehr bei .ff aus
@@ -23,6 +23,27 @@ export const patches = [
   { id: "A15b", find: "[.6*-a,-.8,.6*-n]", replace: "[-.6*t[8]-.8*t[4],-.6*t[9]-.8*t[5],-.6*t[10]-.8*t[6]]" }, // Ruecklicht-Richtung aus Matrix (flach identisch: -0.6*fwd-0.8*up)
   { id: "A16", find: "M:model(i[0],i[1],i[2],i[3],i[4],0)", replace: "M:FF3g(o,M.la[s]||0,i)||model(i[0],i[1],i[2],i[3],i[4],0)" }, // Bestzeit-Geist: Flug/Looping aus s ableiten (Aufzeichnung kennt kein ay)
   { id: "W1", find: "function Wh(t,r){", replace: "function Wh(t,r){r=FFw(t,r);" }, // Vorrücken entlang s durch die Bahnstreckung im 3D-Rahmen teilen (Tempo = echtes Bahntempo)
+  { id: "K1a", find: "D>0&&(m-=7*D*r)", replace: "D>0&&!t.aj&&(m-=7*D*r)" }, // Flug: kein Untersteuer-Tempoabzug (Grip x0,05 aus A20 macht D riesig)
+  { id: "K1b", find: "t.skid=m>10?clamp(", replace: "t.skid=m>10&&!t.aj?clamp(" }, // Flug: kein Schleudern/Skid
+  { id: "K4a", find: "o=e*Bh(r.T?r.s:Ih(r),Ih(t))", replace: "o=e*FFbh(r.T?r.s:Ih(r),Ih(t))" }, // Kollision: Laengsabstand in Bahnmetern
+  { id: "K4b", find: "if(!r.X){if(d=at(Ih(t),t.lat),", replace: "if(!r.X&&!FFin(t,r)){if(d=at(Ih(t),t.lat)," }, // Kollision: im 3D-Rahmen keine at()-Lagen (flache Strecke)
+  { id: "K4c", find: "var st=i*Bh(n.T?n.s:Ih(n),f)", replace: "var st=i*FFbh(n.T?n.s:Ih(n),f)" }, // KI-Vorausschau in Bahnmetern
+  { id: "K7a", find: "function gW(t,r,a){", replace: "function gW(t,r,a){return FFlim(gW0(t,r,a),t,a)}function gW0(t,r,a){" }, // Spieler: Deckkante als Wand
+  { id: "K7b", find: "s=i*vt(f),c=pt(f),", replace: "s=i*vt(f),c=FFpt(f)," }, // KI-Linie: Halbbreite im Trichter/Deck
+  { id: "K8", find: "w+=(C-I+$*Math.sin(k)/Math.max(m,4))*r,x+=(F-I)*r", replace: "w+=(C-I*(t.aj?0:1)+$*Math.sin(k)/Math.max(m,4))*r,x+=(F-I*(t.aj?0:1))*r" }, // Flug: Auto folgt der Kurve (Arcade), sonst Wandstoss nach Sprung in der Kurve
+  { id: "K5c", find: "if(Zv(t,l,r),t.s=lt(t.s+u*t.v*r)", replace: "if((l=FFtq(t,l))<0)return;if(Zv(t,l,r),t.s=lt(t.s+u*t.v*r)" }, // Verkehr: vor Looping/Korkenzieher bremsen und dahinter umsetzen
+  // Räumzonen an Looping und Korkenzieher (notes/A5_clear_zone.md): Bäume, Büsche, Masten, Leitungen, Hütten, Deko weg
+  { id: "A5a", file: "ws", find: "var M=ba[a];if(p(M.s)){", replace: "var M=ba[a];if(p(M.s)&&!FFclr(M.s,M.lat,62)){" }, // Strommast (Liste ba, Holzmast 'pole') in [a-45, a+l+45] nicht setzen; damit entfallen auch seine Leitungen zum nächsten Masten
+  { id: "A5b", file: "ws", find: "if(o&&Q&&e.wires&&Q.s-M.s<60)", replace: "if(o&&Q&&e.wires&&Q.s-M.s<60&&!FFclr(Q.s,Q.lat,62))" }, // Leitungsfeld zum nächsten Masten weglassen, wenn dieser geräumt ist (Feld wird im Chunk des ersten Masten gebaut, auch über Chunk-Grenzen)
+  { id: "A5c", file: "ws", find: "var R=Ja[a],L=R[2],S=R[5];if(p(R[0]))", replace: "var R=Ja[a],L=R[2],S=R[5];if(p(R[0])&&!FFclrJ(R))" }, // Ja-Objekte (Hütte cabin, d3Tower, Trockenmauer dryWall, Deko dt*, stump, outcrop, km-Pfosten, …) in der Zone nicht setzen; reflector (Leitpfosten) und
+  { id: "A5d", file: "ws", find: "(!(e=xa(n[2]))||n[11]&&Sa(n[0],n[1])>n[11]||f(n[2]", replace: "(!(e=xa(n[2]))||n[11]&&Sa(n[0],n[1])>n[11]||FFclrJ(n)||f(n[2]" }, // Lichtpunkte (Job glows, Ya) der geräumten Deko-Objekte dtCall/dtSub/dtCamp/d2* weglassen, sonst schwebt z. B. das Lagerfeuer-Licht von dtCamp (s 5650)
+  { id: "A5e", file: "ws", find: "function tree(t,r,a,n,e,o,f,i){", replace: "function tree(t,r,a,n,e,o,f,i){FFclrXZ(n,e)&&(t=FFclrB(t),r=FFclrB(r));" }, // alle Bäume, Nadelbäume, Büsche, Blumen, Farne, Grasbüschel (tree-Typen 0..38) aus allen Aufrufstellen: in der Zone in Attrappen-Puffer umleiten (Zufal
+  { id: "A5f", file: "ws", find: "function Vr(t,r,a,n,e,o,f){var i,s,c=o>=.6", replace: "function Vr(t,r,a,n,e,o,f){FFclrXZ(a,e)&&(t=FFclrB(t));var i,s,c=o>=.6" }, // Felsbrocken (Vr, auch die kleinen Begleitsteine) in der Zone umleiten; Anker mit Rumpfanfang, weil das Modul t ein lokales Vr gleicher Signatur hat
+  { id: "A5g", file: "ws", find: "function Gr(t,r,a,n,e,o,f){", replace: "function Gr(t,r,a,n,e,o,f){FFclrXZ(a,n)&&(t=FFclrB(t));" }, // Gras-Gruppen (Gr, Vegetationspuffer) in der Zone umleiten
+  { id: "A5h", file: "ws", find: "function Hr(t,r,a,n,e,o,f,i,s){", replace: "function Hr(t,r,a,n,e,o,f,i,s){FFclrXZ(a,e)&&(t=FFclrB(t));" }, // Grasbüschel am Fahrbahnrand (Jn) und an Nebenstraßen in der Zone umleiten (ragen sonst an Ein-/Auslauf durchs Deck)
+  { id: "H3", file: "ws", find: "c.push(a.v(l[0],l[1]+u,l[2],s[r],e,o,", replace: "c.push(a.v(l[0],l[1]+u+FFdy(e),l[2],s[r],e,o," }, // Sprunghügel: Fahrbahn-Mesh anheben (nur Bild)
+  { id: "H6a", file: "ws", find: "function X(t,r){return t>=et||r>0&&or(t)?0:", replace: "function X(t,r){return t>=et||r>0&&or(t)||FFhz(t)?0:" }, // Sprunghügel: keine Leitplanke im angehobenen Bankett
+  { id: "H6b", file: "ws", find: "function rt(t,r){return t>=et||r>0&&or(t)?0:", replace: "function rt(t,r){return t>=et||r>0&&or(t)||FFhz(t)?0:" }, // dito Zäune
   { id: "H1", file: "ws", find: "Jn(s,c,t,u,v),{B:yr(s,t),V:yr(c,t),s0:u,s1:v}", replace: "Jn(s,c,t,u,v),FFX.chunk(s,t,u,v),{B:yr(s,t),V:yr(c,t),s0:u,s1:v}" }, // Stunt-Geometrie in die Chunk-Statik
   { id: "B2", find: '<div class="kk">FAST &amp; FABLE</div>', replace: '<div class="kk">STUNTBAHN</div>', count: 3 }, // Kopfzeile der Menüs
 ];

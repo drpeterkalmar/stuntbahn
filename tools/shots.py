@@ -98,6 +98,15 @@ SETS = {
   ('hill_schraeg', car(5262) + JS_AT + "__ff.cam(W(5258,7,3.0),W(5304,0,1.3),1.0);"),
   ('flug_seite', car(5262, 40, 0, 1.45) + JS_AT + "var s=Ih(G.P);__ff.cam(W(s+4,17,2.2),W(s+2,0,2.4),1.0);"),
  ],
+ # r7: nach Räumzonen, Hügel in der Fahrbahn, Renntest-Korrekturen
+ 'r7': [
+  ('warm', car(5475, 30)),
+  ('loop_tv_oben', car(5481.5, 30)),
+  ('loop_seite', car(5481.5, 30) + JS_AT + "__ff.cam(W(5482,52,10),W(5482,0,12.5),1.2);"),
+  ('hill_schraeg', car(5262) + JS_AT + "__ff.cam(W(5258,7,3.0),W(5304,0,1.3),1.0);"),
+  ('flug_seite', car(5262, 40, 0, 1.45) + JS_AT + "var s=Ih(G.P);__ff.cam(W(s+4,17,2.2),W(s+2,0,2.4),1.0);"),
+  ('cork_hang', car(5692, 30) + JS_AT + "__ff.cam(W(5645,-28,9),W(5692,0,8),1.15);"),
+ ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),
   ('loop_chase_einfahrt', car(5462, 30)),
