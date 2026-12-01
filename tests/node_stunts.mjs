@@ -110,6 +110,6 @@ for (const S of T.FFS) {
   }
   const base = T.P(S.a + S.l / 2);
   console.log(`Stunt-Kamera Looping: ${nTV} Proben, Standort fest (Bewegung ${moved.toFixed(2)} m), ${(eyeTV[1] - base[1]).toFixed(1)} m über der Fahrbahn, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, Auto ${off.toFixed(1)}° neben der Blickachse, Abstand zur Bahnmitte mindestens ${clr.toFixed(1)} m`);
-  ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 25 && dmax < 50, 'Stunt-Kamera Abstand'); ok(off < 16, 'Auto zu weit neben der Blickachse'); ok(Math.abs(c0fov - 1.2) < 1e-9, 'Stunt-Kamera Bildwinkel'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
+  ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 25 && dmax < 50, 'Stunt-Kamera Abstand'); ok(off < 10, 'Auto zu weit neben der Blickachse'); ok(Math.abs(c0fov - 1) < 1e-9, 'Stunt-Kamera Bildwinkel'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
 }
 console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);

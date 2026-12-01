@@ -329,8 +329,8 @@ function FF3cam(c, dt) {
     U[i] = c.up[i] + (0.5 * (Fc.u[i] + F.u[i]) - c.up[i]) * w;
   }
   /* Looping: Stunt-Kamera. Am engen Scheitel passt keine Verfolgerkamera hinter das Auto, deshalb zeigt in der
-     Schleife eine feste Kamera von der Seite das ganze Looping (rund 39 m Abstand, Weitwinkel, Welt-Oben; der
-     Blick wandert zu 30 % mit dem Auto). Harter Schnitt hinein und heraus (Bw = Verlauf von TAA/Unschärfe löschen).
+     Schleife eine feste Kamera von der Seite zu (rund 39 m Abstand, Welt-Oben). Der Blick wandert zu 55 % mit
+     dem Auto: es bleibt rund 10 % der Bildbreite groß, und gut zwei Drittel des Loopings sind im Bild. Harter Schnitt hinein und heraus (Bw = Verlauf von TAA/Unschärfe löschen).
      Die Cockpit-/Stoßstangensicht (Modus 2) bleibt auf der Bahn. */
   if ("loop" == S.k && 2 != m) {
     b = ((cs - S.a) / S.l - S.e) / (1 - 2 * S.e);
@@ -342,8 +342,8 @@ function FF3cam(c, dt) {
       e = [q[0] + Math.cos(q[3]) * l, 0, q[2] - Math.sin(q[3]) * l];
       e[1] = Math.max(q[1] + 0.9 * S.R, we(e[0], e[2]) + 3);
       t = [q[0], q[1] + S.R, q[2]];
-      for (i = 0; i < 3; i++) ((c.eye[i] = e[i]), (c.tg[i] = t[i] + 0.3 * (F.p[i] + F.u[i] * 0.7 - t[i])), (U[i] = 1 == i ? 1 : 0));
-      c.fov = 1.2;
+      for (i = 0; i < 3; i++) ((c.eye[i] = e[i]), (c.tg[i] = t[i] + 0.55 * (F.p[i] + F.u[i] * 0.7 - t[i])), (U[i] = 1 == i ? 1 : 0));
+      c.fov = 1;
     }
   }
   l = Math.hypot(U[0], U[1], U[2]);
@@ -368,7 +368,7 @@ var FFX = {
   cYl: [0.64, 0.52, 0.13],
   cR: [0.5, 0.13, 0.1],
   cS: [0.33, 0.35, 0.37] /* Stahl */,
-  cO: [0.5, 0.19, 0.09] /* Träger, Rostrot gestrichen */,
+  cO: [0.36, 0.19, 0.13] /* Träger: gedecktes Rostrot (heller wirkt es in der Sonne feuerwehrrot) */,
   cK: [0.08, 0.08, 0.085],
   cG: [0.6, 0.47, 0.12] /* Ringe am Korkenzieher: Signalgelb, hebt sich vom rostroten Träger ab */,
   cU: [0.29, 0.3, 0.31] /* Unterseite Kastenträger */,

@@ -91,6 +91,13 @@ SETS = {
   ('loop_tv_ab', car(5489, 30)),
   ('loop_einfahrt', car(5466, 30)),
  ],
+ 'r6': [
+  ('warm', car(5475, 30)),
+  ('loop_tv_oben', car(5481.5, 30)),
+  ('loop_tv_auf', car(5475, 30)),
+  ('hill_schraeg', car(5262) + JS_AT + "__ff.cam(W(5258,7,3.0),W(5304,0,1.3),1.0);"),
+  ('flug_seite', car(5262, 40, 0, 1.45) + JS_AT + "var s=Ih(G.P);__ff.cam(W(s+4,17,2.2),W(s+2,0,2.4),1.0);"),
+ ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),
   ('loop_chase_einfahrt', car(5462, 30)),
