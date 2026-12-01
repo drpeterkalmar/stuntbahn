@@ -131,6 +131,14 @@ SETS = {
   ('ziel', car(40) + JS_AT + "__ff.cam(W(44,0,2.4),W(70,0,6),1.0);"),
   ('ziel_nah', car(40) + JS_AT + "__ff.cam(W(56,0,3),W(70,0,6.5),0.9);"),
  ],
+ # r11: Looping-Kamera mit Zoom (weit beim Schnitt, eng ab 135°): Einstieg, Anstieg, Scheitel, Abstieg
+ 'r11': [
+  ('warm', car(5472, 30)),
+  ('loop_tv_ein', car(5472, 30)),
+  ('loop_tv_auf', car(5475.5, 30)),
+  ('loop_tv_oben', car(5481.5, 30)),
+  ('loop_tv_ab', car(5489, 30)),
+ ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),
   ('loop_chase_einfahrt', car(5462, 30)),

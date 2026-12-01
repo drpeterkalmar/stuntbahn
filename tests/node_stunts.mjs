@@ -98,35 +98,44 @@ for (const S of T.FFS) {
     ok(hmin > 0.9, 'Kamera zu tief/unter dem Deck'); ok(dmin > 1.5 && dmax < 14, 'Kameraabstand'); ok(cam === 2 || offmax < 24, 'Auto wandert aus dem Bild'); ok(upmin > 0.3, 'Kamera-Oben'); ok(jump < 2.6, 'Kamerasprung');
   }
 }
-// Looping, Verfolgermodi: Stunt-Kamera von der Seite – fester Standort, Auto im Blick, Abstand sinnvoll, nicht im Bauwerk
+// Looping, Verfolgermodi: Stunt-Kamera von der Seite – fester Standort, Auto im Blick, Abstand sinnvoll, nicht im Bauwerk.
+// Ausschnitt: fov gilt waagrecht (aL: fy = 2·atan(tan(fov/2)/Seitenverhältnis)), Auto 4,3 m lang. Beim Schnitt weit, ab 135° eng,
+// in Fahrtrichtung nie wieder weiter; in beiden Fahrtrichtungen geprüft.
 for (const S of T.FFS) {
   if (S.k !== 'loop') continue;
-  vm.runInContext(`var Pl = 1, yu = { cam: 1 }, cs = 0, kw = 0;`, ctx);
-  let dmin = 99, dmax = 0, off = 0, clr = 99, eyeTV = null, moved = 0, nTV = 0, upmin = 9, c0fov = 0;
-  const ribbon = []; for (let s = S.a; s <= S.a + S.l; s += 0.2) ribbon.push(T.FF3(s).p);
-  for (let s = S.a - 4; s <= S.a + S.l + 4; s += 0.25) {
-    const F = T.FF3(s), Ff = T.FFfr(s), flat = T.FFfr(s - 8.3);
-    const c = { eye: [0,1,2].map(i => flat.p[i] + flat.u[i] * 2.76), tg: [0,1,2].map(i => Ff.p[i] + Ff.f[i] * 6 + Ff.u[i] * 0.9), up: [0,1,0], right: [1,0,0], c: { F3: F } };
-    vm.runInContext(`cs = ${s}; kw = 0.8;`, ctx); T.FF3cam(c, 0.016);
-    ok([...c.eye, ...c.tg, ...c.up, ...c.right].every(Number.isFinite), `Stunt-Kamera NaN @${s}`);
-    if (!F) continue;
-    const u = ((s - S.a) / S.l - S.e) / (1 - 2 * S.e), deg = 360 * Math.min(u, 1 - u);
-    if (deg <= 12) continue; // davor/danach Verfolgerkamera
-    nTV++; c0fov = c.fov; if (eyeTV) moved = Math.max(moved, Math.hypot(...[0,1,2].map(i => c.eye[i] - eyeTV[i]))); else eyeTV = c.eye.slice();
-    const car = [0,1,2].map(i => F.p[i] + F.r[i] * 0.8 + F.u[i] * 0.7), d = Math.hypot(...[0,1,2].map(i => car[i] - c.eye[i]));
-    dmin = Math.min(dmin, d); dmax = Math.max(dmax, d); upmin = Math.min(upmin, c.up[1]);
-    const ax = [0,1,2].map(i => c.tg[i] - c.eye[i]), ca = [0,1,2].map(i => car[i] - c.eye[i]);
-    off = Math.max(off, Math.acos(Math.min(1, dot(ax, ca) / Math.hypot(...ax) / Math.hypot(...ca))) * 57.3);
-    for (const p of ribbon) clr = Math.min(clr, Math.hypot(p[0] - c.eye[0], p[1] - c.eye[1], p[2] - c.eye[2]));
+  for (const dir of [1, -1]) {
+    vm.runInContext(`var Pl = ${dir}, yu = { cam: 1 }, cs = 0, kw = 0;`, ctx);
+    let dmin = 99, dmax = 0, off = 0, clr = 99, eyeTV = null, moved = 0, nTV = 0, upmin = 9, fovs = [], edge = 99, shTop = 0, shMin = 99, fovTop = 0;
+    const ribbon = []; for (let s = S.a; s <= S.a + S.l; s += 0.2) ribbon.push(T.FF3(s).p);
+    const vHalf = (fov, a) => Math.atan(Math.tan(fov / 2) / a) * 57.3;
+    const list = []; for (let s = S.a - 4; s <= S.a + S.l + 4; s += 0.25) list.push(s); if (dir < 0) list.reverse();
+    for (const s of list) {
+      const F = T.FF3(s), Ff = T.FFfr(s), flat = T.FFfr(s - dir * 8.3);
+      const c = { eye: [0,1,2].map(i => flat.p[i] + flat.u[i] * 2.76), tg: [0,1,2].map(i => Ff.p[i] + dir * Ff.f[i] * 6 + Ff.u[i] * 0.9), up: [0,1,0], right: [1,0,0], fov: 1.38, c: { F3: F } };
+      vm.runInContext(`cs = ${s}; kw = 0.8;`, ctx); T.FF3cam(c, 0.016);
+      ok([...c.eye, ...c.tg, ...c.up, ...c.right].every(Number.isFinite), `Stunt-Kamera NaN @${s}`);
+      if (!F) continue;
+      const u = ((s - S.a) / S.l - S.e) / (1 - 2 * S.e), deg = 360 * Math.min(u, 1 - u);
+      if (deg <= 12) { ok(c.fov === 1.38, `Bildwinkel außerhalb der Stunt-Kamera verändert @${s}`); continue; } // davor/danach Verfolgerkamera
+      nTV++; fovs.push(c.fov); if (eyeTV) moved = Math.max(moved, Math.hypot(...[0,1,2].map(i => c.eye[i] - eyeTV[i]))); else eyeTV = c.eye.slice();
+      const car = [0,1,2].map(i => F.p[i] + F.r[i] * 0.8 + F.u[i] * 0.7), d = Math.hypot(...[0,1,2].map(i => car[i] - c.eye[i]));
+      dmin = Math.min(dmin, d); dmax = Math.max(dmax, d); upmin = Math.min(upmin, c.up[1]);
+      const ax = [0,1,2].map(i => c.tg[i] - c.eye[i]), ca = [0,1,2].map(i => car[i] - c.eye[i]);
+      const o = Math.acos(Math.min(1, dot(ax, ca) / Math.hypot(...ax) / Math.hypot(...ca))) * 57.3, share = 4.3 / (2 * d * Math.tan(c.fov / 2)) * 100;
+      off = Math.max(off, o); shMin = Math.min(shMin, share);
+      edge = Math.min(edge, vHalf(c.fov, 19.5 / 9) - o - Math.atan(2.15 / d) * 57.3); // Rand am Handy: Auto samt halber Länge bis zum Bildrand
+      if (Math.abs(u - 0.5) < 0.02) { shTop = share; fovTop = c.fov; }
+      for (const p of ribbon) clr = Math.min(clr, Math.hypot(p[0] - c.eye[0], p[1] - c.eye[1], p[2] - c.eye[2]));
+    }
+    const base = T.P(S.a + S.l / 2), mono = fovs.every((f, i) => !i || f <= fovs[i - 1] + 1e-9);
+    console.log(`Stunt-Kamera Looping (Fahrtrichtung ${dir > 0 ? '+' : '−'}): ${nTV} Proben, Standort fest (Bewegung ${moved.toFixed(2)} m), ${(eyeTV[1] - base[1]).toFixed(1)} m über der Fahrbahn, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, Auto ${off.toFixed(1)}° neben der Blickachse, Abstand zur Bahnmitte mindestens ${clr.toFixed(1)} m`);
+    console.log(`  Ausschnitt: Bildwinkel ${fovs[0].toFixed(2)} rad beim Schnitt → ${fovTop.toFixed(2)} am Scheitel → ${fovs[fovs.length - 1].toFixed(2)} am Ausstieg; Auto ${shMin.toFixed(1)} % der Bildbreite lang beim Schnitt, ${shTop.toFixed(1)} % am Scheitel; am Handy (19,5:9) bleiben mindestens ${edge.toFixed(1)}° bis zum Bildrand`);
+    ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 25 && dmax < 50, 'Stunt-Kamera Abstand'); ok(off < 10, 'Auto zu weit neben der Blickachse'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
+    ok(fovs[0] > 0.97 && Math.abs(fovTop - 0.76) < 1e-6 && Math.abs(fovs[fovs.length - 1] - 0.76) < 1e-6 && mono, 'Stunt-Kamera Zoom: weit beim Schnitt, eng am Scheitel und danach, nie wieder weiter');
+    ok(shTop > 12, 'Stunt-Kamera: Auto am Scheitel zu klein'); ok(edge > 0.5, 'Stunt-Kamera: Auto am Handy nicht ganz im Bild');
   }
-  const base = T.P(S.a + S.l / 2);
-  // Ausschnitt: fov gilt waagrecht (aL: fy = 2·atan(tan(fov/2)/Seitenverhältnis)). Auto 4,3 m lang.
-  const share = d => 4.3 / (2 * d * Math.tan(c0fov / 2)) * 100, vHalf = a => Math.atan(Math.tan(c0fov / 2) / a) * 57.3, carHalf = Math.atan(2.15 / dmin) * 57.3;
-  console.log(`Stunt-Kamera Looping: ${nTV} Proben, Standort fest (Bewegung ${moved.toFixed(2)} m), ${(eyeTV[1] - base[1]).toFixed(1)} m über der Fahrbahn, Abstand zum Auto ${dmin.toFixed(1)}..${dmax.toFixed(1)} m, Auto ${off.toFixed(1)}° neben der Blickachse, Abstand zur Bahnmitte mindestens ${clr.toFixed(1)} m`);
-  console.log(`  Ausschnitt: Bildwinkel ${c0fov} rad, Auto ${share(dmax).toFixed(1)}..${share(dmin).toFixed(1)} % der Bildbreite lang; halber senkrechter Bildwinkel ${vHalf(16 / 9).toFixed(1)}° (16:9) bzw. ${vHalf(19.5 / 9).toFixed(1)}° (Handy 19,5:9), Auto samt halber Länge höchstens ${(off + carHalf).toFixed(1)}° neben der Achse`);
-  ok(share(dmax) > 12, 'Stunt-Kamera: Auto zu klein'); ok(off + carHalf < vHalf(19.5 / 9), 'Stunt-Kamera: Auto am Handy nicht ganz im Bild');
-  ok(nTV > 50 && moved < 0.01, 'Stunt-Kamera nicht fest'); ok(dmin > 25 && dmax < 50, 'Stunt-Kamera Abstand'); ok(off < 10, 'Auto zu weit neben der Blickachse'); ok(Math.abs(c0fov - 0.76) < 1e-9, 'Stunt-Kamera Bildwinkel'); ok(clr > 6, 'Stunt-Kamera im Bauwerk'); ok(upmin > 0.99, 'Stunt-Kamera Oben');
 }
+vm.runInContext('Pl = 1;', ctx);
 // Fahrbahn-Mesh (te): mit den ws-Patches im Hügel um das Profil angehoben, sonst Punkt für Punkt wie im Original
 {
   const { patches } = await import('../src/patches.mjs');
