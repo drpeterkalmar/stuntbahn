@@ -8,7 +8,7 @@
 var FFS = [
   { k: "hill", a: 2950, l: 44, H: 2.6 },
   { k: "hill", a: 5282, l: 44, H: 2.6 },
-  { k: "loop", a: 5460, l: 44, R: 12.5, A: 3.5, N: 2.7, e: 0.2273, cs: -1, c0: 48, c1: 40 },
+  { k: "loop", a: 5460, l: 44, R: 12.5, A: 3.5, N: 2.7, e: 0.2273, cs: 1, c0: 75, c1: 48, cm: 22 },
   { k: "cork", a: 5650, l: 84, H: 5.2, U: 5, N: 2.9, e: 0.14 },
   { k: "hill", a: 606, l: 44, H: 2.4 },
 ];
@@ -379,7 +379,7 @@ function FF3g(s, lat, i) {
 }
 /* ===== Geometrie (Welt-Worker): Deck, Aufkantung, Unterseite, Träger, Stützen ===== */
 var FFX = {
-  cA: [0.37, 0.355, 0.335] /* Asphalt, warm-grau wie die trockene Fahrbahn */,
+  cA: [0.25, 0.245, 0.235] /* Asphalt, warm-grau wie die trockene Fahrbahn */,
   cC: [0.4, 0.4, 0.38] /* Beton */,
   cJ: [0.17, 0.165, 0.16] /* Fugen, Anschluss */,
   cW: [0.7, 0.7, 0.66],
@@ -662,15 +662,15 @@ function FFtq(t, l) {
 
 /* ===== A5 Räumzonen: an Looping und Korkenzieher nichts aufstellen ==============================
    FFclr(s, lat, m) → true = hier nichts setzen. Zonen = alle FFS-Einträge mit k "loop" oder "cork"
-   (Sprunghügel nicht): s in [a-m, a+l+m] und lat in [-c0, c1] (Standard je 30; das Looping räumt auf der
-   Kameraseite bis 48 m und gegenüber bis 40 m, dort stand ein Funkmast mitten im Bild). m = 12 für Bäume, Büsche, Gras, Felsen,
+   (Sprunghügel nicht): s in [a-m, a+l+m] und lat in [-c0, c1] (Standard je 30). Das Looping räumt weiter:
+   auf der Seite der Stunt-Kamera (+lat) bis 48 m, im Bildhintergrund (-lat, Seeseite) bis 75 m, längs 22 m.
+   m = cm (Standard 12) für Bäume, Büsche, Gras, Felsen,
    Gebäude und Deko; m = 62 für Strommasten. Ein Leitungsfeld fällt weg, sobald einer seiner Masten fällt.
    Aufrufe nur beim Chunk-Bau (Qn, Job "chunk") und im Job "glows" (Wa). Beides läuft erst nach dem
    ganzen ws-Skript, FFS ist dann initialisiert (beim Laden läuft keine Platzierung, in Node geprüft). */
 function FFclr(s, lat, m) {
-  m = null == m ? 12 : m;
-  for (var i = 0, S; i < FFS.length; i++)
-    if (("loop" == (S = FFS[i]).k || "cork" == S.k) && s >= S.a - m && s <= S.a + S.l + m && lat >= -(S.c0 || 30) && lat <= (S.c1 || 30)) return true;
+  for (var i = 0, S, k; i < FFS.length; i++)
+    if (("loop" == (S = FFS[i]).k || "cork" == S.k) && ((k = null == m ? S.cm || 12 : m), s >= S.a - k && s <= S.a + S.l + k) && lat >= -(S.c0 || 30) && lat <= (S.c1 || 30)) return true;
   return false;
 }
 /* Ja-Einträge (Hütten, Türme, Mauern, Deko, Felsen, Schilder, km-Pfosten …) räumen.
@@ -691,7 +691,7 @@ function FFclrXZ(x, z) {
     for (i = 0; i < FFS.length; i++)
       if ("loop" == (S = FFS[i]).k || "cork" == S.k) {
         b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, p: [] };
-        for (s = S.a - 14; s <= S.a + S.l + 14; s += 2) {
+        for (s = S.a - (S.cm || 12) - 2; s <= S.a + S.l + (S.cm || 12) + 2; s += 2) {
           q = P(s);
           b.p.push([q[0], q[2], Math.sin(q[3]), Math.cos(q[3]), s]);
           for (j = 0; j < 2; j++)

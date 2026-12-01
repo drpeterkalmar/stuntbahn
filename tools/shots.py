@@ -107,6 +107,14 @@ SETS = {
   ('flug_seite', car(5262, 40, 0, 1.45) + JS_AT + "var s=Ih(G.P);__ff.cam(W(s+4,17,2.2),W(s+2,0,2.4),1.0);"),
   ('cork_hang', car(5692, 30) + JS_AT + "__ff.cam(W(5645,-28,9),W(5692,0,8),1.15);"),
  ],
+ # r8: Stunt-Kamera von der Seeseite, Schatten im Flug von oben, Korkenzieher-Fahrerkamera nach Räumung
+ 'r8': [
+  ('warm', car(5475, 30)),
+  ('loop_tv_oben', car(5481.5, 30)),
+  ('loop_tv_auf', car(5475, 30)),
+  ('flug_oben', car(5262, 40, 0, 1.45) + JS_AT + "var s=Ih(G.P);__ff.cam(W(s-11,3.5,9.5),W(s+3,0,0.5),1.0);"),
+  ('cork_chase', car(5680, 30)),
+ ],
  'kurz2': [
   ('loop_chase_auf', car(5474, 30)),
   ('loop_chase_einfahrt', car(5462, 30)),
