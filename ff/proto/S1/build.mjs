@@ -383,6 +383,8 @@ const S1P = [
     zweck: 'Schriftzug auf dem Startportal (Textur-Atlas, Feld gname) – wie Patch B3 der Remix-Kette src/patches.mjs' },
   { id: 'S1-M4', file: 'main', find: 'xS=[375,1150,200,880,200,460,150,400]', replace: 'xS=' + SBQ + '&&SBWD.xS||[375,1150,200,880,200,460,150,400]',
     zweck: 'Sichtweiten der Kacheln (Statik 1150 m, Vegetation 880 m, Kamera-Keil jE): im Fremdmodus aus SBWD.xS – die klassik-Welt ist 1,44 km groß, die Übersicht sieht sonst nur den halben Wald' },
+  { id: 'S1-M5', file: 'main', find: 'Pi=("object"==typeof _?_:[0,0,0,0,0,0])', replace: 'Pi=(' + SBQ + '&&SBWD.noCenter?[0,0,0,0,0,0]:"object"==typeof _?_:[0,0,0,0,0,0])',
+    zweck: 'Straßen-Shader: doppelte gelbe Mittellinie (Breiten aus dem ws-Global _ = [.045,.145,.07,.2,.55,.7], im Fremdmodus von B5 nicht erfasst) bei SBWD.noCenter aus – Rennbahn ohne Gegenverkehr' },
   { id: 'S1-S3', file: 'shell', find: '<title>Fast &amp; Fable</title>', replace: '<title>Stuntbahn S1 – klassik-Strecke im F&amp;F-Renderer</title>', zweck: 'Titel (statt B4-S3)' },
 ];
 const PB4 = JSON.parse(rd(path.join(FF, 'proto', 'B4', 'patches.json'))).filter((p) => p.id !== 'B4-S3');
@@ -401,8 +403,10 @@ log(`Patches: ${rep.filter((r) => r.ersatz).length}/${rep.length} angewendet (B4
 fs.writeFileSync(path.join(HERE, 'patches.json'), JSON.stringify(S1P.map((p) => ({ id: p.id, file: p.file, find: p.find, replace: p.id === 'S1-W0' ? '(Text von ff/proto/S1/s1_jobs.js zwischen /*S1*/ und /*S1 Ende*/)' : p.replace, count: 1, zweck: p.zweck })), null, 1) + '\n');
 
 /* ======================================================================================== 4. Seite */
-const SBWD = { rd: [-1e5, -1e5], sl: world.sbwd.startS - 68, O: [], W: [], noBr: 1, far: 0, noLanes: 1, noGrid: 1, xS: [375, 2000, 200, 1600, 200, 460, 150, 400], chunks: {} };
-const sbwdTxt = '/* S1: SBWD muss VOR main.min.js stehen (Shader-Templates und Uniform-Caches, B5 §7). sl = Startlinie (klassik start.s + S0) − 68 */\nvar SBWD=' + JSON.stringify(SBWD) + ';';
+const SBWD = { rd: [-1e5, -1e5], sl: world.sbwd.startS - 68, O: [], W: [], noBr: 1, far: 0, noLanes: 1, noGrid: 1, noCenter: 1, xS: [375, 2000, 200, 1600, 200, 460, 150, 400], chunks: {} };
+const sbwdTxt = '/* S1: SBWD muss VOR main.min.js stehen (Shader-Templates und Uniform-Caches, B5 §7). sl = Startlinie (klassik start.s + S0) − 68.\n' +
+  '   URL-Schalter (wirken beim Laden, weil die Shader-Templates dann ausgewertet werden): spuren=1 Leitlinien, mitte=1 gelbe Mittellinie, raster=1 F&F-Startraster */\n' +
+  'var SBWD=' + JSON.stringify(SBWD) + ';\n(function(q){/[?&]spuren=1/.test(q)&&(SBWD.noLanes=0);/[?&]mitte=1/.test(q)&&(SBWD.noCenter=0);/[?&]raster=1/.test(q)&&(SBWD.noGrid=0);})(location.search);';
 const ffb = rd(path.join(FF, 'proto', 'B4', 'ffb.js')), s1 = rd(path.join(HERE, 's1.js'));
 const parts = { sbwd: sbwdTxt, ws: src.ws, ffb, main: src.main, s1 };
 for (const [n, s] of Object.entries(parts)) if (/<\/script/i.test(s)) ERR.push('</script in ' + n);
@@ -414,14 +418,25 @@ for (const [n, s] of Object.entries(parts)) { try { new vm.Script(s, { filename:
 let ni = 0;
 for (const m of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) { if (/type="(importmap|application\/json)"/.test(m[1])) continue; ni++; try { new vm.Script(m[2], { filename: 'inline' + ni }); } catch (e) { ERR.push(`Syntax Inline-Skript ${ni} (${m[1].trim()}): ${e}`); } }
 syn.inline = ni + ' Inline-Skripte geparst';
-// Shader-Probe: Abschnitt mit den Shader-Templates (wie B5) mit und ohne SBWD auswerten – Leitlinien/Startraster-Schalter wirken, ohne SBWD byte-gleich
+// Shader-Probe: Abschnitt mit den Shader-Templates mit und ohne SBWD auswerten, und zwar mit den Kurs-Globals des ws-Texts
+// (_ Mittellinien-Breiten, W, O, E, q, U), die in der Seite vor main geladen sind – ohne sie fehlt die gelbe Mittellinie in der Probe.
+// Prüft: ohne SBWD byte-gleich zum Original; mit SBWD Leitlinien, Startraster, Mittellinie, Kurs-Zonen und Überwege aus.
 {
   const sec = (s) => s.slice(s.indexOf('var gl,'), s.indexOf('function Lc(t,r){'));
-  const run = (s, sb) => { const c = vm.createContext({ Math, Float32Array, SBWD: sb }); vm.runInContext(sec(s), c); return c.qi; };
+  let G = {};
+  try {
+    const cw = vm.createContext({ navigator: { userAgent: 'node' } });
+    vm.runInContext(src.ws, cw, { filename: 'ws.js' });
+    for (const k of ['_', 'W', 'O', 'E', 'q', 'U']) G[k] = vm.runInContext('typeof ' + k + '=="undefined"?undefined:' + k, cw);
+  } catch (e) { ERR.push('Shader-Probe ws ' + e); }
+  const run = (s, sb) => { const c = vm.createContext({ ...G, SBWD: sb }); vm.runInContext(sec(s), c); return c.qi; };
   try {
     const ref = run(rd(path.join(FF, 'ref', 'main.min.js')), undefined), q0 = run(src.main, undefined), q1 = run(src.main, SBWD);
-    syn.shader = { ohneSBWD_gleich: q0 === ref, leitlinienAus: q1.includes('step(fract(s/12.),.28)*wide*0.'), rasterAus: q1.includes('if(gb*0.>mk)'), randlinienOhneFenster: q1.includes('float wide=smoothstep(5.,7.,hw)*1.') };
-    if (!syn.shader.ohneSBWD_gleich || !syn.shader.leitlinienAus || !syn.shader.rasterAus) ERR.push('Shader-Probe: ' + JSON.stringify(syn.shader));
+    syn.shader = { wsGlobals: Object.keys(G).filter((k) => G[k] !== undefined).join(','), ohneSBWD_gleich: q0 === ref, mittellinieOhneSBWD: ref.includes('yl=BD(a,mix(mix(0.045,0.070,br)'),
+      leitlinienAus: q1.includes('step(fract(s/12.),.28)*wide*0.'), rasterAus: q1.includes('if(gb*0.>mk)'), mittellinieAus: q1.includes('yl=BD(a,mix(mix(0.000,0.000,br),0.000,cu)'),
+      zonenAus: q1.includes('float cu=0.,'), randlinienOhneFenster: q1.includes('float wide=smoothstep(5.,7.,hw)*1.'), ueberwegAus: q1.includes('float xn=s-1e6;') };
+    for (const k of ['ohneSBWD_gleich', 'mittellinieOhneSBWD', 'leitlinienAus', 'rasterAus', 'mittellinieAus', 'zonenAus', 'randlinienOhneFenster', 'ueberwegAus'])
+      if (!syn.shader[k]) ERR.push('Shader-Probe ' + k + ': ' + JSON.stringify(syn.shader));
   } catch (e) { syn.shader = 'Fehler ' + e; ERR.push('Shader-Probe ' + e); }
 }
 const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
