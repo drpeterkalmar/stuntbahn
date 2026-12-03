@@ -248,10 +248,10 @@ for (let t = 0; t < steepTris.pos.length; t += 9) {
   addTri(P, N, 11, [0.14, 0.14, 0.135], false);
 }
 log('Bauwerke: ' + Object.entries(bwStat).map(([k, v]) => k + ' ' + v).join('; '));
-// F&F-Startportal (Modellbaukasten „startGantry“, 25,9 × 11,9 m) über der klassik-Startlinie
+// F&F-Startportal (Modellbaukasten „startGantry“ mit Argument [24] und Atlas-Feld Lr.gname wie F&F bei s = 68, ws.js:35818) über der klassik-Startlinie
 if (gate) {
   const yaw = Math.atan2(gate.F[0], gate.F[2]);
-  tileGet(tileOf(gate.p[0], gate.p[2])).props.push({ model: 'startGantry', x: gate.p[0], y: gate.p[1], z: gate.p[2], yaw, scale: 1 });
+  tileGet(tileOf(gate.p[0], gate.p[2])).props.push({ model: 'startGantry', key: '24', args: [24], x: gate.p[0], y: gate.p[1], z: gate.p[2], yaw, scale: 1, uv: [0.6445, 0.917, 0.3516, 0.041] });
 }
 // Bäume: Positionen aus klassik (platzierungen.baeume), Art/Größe nach F&F-Wald (Biom-Tabellen Rn, ws.js:37532: 6 und 0), LOD wie F&F nach Abstand zur Fahrbahn
 const B = X.platzierungen.baeume, BX = arr(B.x), BZ = arr(B.z), BS = arr(B.s), BVv = arr(B.v);
@@ -373,6 +373,8 @@ const S1P = [
     zweck: 'Straßen-Shader: gestrichelte Spur-Leitlinien bei |lat| = hw/2+0,2 (F&F: 4 Spuren bei 14,6 m) im Fremdmodus aus – Rennbahn ohne Spuren; ohne SBWD byte-gleich' },
   { id: 'S1-M2', file: 'main', find: 'if(gb>mk){mk=gb;', replace: 'if(gb${' + SBQ + '&&SBWD.noGrid?"*0.":""}>mk){mk=gb;',
     zweck: 'Straßen-Shader: F&F-Startraster-Kästen (4 Spuren, 8 m) aus; die Startlinie selbst (cq) bleibt; klassik stellt versetzt in 2 Spuren auf' },
+  { id: 'S1-M3', file: 'main', find: 'e.fillText("FAST & FABLE",840,961,348)', replace: 'e.fillText("STUNTBAHN",840,961,348)',
+    zweck: 'Schriftzug auf dem Startportal (Textur-Atlas, Feld gname) – wie Patch B3 der Remix-Kette src/patches.mjs' },
   { id: 'S1-S3', file: 'shell', find: '<title>Fast &amp; Fable</title>', replace: '<title>Stuntbahn S1 – klassik-Strecke im F&amp;F-Renderer</title>', zweck: 'Titel (statt B4-S3)' },
 ];
 const PB4 = JSON.parse(rd(path.join(FF, 'proto', 'B4', 'patches.json'))).filter((p) => p.id !== 'B4-S3');

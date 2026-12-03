@@ -32,6 +32,14 @@
   "zweck": "Straßen-Shader: F&F-Startraster-Kästen (4 Spuren, 8 m) aus; die Startlinie selbst (cq) bleibt; klassik stellt versetzt in 2 Spuren auf"
  },
  {
+  "id": "S1-M3",
+  "file": "main",
+  "find": "e.fillText(\"FAST & FABLE\",840,961,348)",
+  "replace": "e.fillText(\"STUNTBAHN\",840,961,348)",
+  "count": 1,
+  "zweck": "Schriftzug auf dem Startportal (Textur-Atlas, Feld gname) – wie Patch B3 der Remix-Kette src/patches.mjs"
+ },
+ {
   "id": "S1-S3",
   "file": "shell",
   "find": "<title>Fast &amp; Fable</title>",

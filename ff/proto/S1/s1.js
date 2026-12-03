@@ -60,6 +60,23 @@
     S.ffr = performance.now() - S.t0;
     go();
   };
+  /* Startlinie: FFR.post (B4) setzt qa.sl = 0 (F&F-Startraster aus); hier wieder auf SBWD.sl (Patch M8-Wert) -> uSt im Straßen-Shader */
+  var post0 = FFR.post;
+  FFR.post = function (qa, o) {
+    post0(qa, o);
+    qa.sl = SBWD.sl || 0;
+    return qa;
+  };
+  /* Messung: Ankunft der Worker-Ergebnisse (erstes/letztes je Art) und Dauer der ersten Bilder */
+  var rx0 = window.rx;
+  S.arr = {};
+  window.rx = function (k, r, a) {
+    var t = Math.round(performance.now() - S.t0), e = S.arr[k] || (S.arr[k] = [t, t, 0]);
+    e[1] = t;
+    e[2]++;
+    return rx0(k, r, a);
+  };
+  S.tick = [];
   /* Ansicht zur Laufzeit wechseln (shots.py: ein Seitenaufbau, mehrere Fotos); frames zählt danach neu, TAA-Verlauf wird gelöscht */
   S.setView = function (v) {
     view = S.view = v;
@@ -185,6 +202,7 @@
       qa = FFR.frame({ dt: 1 / 60, time: tFix, cut: S.total == 0 || (S.phase == "bereit" && S.frames == 0) || S.cutNext, cam: camera(), cars: cars() });
       S.cutNext = 0;
       S.ms = 0.9 * S.ms + 0.1 * (performance.now() - a);
+      S.tick.length < 12 && S.tick.push([Math.round(a - S.t0), Math.round(performance.now() - a), S.phase[0]]);
       S.total++;
       S.phase == "bereit" && S.frames++;
       S.fps = 0.95 * S.fps + 0.05 * (1 / Math.max(dt, 1e-3));

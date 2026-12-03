@@ -26,6 +26,8 @@ def main():
     ap.add_argument('--size', default='1280x720')
     ap.add_argument('--timeout', type=int, default=240)
     ap.add_argument('--swiftshader', action='store_true')
+    ap.add_argument('--profil', default=os.path.join(os.environ.get('TEMP') or os.environ.get('TMPDIR') or '.', 's1_chrome_profil'),
+                    help='Chrome-Profil (bleibt erhalten: Shader-Cache der GPU spart beim nächsten Lauf Übersetzungszeit); leer = frisch')
     a = ap.parse_args()
     from playwright.sync_api import sync_playwright
     w, h = (int(v) for v in a.size.lower().split('x'))
@@ -43,8 +45,12 @@ def main():
     rep = {'url': url, 'size': [w, h], 'console': [], 'pageerror': [], 'fotos': []}
     t0 = time.time()
     with sync_playwright() as p:
-        br = p.chromium.launch(headless=True, args=args)
-        cx = br.new_context(viewport={'width': w, 'height': h})
+        if a.profil:
+            cx = p.chromium.launch_persistent_context(a.profil, headless=True, args=args, viewport={'width': w, 'height': h})
+            br = None
+        else:
+            br = p.chromium.launch(headless=True, args=args)
+            cx = br.new_context(viewport={'width': w, 'height': h})
         cx.add_init_script(INIT)
         pg = cx.new_page()
         pg.on('console', lambda m: rep['console'].append('%s: %s' % (m.type, m.text[:300])) if m.type in ('error', 'warning') and len(rep['console']) < 40 else None)
@@ -84,7 +90,7 @@ def main():
             rep['errs'] = pg.evaluate('window.__errs||[]')
         except Exception as e:
             rep['errs'] = 'evaluate-Fehler ' + str(e)[:200]
-        br.close()
+        (br or cx).close()
     srv.shutdown()
     rep['t'] = round(time.time() - t0, 1)
     out = '%sbericht%s.json' % (a.prefix, a.suffix)
