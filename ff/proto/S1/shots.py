@@ -89,7 +89,11 @@ def main():
                 s1 = pg.evaluate('(()=>{try{var s=Object.assign({},window.__s1);delete s.setView;delete s.grab;delete s.png;delete s.arr;delete s.tick;return s}catch(x){return String(x)}})()')
             except Exception as e:
                 s1 = 'evaluate-Fehler ' + str(e)[:300]
-            print('%s: %s (%.1f s) __s1=%s' % (v, wait, time.time() - t1, json.dumps(s1, ensure_ascii=False)[:700]), flush=True)
+            if isinstance(s1, dict):
+                kurz = {k: s1.get(k) for k in ('phase', 'frames', 'held', 'gpu', 'lost', 'err', 'ms', 'weltMs', 'last')}
+            else:
+                kurz = s1
+            print('%s: %s (%.1f s) %s' % (v, wait, time.time() - t1, json.dumps(kurz, ensure_ascii=False)[:600]), flush=True)
             info = {}
             try:
                 if a.dom:

@@ -83,12 +83,19 @@
     S.frames = 0;
     S.held = 0;
     S.cutNext = 1;
+    S.gpu = { n: 0, last: 0, max: 0, avg: 0 };
     return !!(W && W.views[v]);
   };
   /* GPU schonen (rog fiel bei Dauerlast aus): während des Weltaufbaus nur jedes 6. Bild zeichnen, nach `hold` fertigen Bildern
      (Standard 80; TAA ist dann eingeschwungen) gar nicht mehr – das letzte Bild bleibt stehen und wird fotografiert. */
-  S.hold = Q.has("hold") ? +Q.get("hold") : 80;
+  S.hold = Q.has("hold") ? +Q.get("hold") : 40;
   S.held = 0;
+  /* GPU-Zeit je Bild messen und Rückstau verhindern: nach jedem FFR.frame 1 Pixel lesen (wartet, bis die GPU fertig ist).
+     Ohne das stapelte Chromium headless (ANGLE/D3D11) in der Ansicht „kurve“ ungedrosselt Bilder auf, und beim Foto
+     (Lesen des Puffers) ging der WebGL-Kontext verloren (rog, 3 von 3 Läufen). ?sync=0 schaltet es ab. */
+  S.sync = Q.get("sync") !== "0";
+  S.gpu = { n: 0, last: 0, max: 0, avg: 0 };
+  var px1 = new Uint8Array(4);
   /* Foto aus dem Zeichenpuffer: grab() zeichnet ein weiteres Bild und liest den Canvas im selben Takt per toDataURL aus
      (S.png). Grund: Page.captureScreenshot von Chromium headless (ANGLE/D3D11, rog) verlor danach den WebGL-Kontext
      (Konsole „CONTEXT_LOST_WEBGL“, folgende Fotos leer). Die DOM-Zeile „A game by …“ ist dann nicht im Bild. */
@@ -228,6 +235,14 @@
       }
       a = performance.now();
       qa = FFR.frame({ dt: 1 / 60, time: tFix, cut: S.total == 0 || S.cutNext, cam: camera(), cars: cars() });
+      if (S.sync && typeof gl != "undefined" && gl) {
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1);
+        e = performance.now() - a;
+        S.gpu.n++;
+        S.gpu.last = Math.round(e * 10) / 10;
+        S.gpu.max = Math.max(S.gpu.max, S.gpu.last);
+        S.gpu.avg = Math.round((S.gpu.n == 1 ? e : 0.9 * S.gpu.avg + 0.1 * e) * 10) / 10;
+      }
       if (S.grabReq) {
         S.grabReq = 0;
         S.png = glCanvas().toDataURL("image/png");

@@ -20,7 +20,7 @@ echo "lokal $HEAD (muss gepusht sein)"
 EXTRA=""
 [ -n "$SUF" ] && EXTRA="$EXTRA --suffix $SUF"
 [ -n "$QRY" ] && EXTRA="$EXTRA --query '$QRY'"
-timeout 900 ssh -o BatchMode=yes rog "cd \$env:USERPROFILE\\dev\\stuntbahn-sb2; git fetch -q origin; git reset -q --hard origin/sb2; git log --oneline -1; node ff/proto/S1/build.mjs | Select-Object -Last 1; python ff/proto/S1/shots.py --views $VIEWS --frames 70 --prefix ff/shots/s1_ --timeout 220$EXTRA 2>&1"
+timeout 900 ssh -o BatchMode=yes rog "cd \$env:USERPROFILE\\dev\\stuntbahn-sb2; git fetch -q origin; git reset -q --hard origin/sb2; git log --oneline -1; node ff/proto/S1/build.mjs | Select-Object -Last 1; python ff/proto/S1/shots.py --views $VIEWS --frames 35 --prefix ff/shots/s1_ --timeout 220$EXTRA 2>&1"
 for v in ${VIEWS//,/ }; do scp -q "rog:dev/stuntbahn-sb2/ff/shots/s1_${v}${SUF}.png" "$ROOT/ff/shots/" || echo "fehlt: s1_${v}${SUF}.png"; done
 scp -q "rog:dev/stuntbahn-sb2/ff/shots/s1_bericht${SUF}.json" "$ROOT/ff/shots/" || true
 ls -la "$ROOT"/ff/shots/s1_*"${SUF}".* 2>/dev/null
