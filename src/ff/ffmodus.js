@@ -41,7 +41,7 @@ export function ffStart(ctx) {
 
   const ST = (window.__ff = { an: 1, key: KEY, src: ifr.src, phase: 'boot', bereit: false, passt: null, frames: 0, ms: 0, gpu: 0, dt: 0, dtMax: 0, fps: 0, err: null, lost: null, pause: false, t0: performance.now() });
   const BODY = new Float32Array(16);
-  let S2 = null, W = null, plan = null, lack = null, cut = true, letzt = 0, warte = [], label = '', camAlt = null;
+  let S2 = null, W = null, plan = null, lack = null, cut = true, letzt = 0, warte = [], label = lab.textContent, camAlt = null;   // Anfangstext merken, sonst blendet setLabel('') ihn nicht aus, wenn F&F sofort bereit ist
   const DTS = [];   // letzte Bildabstände (s) der gezeichneten F&F-Bilder
 
   function setLabel(t) { if (t !== label) { label = t; lab.textContent = t; lab.style.display = t ? 'block' : 'none'; } }
