@@ -79,6 +79,11 @@ const VBUILD = BUILD + WORLD_TAG + STUNT_TAG + TUBE_TAG + '@r29' + (HIND_TAG ? '
 
 const DT = 1 / 120;
 const params = new URLSearchParams(location.search);
+// S2 (Branch sb2): ?ff=1 = Bild vom F&F-Zeichner (src/ff/ffmodus.js lädt ihn als iframe; Physik, Eingabe, Kamera, Oberfläche
+// bleiben klassik). Ohne den Schalter bleibt alles wie bisher: ffm bleibt null, kein Modul wird geladen.
+const FF = params.get('ff') === '1';
+let ffm = null, ffPose = null;
+const ffZeichnet = () => !!(FF && ffm && env && ffm.zeichnet(env.meta.key));   // zeichnet F&F die aktuelle Strecke?
 if (params.get('tunnelalt') === '1') TUNNEL_LOOK.an = false;   // n33: Tunnel im alten Look (A/B, nur Optik)
 const app = window.__app = { frames: 0, build: BUILD, ready: false, errors: window.__errors || [] };
 
@@ -254,6 +259,11 @@ async function startRueckfall(e) {
 }
 
 async function boot() {
+  if (FF) {
+    try {
+      ffm = (await import('./ff/ffmodus.js')).ffStart({ params, canvas, camera, store, app, get pose() { return ffPose; }, get race() { return race; }, get env() { return env; }, get mode() { return mode; }, get carVis() { return carVis; } });
+    } catch (e) { console.error('ff-Modus nicht verfügbar', e); ffm = null; }
+  }
   ui.loading(0.05, 'Himmel und Licht …');
   // Kulissen (n20): Himmel/Licht/Boden kommen mit dem Landschafts-Thema der Strecke (gfx/themes.js). Das Thema der Start-
   // Strecke steht schon vor dem Bau fest (Seed, Stufe, Streckenart) → sein Paket lädt parallel zum Auto.
@@ -446,6 +456,7 @@ function nachtAufbauen() {
 // Licht-Richtung geändert (Abend tief, Nacht Mond) → Sonnenschatten der Strecke neu backen
 function schattenNeu() {
   if (!env || !env.worldReady || !worldGroup) return;   // beim Laden backt loadTrack selbst
+  if (ffZeichnet()) return;   // S2: F&F zeichnet
   const d = sun.userData.dir;
   if (env.bakedDir && env.bakedDir.distanceToSquared(d) < 1e-8) return;
   bakeStaticShadow(renderer, scene, d, env.track.bounds, quality.staticShadowSize());
@@ -735,7 +746,7 @@ async function loadTrack(layout, meta = {}, pre = null) {
   { const on = TUNNEL_LOOK.an && tunnelLaeufe(track).length > 0;
     if (tunnelShader.an !== on) { tunnelShader.an = on; if (M) for (const v of Object.values(M)) (Array.isArray(v) ? v : [v]).forEach((x) => { if (x && x.isMaterial) x.needsUpdate = true; }); } }
   await placeParkedCars(track);
-  bakeStaticShadow(renderer, scene, sun.userData.dir, track.bounds, quality.staticShadowSize());
+  if (!ffZeichnet()) bakeStaticShadow(renderer, scene, sun.userData.dir, track.bounds, quality.staticShadowSize());   // S2: F&F zeichnet → kein klassik-Schatten
   env.bakedDir = sun.userData.dir.clone(); env.worldReady = true;
   zeitAnwenden();   // n32: Nacht-Lichter dieser Welt (Abend/Nacht)
   // n30: gebackene Vertex-AO der Strecke – schrittweise in den ersten Bildern (frame), ?vao=0 = aus, ?vao=sync = sofort
@@ -749,7 +760,7 @@ async function loadTrack(layout, meta = {}, pre = null) {
   env.buildMs = performance.now() - t0;
   if (GLATT.programmfest) app.programmfest = programmfest(scene);   // n42 (ganze Szene: auch Dinge außerhalb der Welt-Gruppe)
   quality.schattenNeu(); quality.apply(sun, renderer);   // n42: Schatten-Regel wieder voll (Shader werden hier ohnehin übersetzt)
-  try { if (renderer.compileAsync) await zeitlimit(renderer.compileAsync(scene, camera), LADE_LIMIT); } catch { /* optional */ }
+  try { if (renderer.compileAsync && !ffZeichnet()) await zeitlimit(renderer.compileAsync(scene, camera), LADE_LIMIT); } catch { /* optional */ }   // S2: nicht im ff-Modus
   if (quality.ap) quality.ap.schonen(1.5);   // n30: Shader/Texturen der neuen Strecke – erste Bilder zählen nicht
   // n42: Feuerwerk-Objekt schon jetzt (kleiner Plan, unsichtbar) – Shader, Puffer-Aufbau und erste Zeichnung (Erst-Zeichnung
   // unten) sind dann beim Zieldurchgang schon da; der echte Plan ersetzt nur die Daten (sonst ~70–180 ms Hänger im Ziel)
@@ -922,6 +933,8 @@ function onlineNachFrame() {
 }
 
 function startRace(opts = {}) {
+  // S2: im ff-Modus erst losfahren, wenn der F&F-Zeichner bereit ist (sonst führe man blind)
+  if (FF && ffm && !ffm.bereit() && ffZeichnet()) { if (!startRace.ffWartet) { startRace.ffWartet = true; ui.toast('F&F-Grafik lädt noch – Start folgt', 2500); ffm.nachBereit(() => { startRace.ffWartet = false; startRace(opts); }); } return; }
   // n42: Prüfung der Zufallsstrecke läuft noch (Worker) → kurz „Autopilot prüft …“, danach geht es los
   if (pruefOffen && !pruefOffen.done && env && env.meta.key === pruefOffen.key) {
     const job = pruefOffen;
@@ -1838,7 +1851,7 @@ function render(rdt) {
     if (app.frames % 5 === 0 || cpCover.v == null) cpCover.v = env && env.world.rayTrack(pose.pos.x, pose.pos.y + 1.2, pose.pos.z, 0, 1, 0, 35, false) ? 1 : 0;
     cockpit.tier = quality.tier;
     cockpit.update(frozen ? 0 : rdt * (mode === 'replay' && replay ? replay.speedMul * (replay.paused ? 0 : 1) : 1), cv, camera, sun.userData.dir, { cover: cpCover.v, speed: spd, head: rig.head });
-    if (!frozen && !(replay && replay.paused)) cockpit.renderMirror(renderer, scene, camera);
+    if (!frozen && !(replay && replay.paused) && !ffZeichnet()) cockpit.renderMirror(renderer, scene, camera);
     ui.cockpitMode(cockpit.gaugePx, cv.gear);
   }
   // G-Kräfte (n24): Cockpit-Display, Replay-/Kino-Einblendung (mit km/h), sonst dezente Zahl im HUD
@@ -1876,6 +1889,7 @@ function render(rdt) {
     const cr = !!(act.M && act.M.art === 'crash' && act.M.u < act.M.dur);
     if (cr && !act.wipeAus) { act.wipeAus = true; ui.wipe(false); } else if (!cr && act.wipeAus) { act.wipeAus = false; if (race.state === 'reset') ui.wipe(true); }
   }
+  if (FF) ffPose = pose;   // S2: Pose dieses Bilds (interpoliert, wie carVis.sync) für den F&F-Zeichner
   app.actionFx = afx ? { art: act.M ? act.M.art : null, u: act.M ? +act.M.u.toFixed(3) : null, k: +act.physK.toFixed(3), white: +afx.white.toFixed(3), sat: +afx.sat.toFixed(3), ca: afx.ca, radial: +afx.radial.toFixed(3), fovK: +afx.fovK.toFixed(3), bars: +afx.bars.toFixed(2), fov: +camera.fov.toFixed(1) } : null;
   drawFrame({ run: running, speed: spd * (afx ? Math.min(1, act.physK) : 1), boost, dt: rdt, cut: blurCut, cockpit: inCockpit, heat: !inCockpit && pose && mode !== 'menu' ? heatOf(spd, boost) : null, dof: cdof, shutter, flash, white: Math.max(cfx ? cfx.white : 0, afx && kinoAn ? afx.white : 0), whip: cfx ? cfx.whip : null, action: actO, flareK: (cine ? 1.5 : 1) * (env && env.zeitLook ? env.zeitLook.flare : 1) });
   // Video-Aufnahme: Bild direkt nach dem Zeichnen kopieren (Balken wie im CSS: 2,39:1, mindestens 8,5 %)
@@ -2065,6 +2079,7 @@ async function vorwaermenHintergrund() {
 }
 // Bild zeichnen: Kino-Look (eine Pipeline: Szene, Unschärfe, Licht/Farbe, Cockpit darüber) bzw. ?look=alt wie bis n22
 function drawFrame(o) {
+  if (FF && ffm && ffm.bild(o)) return;   // S2: F&F zeichnet (bzw. lädt noch); false = andere Strecke → klassik zeichnet
   karte.vorher(ui.karte);   // n39: Karten-Bild (20 Hz) vor dem Hauptbild ins eigene Render-Target
   // n32 Nacht: Spiegel-Lichter mit der endgültigen Kamera dieses Bilds (Blickraum); nur bei Nässe, ab Standard (Kino 8, Standard 4)
   if (env && env.nacht && env.zeitLook && env.zeitLook.lights > 0) reflNaechste(env.wetterLook && env.wetterLook.wet > 0 ? env.nacht.refl : null, camera, SPIEGEL ?? (quality.decoLite ? 0 : quality.tier >= 2 ? 4 : quality.tier >= 1 ? 2 : 0));

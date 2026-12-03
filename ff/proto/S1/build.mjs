@@ -36,6 +36,8 @@ const OPT = {
   art: has('--demo') ? 'demo' : has('--flach') ? 'flach' : has('--3d') ? '3d' : 'g',
   exp: val('--export'), out: path.resolve(val('--out', path.join(HERE, 'out'))),
   treeMax: +val('--baeume', 160),
+  // S2: anderer Seitentreiber (Inline-Skript-Id = Dateiname ohne Endung) und Titel; Standard = Probe S1 (s1.js)
+  treiber: path.resolve(val('--treiber', path.join(HERE, 's1.js'))), titel: val('--titel', 'Stuntbahn S1 – klassik-Strecke im F&amp;F-Renderer'),
   S0: 1000, // Versatz der Bahnmeter s für den F&F-Straßen-Shader (B5 §2.4: Abstand zur Rest-Logik nahe s = 0)
   NY_RD: 0.5, // Fahrbahn-Dreiecke mit Flächen-ny >= 0,5 (<= 60°) -> Straßen-Shader, steilere (Looping) -> Statik
 };
@@ -453,7 +455,7 @@ const S1P = [
     zweck: 'Sichtweiten der Kacheln (Statik 1150 m, Vegetation 880 m, Kamera-Keil jE): im Fremdmodus aus SBWD.xS – die klassik-Welt ist 1,44 km groß, die Übersicht sieht sonst nur den halben Wald' },
   { id: 'S1-M5', file: 'main', find: 'Pi=("object"==typeof _?_:[0,0,0,0,0,0])', replace: 'Pi=(' + SBQ + '&&SBWD.noCenter?[-1,-1,-1,-1,-1,-1]:"object"==typeof _?_:[0,0,0,0,0,0])',
     zweck: 'Straßen-Shader: doppelte gelbe Mittellinie (Breiten aus dem ws-Global _ = [.045,.145,.07,.2,.55,.7], im Fremdmodus von B5 nicht erfasst) bei SBWD.noCenter aus – Rennbahn ohne Gegenverkehr. Band bei −1 m statt Breite 0: band(x,0,0,w) ergibt bei x = 0 noch 0,25 (dünne gelbe Linie, Foto s1_start_v3)' },
-  { id: 'S1-S3', file: 'shell', find: '<title>Fast &amp; Fable</title>', replace: '<title>Stuntbahn S1 – klassik-Strecke im F&amp;F-Renderer</title>', zweck: 'Titel (statt B4-S3)' },
+  { id: 'S1-S3', file: 'shell', find: '<title>Fast &amp; Fable</title>', replace: '<title>' + OPT.titel + '</title>', zweck: 'Titel (statt B4-S3)' },
 ];
 const PB4 = JSON.parse(rd(path.join(FF, 'proto', 'B4', 'patches.json'))).filter((p) => p.id !== 'B4-S3');
 const PB5 = JSON.parse(rd(path.join(FF, 'proto', 'B5', 'patches.json')));
@@ -468,19 +470,19 @@ for (const [grp, list] of [['B4', PB4], ['B5', PB5], ['S1', S1P]]) for (const p 
   rep.push({ id: p.id, grp, file: k, anker: have, ersatz: after });
 }
 log(`Patches: ${rep.filter((r) => r.ersatz).length}/${rep.length} angewendet (B4 ${PB4.length}, B5 ${PB5.length}, S1 ${S1P.length})`);
-fs.writeFileSync(path.join(HERE, 'patches.json'), JSON.stringify(S1P.map((p) => ({ id: p.id, file: p.file, find: p.find, replace: p.id === 'S1-W0' ? '(Text von ff/proto/S1/s1_jobs.js zwischen /*S1*/ und /*S1 Ende*/)' : p.replace, count: 1, zweck: p.zweck })), null, 1) + '\n');
+if (path.basename(OPT.treiber) === 's1.js') fs.writeFileSync(path.join(HERE, 'patches.json'), JSON.stringify(S1P.map((p) => ({ id: p.id, file: p.file, find: p.find, replace: p.id === 'S1-W0' ? '(Text von ff/proto/S1/s1_jobs.js zwischen /*S1*/ und /*S1 Ende*/)' : p.replace, count: 1, zweck: p.zweck })), null, 1) + '\n');
 
 /* ======================================================================================== 4. Seite */
 const SBWD = { rd: [-1e5, -1e5], sl: world.sbwd.startS - 68, O: [], W: [], noBr: 1, far: 0, noLanes: 1, noGrid: 1, noCenter: 1, xS: [375, 2000, 200, 1600, 200, 460, 150, 400], chunks: {} };
 const sbwdTxt = '/* S1: SBWD muss VOR main.min.js stehen (Shader-Templates und Uniform-Caches, B5 §7). sl = Startlinie (klassik start.s + S0) − 68.\n' +
   '   URL-Schalter (wirken beim Laden, weil die Shader-Templates dann ausgewertet werden): spuren=1 Leitlinien, mitte=1 gelbe Mittellinie, raster=1 F&F-Startraster */\n' +
   'var SBWD=' + JSON.stringify(SBWD) + ';\n(function(q){/[?&]spuren=1/.test(q)&&(SBWD.noLanes=0);/[?&]mitte=1/.test(q)&&(SBWD.noCenter=0);/[?&]raster=1/.test(q)&&(SBWD.noGrid=0);})(location.search);';
-const ffb = rd(path.join(FF, 'proto', 'B4', 'ffb.js')), s1 = rd(path.join(HERE, 's1.js'));
-const parts = { sbwd: sbwdTxt, ws: src.ws, ffb, main: src.main, s1 };
+const ffb = rd(path.join(FF, 'proto', 'B4', 'ffb.js')), s1 = rd(OPT.treiber), TID = path.basename(OPT.treiber).replace(/\.[^.]+$/, '');
+const parts = { sbwd: sbwdTxt, ws: src.ws, ffb, main: src.main, [TID]: s1 };
 for (const [n, s] of Object.entries(parts)) if (/<\/script/i.test(s)) ERR.push('</script in ' + n);
 if (count(src.shell, '<!--@SCRIPTS@-->') !== 1) ERR.push('Marke <!--@SCRIPTS@--> fehlt in der Hülle');
 const html = src.shell.replace('<!--@SCRIPTS@-->', () =>
-  '<script id="sbwd">' + sbwdTxt + '</script><script id="ws">' + src.ws + '</script><script id="ffb">' + ffb + '</script><script id="js">' + src.main + '</script><script id="s1">' + s1 + '</script>');
+  '<script id="sbwd">' + sbwdTxt + '</script><script id="ws">' + src.ws + '</script><script id="ffb">' + ffb + '</script><script id="js">' + src.main + '</script><script id="' + TID + '">' + s1 + '</script>');
 const syn = {};
 for (const [n, s] of Object.entries(parts)) { try { new vm.Script(s, { filename: n + '.js' }); syn[n] = 'ok'; } catch (e) { syn[n] = String(e); ERR.push(`Syntax ${n}: ${e}`); } }
 let ni = 0;
