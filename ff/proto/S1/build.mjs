@@ -309,13 +309,19 @@ const views = {};
   views.start = { pos: V3.add(V3.add(P, V3.mul(f, -11)), V3.mul(u, 3.0)), tg: V3.add(V3.add(P, V3.mul(f, 2)), V3.mul(u, 4.0)), up: [0, 1, 0], fovY: 0.95, info: 'Verfolgerkamera hinter Startplatz 1' };
 }
 function pieceRange(typ, prefer) { const ps = piecesOf(typ); if (!ps.length) return null; const p = prefer != null && ps.includes(prefer) ? prefer : ps[0]; const idx = []; for (let i = 0; i < LN; i++) if (LST[i] === p) idx.push(i); return { p, idx }; }
-{ // kurve: Kurve mit Gelände, von außen erhöht
-  const cand = ['bank', 'turnL', 'spiral', 'turnS'];
-  let R = null; for (const c of cand) if ((R = pieceRange(c))) { R.typ = c; break; }
-  if (R) {
-    const a = lp(R.idx[0]), b = lp(R.idx[R.idx.length - 1]), m = lp(R.idx[R.idx.length >> 1]), M = V3.mul(V3.add(a, b), 0.5);
-    let out = V3.sub(m, M); out[1] = 0; out = V3.nrm(out);
-    views.kurve = { pos: V3.add(V3.add(m, V3.mul(out, 58)), [0, 22, 0]), tg: V3.add(V3.add(m, V3.mul(out, -25)), [0, -4, 0]), up: [0, 1, 0], fovY: 0.9, info: `Kurve „${R.typ}“ (Stück ${R.p}, s ${LS[R.idx[0]].toFixed(0)}–${LS[R.idx[R.idx.length - 1]].toFixed(0)}) von außen` };
+{ // kurve: Kurve mit Gelände – die Kurve, hinter der das Gelände am stärksten ansteigt; Kamera innen, erhöht, Blick nach außen
+  let best = null;
+  for (const typ of ['turnL', 'turnS', 'bank', 'spiral']) for (const p of piecesOf(typ)) {
+    const R = pieceRange(typ, p), a = lp(R.idx[0]), b = lp(R.idx[R.idx.length - 1]), m = lp(R.idx[R.idx.length >> 1]), M = V3.mul(V3.add(a, b), 0.5);
+    let out = V3.sub(m, M); out[1] = 0; if (Math.hypot(out[0], out[2]) < 1) continue; out = V3.nrm(out);
+    const hOut = [80, 120, 160].map((d) => hAt(H, m[0] + out[0] * d, m[2] + out[2] * d) - m[1]), hIn = hAt(H, m[0] - out[0] * 70, m[2] - out[2] * 70) - m[1];
+    const score = Math.min(...hOut) - Math.max(0, hIn + 5) - (typ === 'bank' ? 99 : 0); // Steilkurve: von innen sieht man nur die Fahrbahnfläche schräg
+    if (!best || score > best.score) best = { score, typ, R, m, out, hIn };
+  }
+  if (best) {
+    const { R, m, out } = best, cam = V3.add(m, V3.mul(out, -70));
+    cam[1] = Math.max(m[1] + 26, hAt(H, cam[0], cam[2]) + 16);
+    views.kurve = { pos: cam, tg: V3.add(V3.add(m, V3.mul(out, 25)), [0, 4, 0]), up: [0, 1, 0], fovY: 0.8, info: `Kurve „${best.typ}“ (Stück ${R.p}, s ${LS[R.idx[0]].toFixed(0)}–${LS[R.idx[R.idx.length - 1]].toFixed(0)}) von innen, Gelände dahinter steigt um ${best.score.toFixed(0)} m+` };
   }
 }
 { // stunt: Looping von der Seite (sonst Sprung)
