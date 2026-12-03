@@ -1,0 +1,130 @@
+[
+ {
+  "id": "W0",
+  "file": "ws",
+  "find": "var t=function(){\"use strict\";",
+  "replace": "/*B5*/var SBWD,SBW={v:\"B5\",C0:1000};function sbRoad(R) {\nvar B = new pr(7), rows = R && !R.length && !R.f ? R.rows || [] : R && R.f ? null : R || [], tris = (R && R.tris) || [], prev = null, w = 0, i, j, c, v, s0, nr, F, C, brk;\nif (R && R.f) {\nF = R.f; C = R.cols; nr = F.length / (7 * C); brk = {};\nfor (i = 0; i < (R.brk || []).length; i++) brk[R.brk[i]] = 1;\nfor (i = 0; i < nr; i++) {\nbrk[i] && (prev = null);\nfor (c = [], s0 = F[7 * C * i + 4], j = 0; j < C; j++) {\nv = 7 * (C * i + j);\nF[v + 4] !== s0 && w++;\nc.push(B.v(F[v], F[v + 1], F[v + 2], F[v + 3], F[v + 4], F[v + 5], F[v + 6]));\n}\nif (prev) for (j = 0; j + 1 < C; j++) B.quad(prev[j + 1], prev[j], c[j], c[j + 1]);\nprev = c;\n}\n} else\nfor (i = 0; i < rows.length; i++) {\nvar row = rows[i];\nif (!row || !row.length) { prev = null; continue; }\nfor (c = [], j = 0; j < row.length; j++) {\nv = row[j];\nv[4] !== row[0][4] && w++;\nc.push(B.v(v[0], v[1], v[2], v[3], v[4], v[5], v[6] || 0));\n}\nif (prev && prev.length == c.length) for (j = 0; j + 1 < c.length; j++) B.quad(prev[j + 1], prev[j], c[j], c[j + 1]);\nprev = c;\n}\nfor (i = 0; i < tris.length; i++) {\nfor (j = 0; j < 3; j++) (v = tris[i][j]), B.v(v[0], v[1], v[2], v[3], v[4], v[5], v[6] || 0);\nB.ix.push(B.vc - 3, B.vc - 2, B.vc - 1);\n}\nB.sbw = { warnS: w };\nreturn B;\n}\nfunction sbLand(G) {\nvar nx = G.nx, nz = G.nz, d = G.d || 5, x0 = G.x0, z0 = G.z0, H = G.h, RD = G.rd, RY = G.ry, wl = null == G.wl ? null : G.wl,\nNP = G.parts || Le, N = nx * nz, Y = new Float32Array(N), S = new Float32Array(16 * N), VG = new Float32Array(N), out = [],\ni, j, k, o, y, rd, hx, hz, L, b, Bq, j0, j1, q, c0, mn;\nfor (k = 0; k < N; k++) {\ny = H[k];\nrd = RD ? RD[k] : 1e9;\n/* ebenerdige Fahrbahn (RY - Gelände < 1,2 m): Gelände unter und 2 m neben dem Rand absenken; Brücken/Rampen nicht */\nif (rd < 2 && RY && RY[k] - y < 1.2) y = Math.min(y, RY[k] - (rd < 0 ? 0.45 : 0.35));\nY[k] = y;\n}\nfor (j = 0; j < nz; j++)\nfor (i = 0; i < nx; i++) {\nk = j * nx + i;\no = 16 * k;\nhx = Y[j * nx + (i > 0 ? i - 1 : i)] - Y[j * nx + (i < nx - 1 ? i + 1 : i)];\nhz = Y[(j > 0 ? j - 1 : j) * nx + i] - Y[(j < nz - 1 ? j + 1 : j) * nx + i];\nL = Math.sqrt(hx * hx + 4 * d * d + hz * hz);\nS[o] = x0 + d * i;\nS[o + 1] = Y[k];\nS[o + 2] = z0 + d * j;\nS[o + 3] = hx / L;\nS[o + 4] = (2 * d) / L;\nS[o + 5] = hz / L;\nrd = RD ? RD[k] : 1e9;\nsbLandColor(S[o], Y[k], S[o + 2], Math.sqrt(hx * hx + hz * hz) / (2 * d), rd, wl);\nS[o + 6] = oe[0];\nS[o + 7] = oe[1];\nS[o + 8] = oe[2];\nfor (q = 0; q < 7; q++) S[o + 9 + q] = ee[q];\n/* uv.x wie ce() der Bankett-Streifen: > 3,5 -> Kies-Bankett im Objekt-Shader (Mat 18/19, uv.y > 1,5) */\nVG[k] = rd < 6 ? Math.max(0, 5.7 - Math.max(rd, 0)) : 0;\n}\nfor (b = 0; b < NP; b++) {\nBq = new pr(12);\nj0 = Math.floor(((nz - 1) * b) / NP);\nj1 = Math.floor(((nz - 1) * (b + 1)) / NP);\nie = VG;\nfor (j = j0; j < j1; j++)\nfor (i = 0; i < nx - 1; i++) {\nk = j * nx + i;\n(G.hole && G.hole[k]) || ve(Bq, S, k, k + nx, k + nx + 1, k + 1);\n}\nie = null;\nif (null != wl)\nfor (j = j0; j < j1; j++)\nfor (i = 0; i < nx - 1; i++) {\nk = j * nx + i;\nmn = Math.min(Y[k], Y[k + 1], Y[k + nx], Y[k + nx + 1]);\nif (mn < wl) {\nfor (q = 0; q < 4; q++)\n(c0 = 0 == q ? k : 1 == q ? k + nx : 2 == q ? k + nx + 1 : k + 1),\nBq.v(S[16 * c0], wl, S[16 * c0 + 2], 0, 1, 0, clamp((7 - (Y[c0] - wl)) / 16, 0, 1), 0, 0, 8, 0, 0);\nBq.quad(Bq.vc - 4, Bq.vc - 3, Bq.vc - 2, Bq.vc - 1);\n}\n}\nif (b == NP - 1 && G.base) {\nvar bs = G.base, cx = x0 + (d * (nx - 1)) / 2, cz = z0 + (d * (nz - 1)) / 2, Rr = bs.r || 9e3, mt = null == bs.mat ? 8 : bs.mat, cr = bs.col || (8 == mt ? [1, 0, 0] : [0.1, 0.15, 0.07]);\nBq.quad(\nBq.v(cx - Rr, bs.y, cz - Rr, 0, 1, 0, cr[0], cr[1], cr[2], mt, 0, 0),\nBq.v(cx - Rr, bs.y, cz + Rr, 0, 1, 0, cr[0], cr[1], cr[2], mt, 0, 0),\nBq.v(cx + Rr, bs.y, cz + Rr, 0, 1, 0, cr[0], cr[1], cr[2], mt, 0, 0),\nBq.v(cx + Rr, bs.y, cz - Rr, 0, 1, 0, cr[0], cr[1], cr[2], mt, 0, 0),\n);\n}\nout.push(Uo(Bq, 1));\n}\nreturn out;\n}\nfunction sbLandColor(t, r, a, f, o, wl) {\nvar c = fbm(0.03 * t, 0.03 * a), l = vn(0.21 * t, 0.21 * a), u = vn(0.9 * t + 3, 0.9 * a), hh = ee, dd, bb, i, x, w, y, kk, E = oe, A, R, Lb;\nhh[1] = 0.5 * p(0.6, 0.7, c) + p(0.75, 1.2, f) * 0.6;\ndd = p(0.5, 0.72, l);\nbb = 1.5 * (1 - p(1.3 - dd, 2.7 - 1.3 * dd, o));\nhh[2] = bb;\nhh[3] = 0;\nhh[4] = p(0.9, 1.4, f) * p(0.35, 0.6, l);\nhh[5] = 0;\nhh[6] = p(0.95, 1.4, f) * 0.7;\nfor (dd = 0, i = 1; i < 7; i++) dd += hh[i];\nhh[0] = Math.max(0, 1 - dd);\ndd += hh[0];\nx = 0.1 + 0.05 * l;\nw = 0.15 + 0.06 * c;\ny = 0.07;\nkk = 0.82 + 0.26 * l + 0.12 * u;\nif (o < 30) {\ni = 1 - p(14, 30, o);\nA = i * p(0.52, 0.8, vn(0.55 * t + 41, 0.55 * a + 13)) * 0.4;\nR = i * p(0.55, 0.85, vn(0.23 * t + 7, 0.23 * a + 29)) * 0.4;\nx = v(x, 0.16, A) * (1 - R);\nw = v(w, 0.155, A) * (1 - 0.8 * R);\ny = v(y, 0.07, A) * (1 - R);\n}\nE[0] = (hh[0] * x + (0.31 * hh[1] + 0.33 * hh[2] + 0.38 * hh[4] + hh[6] * (0.5 + 0.06 * u)) * kk) / dd;\nE[1] = (hh[0] * w + (0.27 * hh[1] + 0.32 * hh[2] + 0.36 * hh[4] + hh[6] * (0.455 + 0.05 * u)) * kk) / dd;\nE[2] = (hh[0] * y + (0.21 * hh[1] + 0.29 * hh[2] + 0.33 * hh[4] + 0.37 * hh[6] * kk) * kk) / dd;\nif (null != wl && r - wl < 0.9) (Lb = p(0.9, -0.4, r - wl)), (E[0] = v(E[0], 0.17, Lb)), (E[1] = v(E[1], 0.18, Lb)), (E[2] = v(E[2], 0.17, Lb));\n}\nfunction sbChunk(D) {\nvar B = new pr(12), V = new pr(11), T = D.tris || [], PP = D.props || [], tl = D.tile, rng = h(null != D.seed ? D.seed : 977 + 131 * (D.c | 0)),\nwe0 = we, oa = Oa, i, j, q, m, n3, nn, cc, uu, kk, a0, b0, c0, ex, ey, ez, fx, fy, fz, nl;\nMr = [];\nD.hg && (we = sbHg(D.hg));\ntry {\nfor (i = 0; i < T.length; i++) {\nq = T[i];\nn3 = q.pos.length / 9;\nfor (j = 0; j < n3; j++) {\nif (!q.nrm) {\na0 = 9 * j; ex = q.pos[a0 + 3] - q.pos[a0]; ey = q.pos[a0 + 4] - q.pos[a0 + 1]; ez = q.pos[a0 + 5] - q.pos[a0 + 2];\nfx = q.pos[a0 + 6] - q.pos[a0]; fy = q.pos[a0 + 7] - q.pos[a0 + 1]; fz = q.pos[a0 + 8] - q.pos[a0 + 2];\nnn = [ey * fz - ez * fy, ez * fx - ex * fz, ex * fy - ey * fx];\nnl = Math.hypot(nn[0], nn[1], nn[2]) || 1;\nnn = [nn[0] / nl, nn[1] / nl, nn[2] / nl];\n}\nfor (kk = 0; kk < 3; kk++) {\nb0 = 9 * j + 3 * kk;\ncc = q.col && q.col.length > 3 ? [q.col[b0], q.col[b0 + 1], q.col[b0 + 2]] : q.col || [0.5, 0.5, 0.5];\nuu = q.uv ? [q.uv[6 * j + 2 * kk], q.uv[6 * j + 2 * kk + 1]] : [0, 0];\nc0 = q.nrm ? [q.nrm[b0], q.nrm[b0 + 1], q.nrm[b0 + 2]] : nn;\nB.v(q.pos[b0], q.pos[b0 + 1], q.pos[b0 + 2], c0[0], c0[1], c0[2], cc[0], cc[1], cc[2], q.mat, uu[0], uu[1]);\n}\nB.ix.push(B.vc - 3, B.vc - 2, B.vc - 1);\n}\n}\nfor (i = 0; i < PP.length; i++) {\nq = PP[i];\nif (null != q.tree) (Oa = null != q.hq ? q.hq : 1), sbTree(B, V, rng, q.x, q.y, q.z, q.tree, q.scale || 1, q.lod || 0), (Oa = oa);\nelse if ((m = xa.apply(null, [q.model, q.key].concat(q.args || [])))) wr(B, m, q.x, q.y, q.z, q.yaw || 0, q.scale || 1, q.uv, q.col);\n}\n} finally {\nwe = we0;\nOa = oa;\n}\nsbSlice(B, tl);\nsbSlice(V, tl);\nvar bc = Mr, st = sbQb(Uo(B, 1)), vg = sbQb(Uo(V, 1)), sb = { s0: null != D.s0 ? D.s0 : 0, s1: null != D.s1 ? D.s1 : 0, bb: [tl[0], tl[1], tl[2], tl[3]], c: D.c };\nMr = 0;\nst.bc = bc;\nst.sb = sb;\nvg.sb = sb;\nreturn { stat: st, veg: vg };\n}\nfunction sbTree(t, r, a, n, s, e, o, f, i) {\nvar M, Q, w, pp, d, m, b, g, x, y, P, k;\nf = f || 1;\ni = i || 0;\nif (1 == o) Or(t, r, a, n, s, e, f, i);\nelse if (0 == o || 2 == o || 6 == o) Br(t, r, a, n, s, e, o, f, i);\nelse if (5 == o || 7 == o) jr(t, r, a, n, s, e, f, 7 == o, i);\nelse if (3 == o || 8 == o)\n(M = GREEN[(a() * GREEN.length) | 0]),\n(Q = (0.7 + 0.9 * a()) * f),\n(w = a() < 0.3 ? 0.75 : 1),\n_r(r, a, n, s, e, Q, Q * (0.75 + 0.5 * a()), [M[0] * w, M[1] * w, M[2] * w], 8 == o ? qr[(a() * qr.length) | 0] : null, i);\nelse if (9 == o) {\n/* Klammern nötig: ohne sie bindet das folgende else an das innere if (dangling else) -> Typen 4, 10–38 leer */\nfor (pp = 0; pp < 4; pp++)\nif (((m = n + 0.8 * (a() - 0.5)), (b = e + 0.8 * (a() - 0.5)), (g = 0.8 + 0.6 * a()), Hr(r, a, m, s, b, g, 0.24, [0.22, 0.24, 0.13], 2), !i))\nfor (d = 0; d < 2; d++)\n(x = 6.283 * h2(m + d, b)), (w = g * (0.3 + 0.25 * h2(b, m + d))), (y = Math.cos(x)), (P = Math.sin(x)), (k = 0.75 + 0.4 * h2(m, b + d)),\nSr(r, m + y * w, s + 0.42 * g - 0.03, b + P * w, 0.2 * -P, 0, 0.2 * y, y * w, 0.42 * g, P * w, 0.4 * y, 0.9, 0.4 * P, 0.22 * k, 0.24 * k, 0.13 * k, 2, 0.5, 1);\n} else\n16 == o\n? Or(t, r, a, n, s, e, f, i, 1)\n: 12 == o\n? (Br(new pr(12), new pr(11), a, n, s, e, 12, f, i), Dr(t, r, n, s, e, f, i))\n: o > 9 && o < 22\n? Br(t, r, a, n, s, e, o, f, i)\n: o > 21\n? aa(t, r, a, n, s, e, o, f, i)\n: Hr(r, a, n, s, e, (0.32 + 0.42 * a()) * f, 0.3 + 0.25 * a(), a() < 0.25 ? [0.3, 0.28, 0.16] : [0.13 + 0.07 * a(), 0.19 + 0.07 * a(), 0.085], 3);\n}\nfunction sbSlice(t, T) {\nvar s = t.st, c = t.a, mk = t.mk || [], M = t.ix, Q = M.length, P8 = new Uint8Array(Q / 3), d = [0, 0, 0, 0, 0, 0], m = new Uint32Array(Q), b = 0, e, i, o,\ncx = (T[0] + T[2]) / 2, cz = (T[1] + T[3]) / 2;\nfunction g(x, z) {\nreturn x >= 1e9 ? (x > 15e8 ? 5 : 4) : (x < cx ? 0 : 1) + (z < cz ? 0 : 2);\n}\nfor (e = 0; e < Q;)\nfor (b < mk.length && mk[b] <= e ? ((i = mk[b + 1]), (o = g(mk[b + 2], mk[b + 3])), (b += 4)) : ((i = e + 3), (o = g(c[M[e] * s], c[M[e] * s + 2]))), d[o] += i - e; e < i; e += 3) P8[e / 3] = o;\nfor (t.sl = [d[0], d[0] + d[1], d[0] + d[1] + d[2], Q - d[4] - d[5], Q - d[5]], d = [0, t.sl[0], t.sl[1], t.sl[2], t.sl[3], t.sl[4]], e = 0; e < Q; e += 3)\n(i = d[P8[e / 3]]), (m[i] = M[e]), (m[i + 1] = M[e + 1]), (m[i + 2] = M[e + 2]), (d[P8[e / 3]] = i + 3);\nt.ix = m;\nkr(t);\nreturn t;\n}\nfunction sbQb(t, dir) {\nvar a, n, e, o, f, i, s, c, l, u, hx, hz, Q, vv, pv, dv, mv, b, g, x, w, y = t.ix, P = t.sl, k = y ? y.length : 0, E = t.pk >> 2, A = 0, R = 0, L = [null, null, null, null, null, null];\nif (!P || !E || !k) return t;\ndir = dir || [1, 0];\nfor (u = new Float32Array(t.a.buffer, t.a.byteOffset, t.n >> 2); A < k;) {\nfor (; R < 5 && A >= P[R];) R++;\nfor (\na = R < 5 ? P[R] : k,\ne = (n = L[R] || (L[R] = { bb: [1e9, 1e9, -1e9, -1e9], t: [dir[0], dir[1]], r: [1e9, 1e9, -1e9, -1e9], y: [1e9, -1e9], q: new Float32Array(64).fill(-1e9) })).r,\no = n.y, hx = n.t[0], hz = n.t[1], Q = n.q, n = n.bb;\nA < a;\nA++\n) {\nif (((i = u[(f = y[A] * E)]), (s = u[f + 2]), (c = u[f + 1]) < o[0] && (o[0] = c), c > o[1] && (o[1] = c), (l = s * hx - i * hz), (f = Math.floor(l / 24)), A % 3 > 1))\nfor (b = Math.min(f, vv, pv), g = Math.max(f, vv, pv), x = Math.max(c, dv, mv), w = -Math.min(c, dv, mv); b <= g; b++)\nx > Q[31 & b] && (Q[31 & b] = x), w > Q[32 + (31 & b)] && (Q[32 + (31 & b)] = w);\n(pv = vv), (mv = dv), (vv = f), (dv = c), (c = i * hx + s * hz),\ni < n[0] && (n[0] = i), i > n[2] && (n[2] = i), s < n[1] && (n[1] = s), s > n[3] && (n[3] = s),\nc < e[0] && (e[0] = c), c > e[2] && (e[2] = c), l < e[1] && (e[1] = l), l > e[3] && (e[3] = l);\n}\n}\nfor (R = 0; R < 6; R++) if ((n = L[R])) for (n.y[0] -= 2, n.y[1] += 2, f = 0; f < 2; f++) ((e = f ? n.r : n.bb)[0] -= 2), (e[1] -= 2), (e[2] += 2), (e[3] += 2);\nt.qb = L;\nreturn t;\n}\nfunction sbHg(g) {\nreturn function (x, z) {\nvar fi = (x - g.x0) / g.d, fj = (z - g.z0) / g.d, i0 = Math.max(0, Math.min(g.nx - 2, Math.floor(fi))), j0 = Math.max(0, Math.min(g.nz - 2, Math.floor(fj))),\nax = Math.max(0, Math.min(1, fi - i0)), az = Math.max(0, Math.min(1, fj - j0)), H = g.h, k = j0 * g.nx + i0;\nreturn (H[k] * (1 - ax) + H[k + 1] * ax) * (1 - az) + (H[k + g.nx] * (1 - ax) + H[k + g.nx + 1] * ax) * az;\n};\n}\nfunction sbGlows(L) {\nvar o = [], i, j, q, m, cl, key, c, ch, sh, kk, x, y, z;\nfor (L = L || [], i = 0; i < L.length; i++) {\nif (!(m = xa((q = L[i]).model))) continue;\nfor (cl = {}, j = 0; j < m.mat.length; j++)\nif (3 == m.mat[j])\n(key = Math.round(m.pos[3 * j] / 0.5) + \"_\" + Math.round(m.pos[3 * j + 1] / 0.5)),\n(c = cl[key] || (cl[key] = [0, 0, 0, 0, 0, 0, 0])),\n(c[0] += m.pos[3 * j]), (c[1] += m.pos[3 * j + 1]), (c[2] += m.pos[3 * j + 2]),\n(c[3] += m.col[3 * j]), (c[4] += m.col[3 * j + 1]), (c[5] += m.col[3 * j + 2]), c[6]++;\nfor (key in cl)\n(c = cl[key]), (ch = Math.cos(q.yaw || 0)), (sh = Math.sin(q.yaw || 0)), (kk = q.scale || 1),\n(x = (c[0] / c[6]) * kk), (y = (c[1] / c[6]) * kk), (z = (c[2] / c[6]) * kk),\no.push(q.x + ch * x + sh * z, q.y + y - 0.12, q.z - sh * x + ch * z, 1.5, c[3] / c[6], c[4] / c[6], c[5] / c[6], 0.2);\n}\nreturn new Float64Array(o);\n}\nfunction SBK(t, a, n) {\nvar r, i;\nif (\"sbroad\" == t) n(\"road\", sbRoad(a));\nelse if (\"sbland\" == t) for (r = sbLand(a), i = 0; i < r.length; i++) n(\"land\", r[i], i);\nelse if (\"sbchunk\" == t) (r = sbChunk(a)), n(\"stat\", r.stat, a.c), n(\"veg\", r.veg, a.c);\nelse if (\"sbglows\" == t) n(\"glows\", { a: sbGlows(a) });\nelse return 0;\nreturn 1;\n}\nfunction SBJ(L) {\nif (\"object\" != typeof SBWD || !SBWD) return L;\nvar o = [], i, j, nl = 0;\nfor (i = 0; i < L.length; i++)\n(j = L[i][0]),\n\"road\" == j\n? o.push([\"sbroad\", SBWD.road])\n: \"land\" == j\n? nl++ || o.push([\"sbland\", SBWD.land])\n: \"glows\" == j\n? o.push(SBWD.glows ? [\"sbglows\", SBWD.glows] : L[i])\n: (\"br\" == j && SBWD.noBr) || (\"far\" == j && 0 === SBWD.far) || o.push(L[i]);\nreturn o;\n}\nfunction SBN(c) {\nvar D = \"object\" == typeof SBWD && SBWD && SBWD.chunks && SBWD.chunks[c];\nif (!D) return 0;\niS[c] ||\n((iS[c] = { req: 1 }),\nsS\n? fz(\"sbchunk\", D)\n: steps.push(function () {\nKo(\"sbchunk\", D, rx);\n}));\nreturn 1;\n}\n/*B5 Ende*/var t=function(){\"use strict\";",
+  "count": 1,
+  "zweck": "Prelude vor dem ersten var: sbRoad/sbLand/sbChunk/sbGlows/sbTree/sbSlice/sbQb/SBK/SBJ/SBN global im Hauptthread und in jedem Welt-Worker (Worker = Blob aus dem Text von #ws, main.js:24811)"
+ },
+ {
+  "id": "W1",
+  "file": "ws",
+  "find": "function Ko(t,a,n){var e,f;if(\"road\"==t)n(\"road\",te());",
+  "replace": "function Ko(t,a,n){var e,f;if(SBK(t,a,n));else if(\"road\"==t)n(\"road\",te());",
+  "count": 1,
+  "zweck": "Job-Dispatcher Ko: neue Jobs sbroad/sbland/sbchunk/sbglows; Ergebnisse unter den Original-Kinds road/land/stat+veg/glows, damit main rx() sie unverändert annimmt; Aufräumen des Modell-Caches ga am Ende von Ko läuft weiter"
+ },
+ {
+  "id": "W2",
+  "file": "ws",
+  "find": "a.bc&&(e.bc=a.bc),",
+  "replace": "a.bc&&(e.bc=a.bc),a.sb&&(e.sb=a.sb),",
+  "count": 1,
+  "zweck": "Worker-Post (tf, a()): Zusatzfeld sb = {s0,s1,bb,c} des räumlichen Chunks mitschicken (sonst gehen nur k,a,n,x,sl,pk,g,R,qb,bc,lx,lq,ix durch)"
+ },
+ {
+  "id": "W3",
+  "file": "ws",
+  "find": "function Vo(){",
+  "replace": "function Vo(){return SBJ(Vo0())}function Vo0(){",
+  "count": 1,
+  "zweck": "Start-Jobliste (main eS() ruft Vo im Hauptthread): mit SBWD road->sbroad, land x8->1x sbland (liefert Le Teile), glows->sbglows, optional br/far weglassen"
+ },
+ {
+  "id": "M1",
+  "file": "main",
+  "find": "function need(t){",
+  "replace": "function need(t){if(\"function\"==typeof SBN&&SBN(t))return;",
+  "count": 1,
+  "zweck": "Chunk-Anforderung need(c): räumliche Chunk-IDs (Schlüssel in SBWD.chunks, ab 1000) als Job sbchunk mit den Daten; iS[c] wie im Original, also got()/MS()/drop() unverändert"
+ },
+ {
+  "id": "M2",
+  "file": "main",
+  "find": "(a=t.J.o).s0=t.c*f,a.s1=Math.min(E,a.s0+f),a.sl=r.sl,a.bb=OE(t.c),",
+  "replace": "(a=t.J.o).s0=r.sb?r.sb.s0:t.c*f,a.s1=r.sb?r.sb.s1:Math.min(E,a.s0+f),a.sl=r.sl,a.bb=r.sb?r.sb.bb:OE(t.c),",
+  "count": 1,
+  "zweck": "Upload MS(): s0/s1/bb des Chunk-Datensatzes aus der Nachricht (sb) statt aus der Chunk-Nummer (c*120) und der festen Tabelle BE (OE, main.js:19878) – Grundlage für Sicht-/Schattenlisten (Uk/jE, B4)"
+ },
+ {
+  "id": "M3",
+  "file": "main",
+  "find": "float wide=smoothstep(5.,7.,hw)*step(700.,s)*step(s,${\"number\"==typeof E?(E-70).toFixed(1):\"7910.\"})",
+  "replace": "float wide=smoothstep(5.,7.,hw)*${\"object\"==typeof SBWD&&SBWD?\"1.\":\"step(700.,s)*step(s,\"+(\"number\"==typeof E?(E-70).toFixed(1):\"7910.\")+\")\"}",
+  "count": 1,
+  "zweck": "Road-Shader qi (Template-String, beim Laden von main ausgewertet): weiße Randlinien + Leitlinien im Fremdmodus nicht mehr an das Fenster 700 <= s <= E-70 gebunden"
+ },
+ {
+  "id": "M4",
+  "file": "main",
+  "find": "float xn=s-${\"object\"==typeof q?(q.bv+13.5).toFixed(1):\"2221.5\"};",
+  "replace": "float xn=s-${\"object\"==typeof SBWD&&SBWD?\"1e6\":\"object\"==typeof q?(q.bv+13.5).toFixed(1):\"2221.5\"};",
+  "count": 1,
+  "zweck": "Road-Shader: Haltelinien der Fußgängerüberwege bei s = q.bv+13,5+310n (2221,5/2531,5/2841,5) im Fremdmodus aus"
+ },
+ {
+  "id": "M5",
+  "file": "main",
+  "find": "Si=(\"object\"==typeof O?O:[])",
+  "replace": "Si=(\"object\"==typeof SBWD&&SBWD?SBWD.O||[]:\"object\"==typeof O?O:[])",
+  "count": 1,
+  "zweck": "Brücken-Dehnfugen (Liste [s, Abstand, Anzahl] aus ws-Global O) im Fremdmodus aus SBWD.O (nur wo flag > 0)"
+ },
+ {
+  "id": "M6",
+  "file": "main",
+  "find": "zi=(\"object\"==typeof W?W:[])",
+  "replace": "zi=(\"object\"==typeof SBWD&&SBWD?SBWD.W||[]:\"object\"==typeof W?W:[])",
+  "count": 1,
+  "zweck": "Mittellinien-Zonen (ws-Global W: breite Doppellinie 0,55–0,70 m in 844–1016, 1638–2868, 6780–6962) im Fremdmodus aus SBWD.W"
+ },
+ {
+  "id": "M7",
+  "file": "main",
+  "find": "if(s>8500.){float u=mod(s-9000.,1000.);",
+  "replace": "if(s>\"+(\"object\"==typeof SBWD&&SBWD?\"1e9\":\"8500.\")+\"){float u=mod(s-9000.,1000.);",
+  "count": 1,
+  "zweck": "Road-Shader mouthz() (String Ei, doppelte Anführungszeichen): Tunnel-Bypass-Logik für s > 8500 im Fremdmodus aus (Fremd-s darf dann > 8500 sein)"
+ },
+ {
+  "id": "M8",
+  "file": "main",
+  "find": "sl:G&&G.a>1e3?G.dir*(G.a-(G.dir>0?70:66)):0,rd:[SJ,SB],",
+  "replace": "sl:\"object\"==typeof SBWD&&SBWD&&null!=SBWD.sl?SBWD.sl:G&&G.a>1e3?G.dir*(G.a-(G.dir>0?70:66)):0,rd:\"object\"==typeof SBWD&&SBWD&&SBWD.rd||[SJ,SB],",
+  "count": 1,
+  "zweck": "Frame-Objekt: uSt (Startraster bei |sl|+68 ± 27 m) und uRd = [SJ,SB] (Kreuzungs-Zeichnung bei |s-SJ| < 17…19) im Fremdmodus aus SBWD (z. B. rd:[-1e5,-1e5])"
+ },
+ {
+  "id": "M9",
+  "file": "main",
+  "find": "!fl&&\"undefined\"!=typeof ot&&ot.length>3",
+  "replace": "!fl&&!(\"object\"==typeof SBWD&&SBWD&&(fl=new Float32Array(16).fill(-1e5)))&&\"undefined\"!=typeof ot&&ot.length>3",
+  "count": 1,
+  "zweck": "Uniform-Cache uMo (Einfädel-/Abbiegemarkierungen an ot[0..3], s-gebunden; render, main.js:8384): im Fremdmodus -1e5 statt Werten der Original-Strecke (ungesetzt = 0 würde bei s < ~25 m Geister-Markierungen am Rand erzeugen)"
+ },
+ {
+  "id": "M10",
+  "file": "main",
+  "find": "!il&&\"undefined\"!=typeof ot&&ot.length>5",
+  "replace": "!il&&!(\"object\"==typeof SBWD&&SBWD&&(il=new Float32Array(8).fill(-1e5)))&&\"undefined\"!=typeof ot&&ot.length>5",
+  "count": 1,
+  "zweck": "Uniform-Cache uMl (Ausfahrten ot[4], ot[5]; mouthz/Markierungen, main.js:8388): im Fremdmodus -1e5"
+ },
+ {
+  "id": "M11",
+  "file": "main",
+  "find": "!wi&&\"undefined\"!=typeof ot&&ot.length>5&&(",
+  "replace": "!wi&&!(\"object\"==typeof SBWD&&SBWD&&(wi=new Float32Array(12).fill(-1e5),yi=new Float32Array(4),ki=new Float32Array(16).fill(-1e5)))&&\"undefined\"!=typeof ot&&ot.length>5&&(",
+  "count": 1,
+  "zweck": "Uniform-Caches uMk/uMq/uMw (Tunnelmund mouthz, Bypass ab s 8500; Ai/Ti/Ri aus ot, main.js:8393): im Fremdmodus -1e5 bzw. 0"
+ },
+ {
+  "id": "M12",
+  "file": "main",
+  "find": "sl||\"undefined\"==typeof an||(",
+  "replace": "sl||(\"object\"==typeof SBWD&&SBWD&&(sl=new Float32Array(27)))||\"undefined\"==typeof an||(",
+  "count": 1,
+  "zweck": "Uniform-Cache uFt (9 Schmutzeinträge an Feldweg-Einfahrten bei s = q.fl+261,5+370n usw., main.js:8395): im Fremdmodus Nullen (ft.z = 0 -> übersprungen)"
+ }
+]
