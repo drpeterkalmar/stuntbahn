@@ -304,9 +304,9 @@ if (loopTop >= 0) cars.push({ id: 'loop', platz: -1, model: 1, lack: [0.85, 0.62
 log(`Autos: ${cars.map((c) => `${c.id} Modell ${c.model} @ ${c.body.slice(12, 15).map((v) => v.toFixed(1)).join(',')}`).join('; ')}`);
 // Kameras
 const views = {};
-{ // start: Verfolgerkamera hinter Auto 1 (Startplatz 1, KESTREL GT)
+{ // start: Verfolgerkamera hinter Auto 1 (Startplatz 1, KESTREL GT), etwas zurück und erhöht, Blick leicht hinauf zum Startportal
   const c = SA[0], P = c.pos, f = V3.nrm(c.tan), u = V3.nrm(c.oben);
-  views.start = { pos: V3.add(V3.add(P, V3.mul(f, -6.4)), V3.mul(u, 2.35)), tg: V3.add(V3.add(P, V3.mul(f, 5)), V3.mul(u, 0.9)), up: [0, 1, 0], fovY: 0.92, info: 'Verfolgerkamera hinter Startplatz 1' };
+  views.start = { pos: V3.add(V3.add(P, V3.mul(f, -11)), V3.mul(u, 3.0)), tg: V3.add(V3.add(P, V3.mul(f, 2)), V3.mul(u, 4.0)), up: [0, 1, 0], fovY: 0.95, info: 'Verfolgerkamera hinter Startplatz 1' };
 }
 function pieceRange(typ, prefer) { const ps = piecesOf(typ); if (!ps.length) return null; const p = prefer != null && ps.includes(prefer) ? prefer : ps[0]; const idx = []; for (let i = 0; i < LN; i++) if (LST[i] === p) idx.push(i); return { p, idx }; }
 { // kurve: Kurve mit Gelände, von außen erhöht

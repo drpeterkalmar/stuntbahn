@@ -105,6 +105,10 @@
         n++;
       }
       S.chunks = n;
+      S.workers = typeof ZS != "undefined" ? ZS.length : -1;
+      S.queue = typeof JS != "undefined" ? JS.length : -1;
+      S.hc = navigator.hardwareConcurrency;
+      S.tGo = Math.round(performance.now() - S.t0);
       for (id in SBWD.chunks) need(+id);
       requestAnimationFrame(tick);
     } catch (x) {
@@ -166,6 +170,8 @@
       for (id in SBWD.chunks) (e = iS[id]) && !e.req && done++;
       S.chunksDone = done;
       S.terrain = bw.terrain ? 1 : 0;
+      S.terrain && !S.tLand && (S.tLand = Math.round(performance.now() - S.t0));
+      done == S.chunks && !S.tChunks && (S.tChunks = Math.round(performance.now() - S.t0));
       FFR.world.road = bw.road || FFR.world.road;
       FFR.world.terrain = bw.terrain || FFR.world.terrain;
       FFR.world.statics = gw.slice();
