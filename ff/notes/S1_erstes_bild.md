@@ -7,7 +7,21 @@ Bildprüfer angesehen. **[belegt: Lauf …]** heißt, ein Bau- oder Node-Lauf ha
 
 ## 1. Ergebnis in Kürze
 
-@@KURZ@@
+**Erreicht:** Die klassik-Strecke `4711-2-gp` („Heulende Wirbelbahn“, 3001 m, mit Looping und Sprung) wird vom F&F-Renderer
+gezeichnet, mit F&F-Autos auf den Startplätzen. Vier Ansichten sind auf dem rog fotografiert (Serie v8, Commit `74a7e70`) und vom
+Bildprüfer benotet: start 7,5 · oben 6 · kurve 5 · stunt 4 (von 10). Der Helfer lief in seine Schrittgrenze, diese Abschnitte
+(1, 4, 5) hat der Auftraggeber nach eigener Prüfung der Fotos und des Berichts `ff/shots/s1_bericht_v8.json` geschrieben.
+
+- **Stimmt [belegt: Foto s1_start_v8.png]:** Fahrbahn im F&F-Straßen-Shader (Asphalt, weiße Randlinien, karierte Startlinie),
+  gelbe Mittellinie und Spur-Leitlinien sind weg, zwei Autos stehen mit Bodenkontakt und Kontaktschatten auf der Fahrbahn,
+  Startportal mit lesbarem Schriftzug „STUNTBAHN“, Gelände, Wald und Himmel ohne Löcher oder schwarze Flächen.
+- **Stimmt [belegt: Foto s1_oben_v8.png]:** geschlossene Runde, Welt ohne Löcher und ohne Kachelnähte.
+- **Stimmt nicht [belegt: Fotos s1_stunt_v8.png, s1_kurve_v8.png]:** Der Looping ist ein beiger Betonring statt Asphalt, sein
+  Stützgerüst steht unverbunden davor, Ein- und Ausfahrt haben sichtbare Nähte. Wasser ist eine flache türkise Fläche mit harter
+  Uferkante. Die Luftansichten sind zu dunkel (mittlere Helligkeit 39,5 und 46,8 von 255 gegen 98,3 am Start).
+- **Tempo rog [belegt: Lauf v8, `__s1.gpu.avg`, 1280×720, AMD-Radeon-iGPU]:** GPU-Zeit je Bild 19,9 ms (start), 36,2 ms (kurve),
+  37,3 ms (stunt), 33,9 ms (oben). Laden: Renderer bereit nach 14,8 s, Welt nach weiteren 15,3 s (ein früherer Lauf: 30,7 s + 28,6 s).
+- **Nicht geprüft:** Bewegung (alle Fotos sind Standbilder), Nacht/Wetter, andere Strecken, Handy.
 
 ## 2. Aufbau
 
@@ -101,11 +115,36 @@ Geländeanstieg dahinter (turnS, Stück 40, s 2372–2402), von innen erhöht; `
 
 ## 4. Fotos (rog)
 
-@@FOTOS@@
+Serie v8 (rog, 1280×720, ein Seitenaufbau, Fotos aus dem WebGL-Zeichenpuffer), Bericht `ff/shots/s1_bericht_v8.json`.
+`ff/shots/` ist gitignoriert; die Fotos liegen im Arbeitsbaum des Servers.
+
+| Datei | Ansicht | Note | Befund des Bildprüfers |
+|---|---|---|---|
+| `ff/shots/s1_start_v8.png` | Verfolgerkamera hinter Startplatz 1 | 7,5 | sauber; Abzüge: Gras-/Hangtextur unscharf, Wald sehr dunkel, Risslinien im Asphalt wirken wie Kabel |
+| `ff/shots/s1_kurve_v8.png` | Kurve turnL von innen aus 140 m | 5 | Fahrbahn mit Randsteinen klar, liegt sauber im Gelände; zu dunkel und grünstichig, Wasser flach türkis mit harter Kante, helle untexturierte Platte am Brückenstück, gestreckte Textur am Steilhang |
+| `ff/shots/s1_stunt_v8.png` | Looping von der Seite aus 60 m | 4 | Ring geschlossen, aber beige statt Asphalt, Belag nur unten sichtbar, Gerüst unverbunden, Nähte an Ein- und Ausfahrt |
+| `ff/shots/s1_oben_v8.png` | Übersicht schräg von Süden | 6 | geschlossene Runde, keine Löcher; dunkel, Einzelbäume als fast schwarze Kleckse, Wasserflächen eckig |
+
+Ältere Serien: `s1_start_diag0/1.png` (17:29/17:34, noch mit gelber Doppellinie), v3–v7 (Zwischenstände; v4–v6 teils leere
+Bilder mit 6–20 KB durch WebGL-Kontextverlust bei `Page.screenshot`, siehe Abschnitt 5).
 
 ## 5. Was nicht geht / Abweichungen
 
-@@NICHT@@
+- **Looping und andere steile Fahrbahn:** laufen als Statik mit Beton-Material, nicht durch den Straßen-Shader. Folge im Foto:
+  falsche Farbe, keine Randlinien, Nähte zur Geraden [belegt: Foto s1_stunt_v8.png]. Lösung offen (Punkt 4 in Abschnitt 6).
+- **Stützen/Träger der klassik-Bauwerke** werden übernommen, wie sie sind; im Foto wirkt das Looping-Gerüst unverbunden
+  [belegt: Foto s1_stunt_v8.png]. Ob das im klassik-Spiel genauso aussieht, ist nicht verglichen.
+- **Wasser:** je klassik-Rechteck eine ebene Fläche (Material 8); eckig, zu hell für die Szene, harte Uferkante
+  [belegt: Fotos s1_kurve_v8.png, s1_oben_v8.png].
+- **Belichtung aus der Luft:** deutlich dunkler als am Boden [belegt: Helligkeitswerte im Bericht v8]. Ursache nicht geklärt
+  (Kandidaten: Belichtungsautomatik des Renderers, Dunst über die Entfernung).
+- **Bildschirm am Startportal:** stand im ersten Foto (s1_start_diag1.png) auf dem Kopf; in v8 sind die Seitentafeln dunkel und
+  nichts steht erkennbar kopf. Die Ursache ist nicht untersucht.
+- **rog-Eigenheit:** `Page.screenshot` löste auf dem rog WebGL-Kontextverlust aus (leere Fotos v4–v6). Seit Commit `6ae6b9a`
+  kommen die Fotos aus dem Zeichenpuffer, die Bildschleife hält nach 40 Bildern an und liest nach jedem Bild 1 Pixel, damit sich
+  keine GPU-Arbeit staut [belegt: Lauf v8, `lost: None`]. Der rog war am 03.12. um 17:37:45 hart ausgefallen, als zwei
+  Grafik-Aufträge parallel liefen; seither gilt: ein Grafik-Lauf zur selben Zeit.
+- **Nicht gebaut:** klassik-Deko und Sprung-Hindernisse über den F&F-Modellbaukasten, Fernwald, Gegner, Effekte, alles Bewegte.
 
 ## 6. Offene Punkte für den nächsten Schritt (fahrbarer Probelink: klassik-Schleife ruft FFR.frame)
 
