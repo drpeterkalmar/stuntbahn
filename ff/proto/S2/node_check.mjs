@@ -143,12 +143,62 @@ for (let f = 0; f < 60 * 90 && ziel < STELLEN.length; f++) {
   }
 }
 pruef('alle Stellen erreicht', ziel === STELLEN.length, { erreicht: ziel, soll: STELLEN.length });
+
+// ---------- ganze Runde (auch Looping, Sprung, Steilkurven): alle 20 m Bahnmeter Karosserie gegen den Streckenrahmen ----------
+// Fahrbahn = Fahrlinie (Punkt P, Tangente T, Hochachse N, rechts B); im Looping liegt die Fahrbahn nicht im Straßen-Shader
+// (steile Dreiecke = Statik), deshalb hier gegen den Rahmen der Linie: Abstand (O − P)·N und Radaufstand (W − P)·N, Achsen
+// Y·N, Z·T, X·(−B). Gilt nur mit Bodenkontakt aller Räder; im Flug (Sprung) zählt nur, dass die Matrix eine Drehung bleibt.
+const runde = { proben: 0, kontakt: 0, looping: 0, kopfueber: 0, flug: 0, maxAbstand: 0, maxRad: 0, minYN: 1, minZT: 1, minXB: 1, schlecht: [] };
+if (!argv.includes('--ohne-runde')) {
+  const R2 = new Race(env, { assist: 'easy', wreck: false, autopilot: true, extras: true, autoExtras: true, brakeHelp: 'hint', fahrstil: 'brachial', zieljubel: ZIELJUBEL_STD, seed: 12345, splitRef: null, countdown: 0.5 });
+  const P0 = R2.tracker.progress();
+  let naechste = 20;
+  const lp = (i) => [L.px[i], L.py[i], L.pz[i]], lv = (a, i) => [a[0][i], a[1][i], a[2][i]];
+  for (let k = 0; k < 120 * 150 && R2.state !== 'finished'; k++) {
+    R2.step(DT, { steer: 0, throttle: 0, brake: 0, steerRaw: 0, pitch: 0 }); R2.events.length = 0;
+    const weg = R2.tracker.progress() - P0;
+    if (weg < naechste) continue;
+    naechste += 20;
+    if (weg > L.total - 5) break;
+    const c = R2.car, i = R2.tracker.idx, B = FM.koerper(c.pos, c.q), O = [B[12], B[13], B[14]], X = [B[0], B[1], B[2]], Y = [B[4], B[5], B[6]], Z = [B[8], B[9], B[10]];
+    const P = lp(i), T = nrm(lv([L.tx, L.ty, L.tz], i)), N = nrm(lv([L.nx, L.ny, L.nz], i)), Rb = nrm(lv([L.bx, L.by, L.bz], i));
+    const kontakt = c.wheels.filter((w) => w.contact).length, loop = !!(L.loop && L.loop[i]);
+    runde.proben++; if (loop) runde.looping++; if (Y[1] < 0) runde.kopfueber++;
+    // Drehung: Spalten orthonormal, rechtshändig
+    const ortho = Math.abs(dot(X, Y)) < 1e-4 && Math.abs(dot(Y, Z)) < 1e-4 && Math.abs(dot(X, Z)) < 1e-4 && Math.abs(dot(crs(Y, Z), X) - 1) < 1e-4;
+    if (!ortho) runde.schlecht.push({ weg: r3(weg), grund: 'keine Drehung' });
+    if (kontakt < 4) { runde.flug += kontakt === 0 ? 1 : 0; continue; }
+    runde.kontakt++;
+    const ab = dot(sub(O, P), N), yn = dot(Y, N), zt = dot(Z, T), xb = -dot(X, Rb);
+    // Radaufstand: F&F-Boden + Federweg (comp − COMP0) an der klassik-Radlage (= Endpunkt des Feder-Strahls der Physik).
+    // Genau gegen die Fahrbahn-Dreiecke der F&F-Welt, wo es sie gibt (Straßen-Shader, Flächen-ny ≥ 0,5); im Looping (steile
+    // Fahrbahn = Statik) nur grob gegen die Ebene des Streckenrahmens.
+    let genau = 0, grob = 0;
+    c.wheels.forEach((w, k2) => {
+      const d = CAR_DEF.wheels[k2], Wp = [0, 1, 2].map((j) => O[j] + X[j] * -d.x + Z[j] * -d.z + Y[j] * (w.comp - FM.COMP0)), g = fahrbahn(Wp);
+      if (g && Math.abs(g.dist) < 1) genau = Math.max(genau, Math.abs(g.dist));   // Dreieck derselben Ebene (nicht die Fahrbahn unter dem Looping)
+      else {   // Rahmen des Linienpunkts, der dem Rad am nächsten liegt (Krümmung im Looping)
+        let bj = i, bd = 1e9;
+        for (let j = Math.max(0, i - 12); j <= Math.min(L.n - 1, i + 12); j++) { const q = Math.hypot(Wp[0] - L.px[j], Wp[1] - L.py[j], Wp[2] - L.pz[j]); if (q < bd) { bd = q; bj = j; } }
+        grob = Math.max(grob, Math.abs(dot(sub(Wp, lp(bj)), nrm(lv([L.nx, L.ny, L.nz], bj)))));
+      }
+    });
+    runde.maxAbstand = Math.max(runde.maxAbstand, Math.abs(ab)); runde.maxRad = Math.max(runde.maxRad, genau); runde.maxRadGrob = Math.max(runde.maxRadGrob || 0, grob);
+    runde.minYN = Math.min(runde.minYN, yn); runde.minZT = Math.min(runde.minZT, zt); runde.minXB = Math.min(runde.minXB, xb);
+    if (genau > 0.03 || grob > 0.05 || yn < 0.97 || zt < 0.9 || xb < 0.9) runde.schlecht.push({ weg: r3(weg), s: r3(L.s[i]), loop, kmh: r3(c.speed() * 3.6), ursprung_N: r3(ab), radGenau: r3(genau), radGrob: r3(grob), yn: r3(yn), zt: r3(zt), xb: r3(xb), obenY: r3(Y[1]) });
+  }
+  const ganz = runde.proben >= Math.floor((L.total - 25) / 20);
+  pruef('Runde: Proben über die ganze Runde (alle 20 m)', ganz, { proben: runde.proben, soll: Math.floor((L.total - 25) / 20) });
+  pruef('Runde: Looping befahren und kopfüber geprüft', runde.looping > 0 && runde.kopfueber > 0, { looping: runde.looping, kopfueber: runde.kopfueber });
+  pruef('Runde: mit Bodenkontakt Räder auf der Fahrbahn (F&F-Dreiecke ≤ 3 cm, Looping: Linienrahmen am Rad ≤ 5 cm), Achsen im Streckenrahmen', runde.schlecht.length === 0, runde.schlecht.slice(0, 6));
+}
 // Startplatz der S1-Welt (Auto „p0“, Modell 0) gegen die klassik-Startpose: gleicher Ort?
 const p0 = W.cars.find((c) => c.id === 'p0');
-const out = { welt: path.relative(ROOT, WELT), strecke, Y_BODEN: r3(FM.Y_BODEN), COMP0: +FM.COMP0.toFixed(5), stellen, startplatzWelt: p0 ? p0.body.slice(12, 15) : null, ok: OK.length, fehler: ERR };
+const out = { welt: path.relative(ROOT, WELT), strecke, Y_BODEN: r3(FM.Y_BODEN), COMP0: +FM.COMP0.toFixed(5), stellen, startplatzWelt: p0 ? p0.body.slice(12, 15) : null, runde: { ...runde, maxAbstand: r3(runde.maxAbstand), maxRad: r3(runde.maxRad), maxRadGrob: r3(runde.maxRadGrob || 0), minYN: r3(runde.minYN), minZT: r3(runde.minZT), minXB: r3(runde.minXB) }, ok: OK.length, fehler: ERR };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
 console.log(JSON.stringify({ strecke, Y_BODEN: out.Y_BODEN, COMP0: out.COMP0 }));
 for (const s of stellen) console.log(JSON.stringify({ stelle: s.stelle, t: s.t, zustand: s.zustand, kmh: s.kmh, weg: s.weg, lineS: s.lineS, fahrbahn: s.fahrbahn, raeder: s.raeder.map((r) => [r.v, r.k, r.kontakt ? 1 : 0, r.t, r.abstand]), kamera: s.kamera }));
+console.log('Runde: ' + JSON.stringify({ ...out.runde, schlecht: out.runde.schlecht.length }));
 console.log(`${OK.length} ok, ${ERR.length} Fehler${ERR.length ? ':\n  ' + ERR.join('\n  ') : ''}`);
 process.exit(ERR.length ? 1 : 0);
