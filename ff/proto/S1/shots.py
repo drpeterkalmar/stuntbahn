@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Probe S1: mehrere Fotos aus EINEM Seitenaufbau (Welt wird nur einmal geladen; schont den Laptop).
+
+Nutzt Server/Init/Renderer-Abfrage aus ff/tools/shot_gpu.py. Ablauf: Seite mit der ersten Ansicht öffnen, warten bis
+window.__s1.frames > N (Welt vollständig + N Bilder für TAA), Foto; dann __s1.setView(<nächste>) und wieder warten …
+Je Foto ein JSON-Bericht (Renderer, Konsole, Seitenfehler, __s1) unter demselben Namen.
+
+Aufruf (rog, im Repo-Wurzelverzeichnis):
+  python ff/proto/S1/shots.py --views start,kurve,stunt,oben [--query "look=1"] [--frames 150] [--prefix ff/shots/s1_]
+"""
+import argparse, json, os, sys, time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
+from shot_gpu import INIT, RENDERER, serve  # noqa: E402
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--root', default='ff/proto/S1/out')
+    ap.add_argument('--page', default='index.html')
+    ap.add_argument('--views', default='start,kurve,stunt,oben')
+    ap.add_argument('--query', default='')
+    ap.add_argument('--frames', type=int, default=150)
+    ap.add_argument('--prefix', default='ff/shots/s1_')
+    ap.add_argument('--suffix', default='')
+    ap.add_argument('--size', default='1280x720')
+    ap.add_argument('--timeout', type=int, default=240)
+    ap.add_argument('--swiftshader', action='store_true')
+    a = ap.parse_args()
+    from playwright.sync_api import sync_playwright
+    w, h = (int(v) for v in a.size.lower().split('x'))
+    views = [v for v in a.views.split(',') if v]
+    os.makedirs(os.path.dirname(os.path.abspath(a.prefix + 'x')) or '.', exist_ok=True)
+    srv = serve(os.path.abspath(a.root))
+    q = 'view=' + views[0] + ('&' + a.query if a.query else '')
+    url = 'http://127.0.0.1:%d/%s?%s' % (srv.server_address[1], a.page, q)
+    if a.swiftshader:
+        args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+    elif sys.platform.startswith('win'):
+        args = ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu']
+    else:
+        args = ['--ignore-gpu-blocklist', '--enable-gpu']
+    rep = {'url': url, 'size': [w, h], 'console': [], 'pageerror': [], 'fotos': []}
+    t0 = time.time()
+    with sync_playwright() as p:
+        br = p.chromium.launch(headless=True, args=args)
+        cx = br.new_context(viewport={'width': w, 'height': h})
+        cx.add_init_script(INIT)
+        pg = cx.new_page()
+        pg.on('console', lambda m: rep['console'].append('%s: %s' % (m.type, m.text[:300])) if m.type in ('error', 'warning') and len(rep['console']) < 40 else None)
+        pg.on('pageerror', lambda e: rep['pageerror'].append(str(e)[:600]) if len(rep['pageerror']) < 20 else None)
+        pg.goto(url, wait_until='domcontentloaded', timeout=60000)
+        rep['renderer'] = pg.evaluate(RENDERER)
+        for i, v in enumerate(views):
+            f = '%s%s%s.png' % (a.prefix, v, a.suffix)
+            t1 = time.time()
+            if i:
+                ok = pg.evaluate('(v)=>window.__s1&&__s1.setView(v)', v)
+                if not ok:
+                    rep['fotos'].append({'view': v, 'fehler': 'unbekannte Ansicht'})
+                    continue
+            cond = 'window.__s1 && (__s1.err || (__s1.view==%s && __s1.frames>%d))' % (json.dumps(v), a.frames)
+            try:
+                pg.wait_for_function(cond, timeout=a.timeout * 1000, polling=500)
+                wait = 'ok'
+            except Exception as e:
+                wait = 'TIMEOUT ' + str(e)[:160]
+            pg.screenshot(path=f)
+            s1 = pg.evaluate('(()=>{try{var s=Object.assign({},window.__s1);delete s.setView;return s}catch(x){return String(x)}})()')
+            rep['fotos'].append({'view': v, 'datei': f, 'wait': wait, 't': round(time.time() - t1, 1), 's1': s1})
+            print('%s: %s (%.1f s) err=%s fps=%s ms=%s' % (v, wait, time.time() - t1, s1.get('err') if isinstance(s1, dict) else s1,
+                                                       s1.get('fps') if isinstance(s1, dict) else '-', s1.get('ms') if isinstance(s1, dict) else '-'), flush=True)
+            if isinstance(s1, dict) and s1.get('err'):
+                break
+        rep['errs'] = pg.evaluate('window.__errs||[]')
+        br.close()
+    srv.shutdown()
+    rep['t'] = round(time.time() - t0, 1)
+    out = '%sbericht%s.json' % (a.prefix, a.suffix)
+    json.dump(rep, open(out, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    print(json.dumps({k: rep[k] for k in ('renderer', 'pageerror', 'console', 'errs', 't')}, indent=1, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

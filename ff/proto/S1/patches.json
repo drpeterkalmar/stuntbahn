@@ -1,0 +1,42 @@
+[
+ {
+  "id": "S1-W0",
+  "file": "ws",
+  "find": "\n/*B5 Ende*/var t=function(){\"use strict\";",
+  "replace": "(Text von ff/proto/S1/s1_jobs.js zwischen /*S1*/ und /*S1 Ende*/)",
+  "count": 1,
+  "zweck": "S1-Prelude (s1Land, s1LandGrid, S1K) hinter dem B5-Prelude: global im Hauptthread und in jedem Welt-Worker (Worker-Text = #ws)"
+ },
+ {
+  "id": "S1-W1",
+  "file": "ws",
+  "find": "if(SBK(t,a,n));else if(\"road\"==t)",
+  "replace": "if(SBK(t,a,n)||S1K(t,a,n));else if(\"road\"==t)",
+  "count": 1,
+  "zweck": "Job-Dispatcher Ko: Job s1land (Ergebnis als 8 × „land“ wie das Original)"
+ },
+ {
+  "id": "S1-M1",
+  "file": "main",
+  "find": "step(fract(s/12.),.28)*wide",
+  "replace": "step(fract(s/12.),.28)*wide${\"object\"==typeof SBWD&&SBWD&&SBWD.noLanes?\"*0.\":\"\"}",
+  "count": 1,
+  "zweck": "Straßen-Shader: gestrichelte Spur-Leitlinien bei |lat| = hw/2+0,2 (F&F: 4 Spuren bei 14,6 m) im Fremdmodus aus – Rennbahn ohne Spuren; ohne SBWD byte-gleich"
+ },
+ {
+  "id": "S1-M2",
+  "file": "main",
+  "find": "if(gb>mk){mk=gb;",
+  "replace": "if(gb${\"object\"==typeof SBWD&&SBWD&&SBWD.noGrid?\"*0.\":\"\"}>mk){mk=gb;",
+  "count": 1,
+  "zweck": "Straßen-Shader: F&F-Startraster-Kästen (4 Spuren, 8 m) aus; die Startlinie selbst (cq) bleibt; klassik stellt versetzt in 2 Spuren auf"
+ },
+ {
+  "id": "S1-S3",
+  "file": "shell",
+  "find": "<title>Fast &amp; Fable</title>",
+  "replace": "<title>Stuntbahn S1 – klassik-Strecke im F&amp;F-Renderer</title>",
+  "count": 1,
+  "zweck": "Titel (statt B4-S3)"
+ }
+]
