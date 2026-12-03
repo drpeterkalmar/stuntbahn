@@ -6,10 +6,11 @@ Ablauf (ein Seitenaufbau, schonend):
      Strecke 4711-2-gp, klassik-Grafik ohne Zeichnen/Messen); Kontext mit Touch, damit die klassik-Touch-Tasten erscheinen.
   2. warten, bis der F&F-Zeichner bereit ist (window.__ff.bereit: Renderer + Welt geladen) und klassik fertig (__app.ready).
   3. Rennen mit klassik-Autopilot starten (__game.start({autopilot: true})).
-  4. Fotos zu Rennzeiten (Standard: Start im Countdown, 6 s, 15 s). Je Foto: Spiel anhalten (__game.freeze), F&F-Bild aus dem
-     Zeichenpuffer (S2.grab im iframe, toDataURL im selben Takt), F&F-Zeichnen pausieren, dann NUR die klassik-Oberfläche per
-     Page.screenshot (iframe und #c ausgeblendet, Hintergrund durchsichtig – kein Auslesen einer WebGL-Fläche, das auf dem rog
-     den Kontext verlor, S1 §5) und beides mit PIL übereinander legen. Danach weiter.
+  4. Fotos zu Rennzeiten (Standard: Start im Countdown, 6 s, 15 s; „10:tv“ = mit klassik-Kamera tv). Je Foto: Spiel anhalten
+     (__game.freeze), F&F-Bild aus dem Zeichenpuffer (S2.grab im iframe, toDataURL im selben Takt) als <name>_ff.png, F&F-Zeichnen
+     pausieren (GPU ruht), dann Page.screenshot der ganzen Seite (<name>.png: F&F-iframe + klassik-Oberfläche, wie der Spieler sie
+     sieht). Mit --zusammen statt dessen nur die Oberfläche (iframe und #c ausgeblendet, Hintergrund durchsichtig, keine
+     WebGL-Fläche im Foto) + F&F-Bild per PIL. Danach weiter.
   5. Bericht <prefix>bericht<suffix>.json: Renderer, Ladezeiten, je Foto Messwerte (Rennzeit, km/h, Bahnmeter, Bildzeit,
      GPU-Zeit je F&F-Bild), Konsole/Seitenfehler.
 Aufruf (rog, Repo-Wurzel):
@@ -66,6 +67,7 @@ def main():
     ap.add_argument('--size', default='1280x720')
     ap.add_argument('--timeout', type=int, default=170, help='Warten auf Bereitschaft (s)')
     ap.add_argument('--notouch', action='store_true')
+    ap.add_argument('--zusammen', action='store_true', help='Foto = F&F-Zeichenpuffer + Oberfläche ohne WebGL-Fläche (PIL) statt Page.screenshot der Seite')
     ap.add_argument('--swiftshader', action='store_true')
     ap.add_argument('--profil', default=os.path.join(os.environ.get('TEMP') or os.environ.get('TMPDIR') or '.', 's2_chrome_profil'))
     a = ap.parse_args()
@@ -133,19 +135,32 @@ def main():
                     foto['mess'] = pg.evaluate('__ff.mess()')
                     data = pg.evaluate('__ff.png()')
                     ff_raw = base64.b64decode(data.split(',', 1)[1])
-                    pg.evaluate('__ff.pause = true')
-                    pg.evaluate(UI_AN)
-                    pg.wait_for_timeout(150)
-                    ui_raw = pg.screenshot(omit_background=True, timeout=30000)
-                    pg.evaluate(UI_AUS)
-                    pg.evaluate('__ff.pause = false; __game.freeze(false)')
-                    f_ff, f_ui, f_all = '%s%s%s_ff.png' % (a.prefix, name, a.suffix), '%s%s%s_ui.png' % (a.prefix, name, a.suffix), '%s%s%s.png' % (a.prefix, name, a.suffix)
+                    pg.evaluate('__ff.pause = true')   # F&F zeichnet nicht mehr: GPU ruht, das letzte Bild bleibt stehen
+                    f_ff, f_all = '%s%s%s_ff.png' % (a.prefix, name, a.suffix), '%s%s%s.png' % (a.prefix, name, a.suffix)
                     open(f_ff, 'wb').write(ff_raw)
-                    open(f_ui, 'wb').write(ui_raw)
                     foto['ff'] = {'datei': f_ff, 'bytes': len(ff_raw), **bildwerte(ff_raw)}
-                    foto['ui'] = {'datei': f_ui, 'bytes': len(ui_raw)}
-                    if zusammen(ff_raw, ui_raw, f_all):
+                    if a.zusammen:
+                        # nur die klassik-Oberfläche (iframe und #c ausgeblendet, Hintergrund durchsichtig) + F&F-Bild per PIL
+                        pg.evaluate(UI_AN)
+                        pg.wait_for_timeout(150)
+                        ui_raw = pg.screenshot(omit_background=True, timeout=30000)
+                        pg.evaluate(UI_AUS)
+                        f_ui = '%s%s%s_ui.png' % (a.prefix, name, a.suffix)
+                        open(f_ui, 'wb').write(ui_raw)
+                        foto['ui'] = {'datei': f_ui, 'bytes': len(ui_raw)}
+                        if zusammen(ff_raw, ui_raw, f_all):
+                            foto['datei'] = f_all
+                            foto['art'] = 'zusammengesetzt (F&F-Zeichenpuffer + Oberfläche)'
+                    else:
+                        # ganze Seite, wie der Spieler sie sieht (Browser setzt iframe und Oberfläche zusammen); Spiel steht,
+                        # F&F angehalten (Fahrt v1/v2: 7 Fotos ohne Kontextverlust)
+                        pg.wait_for_timeout(120)
+                        raw = pg.screenshot(timeout=30000)
+                        open(f_all, 'wb').write(raw)
                         foto['datei'] = f_all
+                        foto['art'] = 'Seite (Page.screenshot, Spiel angehalten, F&F pausiert)'
+                        foto['seite'] = bildwerte(raw)
+                    pg.evaluate('__ff.pause = false; __game.freeze(false)')
                 except Exception as e:
                     foto['fehler'] = str(e)[:300]
                     try:

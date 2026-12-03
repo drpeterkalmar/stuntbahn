@@ -66,23 +66,28 @@ export function ffStart(ctx) {
   }
 
   /** je Bild aus drawFrame: true = erledigt (F&F hat gezeichnet oder lädt noch), false = klassik soll selbst zeichnen */
+  let versteckt = false;   // eigenes Ausblenden (Rückfall); fremdes Ausblenden (Foto der Oberfläche, fahrt.py) bleibt unberührt
+  function zeigen(an, text) {
+    if (an === !versteckt) return;
+    versteckt = !an;
+    ifr.style.visibility = an ? '' : 'hidden';
+    setLabel(text || '');
+  }
   function bild(o) {
     try {
       W = ifr.contentWindow;
       S2 = W && W.S2;
     } catch { S2 = null; }
+    const env = ctx.env;
+    // andere Strecke (oder Welt passt nicht): Rückfall auf den klassik-Zeichner, auch während F&F noch lädt
+    ST.passt = !!env && env.meta.key === KEY && !ST.err;
+    if (env && !ST.passt) { zeigen(false, `F&F-Welt nur für ${KEY} – hier zeichnet klassik`); cut = true; return false; }
     if (!ST.bereit) {
       if (!S2 || !S2.bereit()) { laden(); return true; }   // F&F lädt noch: klassik zeichnet nicht (GPU frei fürs Laden)
       init();
+      if (ST.err) return bild(o);
     }
-    const env = ctx.env;
-    ST.passt = !!env && env.meta.key === KEY && !ST.err;
-    if (!ST.passt) {   // andere Strecke: Rückfall auf den klassik-Zeichner
-      if (ifr.style.visibility !== 'hidden') { ifr.style.visibility = 'hidden'; setLabel(env ? `F&F-Welt nur für ${KEY} – hier zeichnet klassik` : ''); }
-      cut = true;
-      return false;
-    }
-    if (ifr.style.visibility === 'hidden') { ifr.style.visibility = ''; setLabel(''); }
+    zeigen(true);
     if (W.__s2.lost != null && !ST.lost) { ST.lost = W.__s2.lost; setLabel('F&F-Grafik: WebGL-Kontext verloren'); }
     const now = performance.now();
     if (ST.pause) return true;

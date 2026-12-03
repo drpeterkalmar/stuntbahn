@@ -129,6 +129,26 @@ def main():
         rep['beispiel'] = last
         pg.evaluate('__game.freeze(false)')
         cx.close()
+        # ---------- C: ff-Modus, aber andere Strecke → Rückfall auf den klassik-Zeichner ----------
+        cx = br.new_context(viewport={'width': 960, 'height': 540})
+        cx.add_init_script(INIT)
+        pg = cx.new_page()
+        errsC = []
+        pg.on('pageerror', lambda e: errsC.append(str(e)[:300]))
+        pg.goto(base + '?ff=1&ffsrc=ff/proto/S2/stub.html&seed=4712', wait_until='domcontentloaded', timeout=60000)
+        pg.wait_for_function('window.__app && __app.ready && window.__ff', timeout=240000, polling=500)
+        f1 = pg.evaluate('__app.frames')
+        pg.wait_for_function('__app.frames > %d && { __game.info().calls > 0' % (f1 + 2), timeout=120000, polling=500)
+        C = pg.evaluate("""(()=>({key:__game.env.meta.key,passt:__ff.passt,vis:document.getElementById('ffbild').style.visibility,
+          label:document.getElementById('fflabel').textContent,calls:__game.info().calls,frames:__ff.frames,url:location.search}))()""")
+        rep['C'] = C
+        pruef('C andere Strecke: F& } ;F aus, iframe versteckt, Hinweis', C['passt'] is False and C['vis'] == 'hidden' and 'klassik' in C['label'], C)
+        pruef('C klassik zeichnet selbst (Draw-Calls > 0), F&F bekommt keine Bilder', C['calls'] > 0 and C['frames'] == 0, C)
+        pg.evaluate('__game.start({autopilot: true})')
+        time.sleep(1.0)
+        pruef('C Rennstart ohne Warten auf F&F', pg.evaluate('__game.mode') == 'race', pg.evaluate('__game.mode'))
+        pruef('C keine Seitenfehler', not errsC, errsC)
+        cx.close()
         br.close()
     srv.shutdown()
     rep['ok'], rep['fehler'] = OK, ERR
