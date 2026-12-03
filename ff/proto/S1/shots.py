@@ -49,6 +49,7 @@ def main():
         pg = cx.new_page()
         pg.on('console', lambda m: rep['console'].append('%s: %s' % (m.type, m.text[:300])) if m.type in ('error', 'warning') and len(rep['console']) < 40 else None)
         pg.on('pageerror', lambda e: rep['pageerror'].append(str(e)[:600]) if len(rep['pageerror']) < 20 else None)
+        pg.on('crash', lambda *_: (rep['pageerror'].append('SEITE ABGESTÜRZT (crash)'), print('Seite abgestürzt', flush=True)))
         pg.goto(url, wait_until='domcontentloaded', timeout=60000)
         rep['renderer'] = pg.evaluate(RENDERER)
         for i, v in enumerate(views):
@@ -65,14 +66,24 @@ def main():
                 wait = 'ok'
             except Exception as e:
                 wait = 'TIMEOUT ' + str(e)[:160]
-            pg.screenshot(path=f)
-            s1 = pg.evaluate('(()=>{try{var s=Object.assign({},window.__s1);delete s.setView;return s}catch(x){return String(x)}})()')
+            try:
+                s1 = pg.evaluate('(()=>{try{var s=Object.assign({},window.__s1);delete s.setView;return s}catch(x){return String(x)}})()')
+            except Exception as e:
+                s1 = 'evaluate-Fehler ' + str(e)[:300]
+            print('%s: %s (%.1f s) __s1=%s' % (v, wait, time.time() - t1, json.dumps(s1, ensure_ascii=False)[:900]), flush=True)
+            try:
+                pg.screenshot(path=f, timeout=60000)
+            except Exception as e:
+                rep['fotos'].append({'view': v, 'datei': None, 'wait': wait, 'fehler': 'screenshot ' + str(e)[:300], 's1': s1})
+                print('  Foto-Fehler: ' + str(e)[:300], flush=True)
+                break
             rep['fotos'].append({'view': v, 'datei': f, 'wait': wait, 't': round(time.time() - t1, 1), 's1': s1})
-            print('%s: %s (%.1f s) err=%s fps=%s ms=%s' % (v, wait, time.time() - t1, s1.get('err') if isinstance(s1, dict) else s1,
-                                                       s1.get('fps') if isinstance(s1, dict) else '-', s1.get('ms') if isinstance(s1, dict) else '-'), flush=True)
             if isinstance(s1, dict) and s1.get('err'):
                 break
-        rep['errs'] = pg.evaluate('window.__errs||[]')
+        try:
+            rep['errs'] = pg.evaluate('window.__errs||[]')
+        except Exception as e:
+            rep['errs'] = 'evaluate-Fehler ' + str(e)[:200]
         br.close()
     srv.shutdown()
     rep['t'] = round(time.time() - t0, 1)
