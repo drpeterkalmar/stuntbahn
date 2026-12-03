@@ -16,7 +16,11 @@ if ! timeout 25 ssh -o BatchMode=yes -o ConnectTimeout=15 rog 'hostname' >/dev/n
 fi
 HEAD=$(git -C "$ROOT" rev-parse --short HEAD)
 echo "lokal $HEAD (muss gepusht sein)"
-timeout 900 ssh -o BatchMode=yes rog "cd \$env:USERPROFILE\\dev\\stuntbahn-sb2; git fetch -q origin; git reset -q --hard origin/sb2; git log --oneline -1; node ff/proto/S1/build.mjs | Select-Object -Last 1; python ff/proto/S1/shots.py --views $VIEWS --frames 120 --prefix ff/shots/s1_ --suffix '$SUF' --query '$QRY' --timeout 220 2>&1"
+# leere Argumente nicht übergeben (Windows PowerShell lässt '' bei externen Programmen weg -> argparse-Fehler)
+EXTRA=""
+[ -n "$SUF" ] && EXTRA="$EXTRA --suffix $SUF"
+[ -n "$QRY" ] && EXTRA="$EXTRA --query '$QRY'"
+timeout 900 ssh -o BatchMode=yes rog "cd \$env:USERPROFILE\\dev\\stuntbahn-sb2; git fetch -q origin; git reset -q --hard origin/sb2; git log --oneline -1; node ff/proto/S1/build.mjs | Select-Object -Last 1; python ff/proto/S1/shots.py --views $VIEWS --frames 120 --prefix ff/shots/s1_ --timeout 220$EXTRA 2>&1"
 for v in ${VIEWS//,/ }; do scp -q "rog:dev/stuntbahn-sb2/ff/shots/s1_${v}${SUF}.png" "$ROOT/ff/shots/" || echo "fehlt: s1_${v}${SUF}.png"; done
 scp -q "rog:dev/stuntbahn-sb2/ff/shots/s1_bericht${SUF}.json" "$ROOT/ff/shots/" || true
 ls -la "$ROOT"/ff/shots/s1_*"${SUF}".* 2>/dev/null
