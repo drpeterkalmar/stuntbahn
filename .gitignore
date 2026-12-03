@@ -92,3 +92,8 @@ ff/notes/pretty/
 ff/proto/**/out/
 ff/dev.html
 ff/shots/
+# 2.0: die gebaute F&F-Seite und ihre Welt werden ausgeliefert (?ff=1); neu bauen: node ff/proto/S2/build.mjs
+!ff/proto/S2/out/
+ff/proto/S2/out/*
+!ff/proto/S2/out/index.html
+!ff/proto/S2/out/world.json

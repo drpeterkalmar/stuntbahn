@@ -29,6 +29,8 @@ import { STARTPLAETZE } from '../game/rennfeld.js';
 import { SCHADEN_MODI, schadenModus } from '../physics/schaden.js';   // n34-Nachtrag
 import { actionStufe } from '../game/action.js';   // n36 Action-Momente
 import { n40OptionenHtml, zieljubelArt, fanOhren } from './n40optionen.js';   // n40 Zuschauer/Zieljubel
+// 2.0: läuft die Seite im F&F-Zeichner (?ff=1, src/ff/ffmodus.js)? Nur für den Menü-Knopf und den Verweis unter dem Schriftzug.
+const FF_MODUS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ff') === '1';
 const ACTION_URL = typeof location !== 'undefined' && new URLSearchParams(location.search).has('action');
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -303,7 +305,7 @@ export class UI {
       : m.pruefung ? '<div class="tmeta">🤖 Autopilot prüft die Strecke …</div>' : '';   // n42: Prüfung läuft nebenher (Worker)
     $('#menu').innerHTML = `
       <div class="col left">
-        <div class="logo">STUNT<b>BAHN</b></div>
+        <div class="logo">STUNT<b>BAHN</b></div>${FF_MODUS ? '<div class="ffcredit">Grafik: Fast &amp; Fable von Chris Benjaminsen · compo.tv/w/fast-fable</div>' : ''}
         <div class="card track">
           ${!m.imported && !m.sam && env.layout.pieces.length ? '<canvas class="tmap" width="320" height="320" aria-label="Streckenkarte"></canvas>' : ''}
           <div class="tname">${isDay || m.samDay ? '📅 Strecke des Tages<br>' : ''}${m.name || 'Strecke'}</div>
@@ -318,7 +320,7 @@ export class UI {
         <div class="lbl">Fahrhilfe</div>
         <div class="seg" data-g="assist">${Object.entries(ASSISTS).map(([k, A]) => `<button data-a="assist" data-v="${k}" class="${S.assist === k ? 'on' : ''}">${A.icon} ${A.name}</button>`).join('')}</div>
         <div class="hint mhint" data-a="hintmore">${this.assistHint(S.assist)}</div>
-        <div class="row"><button data-a="gegnerwahl" class="themebtn gegnerbtn" title="Gegner: ${this.gegnerLabel()}" aria-label="Gegner: ${this.gegnerLabel()}">🏁 ${this.gegnerLabel()}</button>${this.onlineKnopf()}</div>
+        <div class="row"><button data-a="gegnerwahl" class="themebtn gegnerbtn" title="Gegner: ${this.gegnerLabel()}" aria-label="Gegner: ${this.gegnerLabel()}">🏁 ${this.gegnerLabel()}</button>${this.onlineKnopf()}${this.ffKnopf()}</div>
         <div class="lbl">Neue Strecke</div>
         <div class="segrow"><div class="seg" data-g="diff">${[1, 2, 3].map((d) => `<button data-a="diff" data-v="${d}" class="${(S.diff || 2) === d ? 'on' : ''}">${DIFFS[d].name}</button>`).join('')}</div><div class="seg mode" data-g="mode">${MODES.map(([k, ic, nm, tt]) => `<button data-a="mode" data-v="${k}" class="${S.trackMode === k ? 'on' : ''}" aria-pressed="${S.trackMode === k}" aria-label="${nm}" title="${nm}: ${tt}">${ic}</button>`).join('')}</div></div>
         <div class="row">
@@ -340,6 +342,13 @@ export class UI {
     this.setTouchMode(false);
     $('#hud').classList.remove('show');
     $('#replayui').classList.remove('show');
+  }
+  // 2.0 Neue Grafik: Knopf im Menü. Ohne ?ff=1 führt er in den F&F-Zeichner (src/ff/ffmodus.js, eine Strecke), mit ?ff=1 zurück
+  // zum Spiel mit allen Strecken. Der Wechsel lädt die Seite neu (die Schalter des ff-Modus stehen in der Adresse, index.html).
+  ffKnopf() {
+    return FF_MODUS
+      ? '<button data-a="ffgrafik" data-v="0" class="themebtn ffbtn" title="Zurück zur klassischen Grafik mit allen Strecken">↩ Alle Strecken</button>'
+      : '<button data-a="ffgrafik" data-v="1" class="themebtn ffbtn" title="Grafik von Fast &amp; Fable ausprobieren (eine Strecke: Heulende Wirbelbahn)">✨ Neue Grafik</button>';
   }
   // n35 Online: Knopf im Menü (Vorbau: nur mit ?online=1 bzw. ?raum=) – im Raum „👥 Lobby AB-CD“
   onlineKnopf() {
@@ -479,6 +488,7 @@ export class UI {
     const A = this.a, S = this.store.settings;
     switch (a) {
       case 'start': A.startRace(); break;
+      case 'ffgrafik': location.href = location.pathname + (v === '1' ? '?ff=1' : ''); break;   // 2.0: Seite im anderen Zeichner neu laden
       case 'hintmore': if (arguments[2]) arguments[2].classList.toggle('open'); break;   // n28: Hinweis quer auf 3 Zeilen gekürzt, Tippen klappt auf
       case 'assist': A.setAssist(v); if (this.screen === 'pause') this.showPause(true); break;
       case 'diff': S.diff = +v; this.store.save(); this.refresh(); break;
@@ -805,6 +815,7 @@ export class UI {
       <p><b>Landschaften (seit 04.10.2026):</b> Himmel von Poly Haven (CC0): Qwantani Afternoon, Qwantani Late Afternoon (Greg Zaal, Jarod Guest) · Pizzo Pernice (Andreas Mischok, Jarod Guest) · Kloofendal 38d Partly Cloudy (Greg Zaal, Jarod Guest) · Autumn Field, Snow Field (Jarod Guest, Sergej Majboroda). Böden und Fels von ambientCG (CC0): Ground 097, Grass 001/004, Scattered Leaves 009, Snow 010 A, Rock 029/051/058. Pflanzen von Poly Haven (CC0): Quiver Tree 01/02, Wild Rooibos Bush, Cheiridopsis Succulent (James Ray Cock, Dario Barresi, Jenelle van Heerden, Rico Cilliers) · Jacaranda Tree, Island Tree 02/03, Pachira Aquatica 01, Fir Sapling Medium (Rob Tuytel, Rico Cilliers) · Shrub 02 (Rico Cilliers). Palmen, Tribünen, Bauten, Ballons, Zeppelin, Fernkulisse: eigene Arbeit. Alle Marken auf Fahnen und Tafeln sind erfunden.</p>
       <p><b>Wetter, Tageszeit, Zuschauer (seit 09.10.2026):</b> 3D-Zuschauer, Tribünen-Bauformen, Event-Gelände (Zelte, Foodtrucks, Riesenrad, Hüpfburg, Strandbar, Hütte), Startampel, Rennleitung, Leinwand, Regen, Schnee, Nachthimmel, Flutlicht, Laternen und Lichterketten: eigene Arbeit (im Spiel erzeugt). Regengeräusch: synthetisch erzeugt.</p>
       <p><b>Tier-Zuschauer und Zieljubel-Stunt (seit 26.10.2026):</b> Bärchen, Häschen, Füchse, Pinguine, Kätzchen und Kühe (3D-Figuren, Tribünen-Karten, Fan-Cam-Ohren) sowie der Stunt nach der Ziellinie: eigene Arbeit (im Spiel erzeugt).</p>
+      <p><b>Neue Grafik (seit 03.12.2026, Knopf „✨ Neue Grafik“):</b> Der Zeichner – Renderer, Shader, Himmel, Wetter, Gelände, Wald und Automodelle – stammt aus <b>Fast &amp; Fable</b> von <b>Chris Benjaminsen</b>, compo.tv/w/fast-fable (Fassung 10, Spielversion 1.151), als Remix mit Verweis auf das Werk. Strecke, Physik, Steuerung, Kamera, Oberfläche und Ton bleiben Stuntbahn.</p>
       <p><b>Technik:</b> three.js (MIT). Online-Mehrspieler: Trystero (MIT, Dan Motzenbecker), noble-secp256k1 (MIT, Paul Miller), MQTT.js (MIT). Physik, Strecken, Generator, Ton: eigener Code.</p>
       <p>Build ${this.app.build}</p>`);
   }

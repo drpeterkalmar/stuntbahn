@@ -2,6 +2,15 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## 2.0.0 – 03.12.2026 (Stuntbahn 2: neue Grafik von Fast & Fable)
+- **Das Spiel ist wieder die Stuntbahn mit eigener Engine** (Stand 0.22.0: alle Strecken, Physik, Fahrhilfen, Gegner, Replay,
+  Menüs, Ton). Die Fassung 1.0.0 (Fast & Fable mit Stunts auf dem 8-km-Rundkurs) bleibt als Tag `v1.0.0` erhalten.
+- **✨ Neue Grafik:** Knopf im Menü (Adresse `?ff=1`). Der Renderer von Fast & Fable (Chris Benjaminsen, compo.tv/w/fast-fable)
+  zeichnet das Bild, die Stuntbahn fährt. Vorerst nur auf der „Heulenden Wirbelbahn“ (Code 4711) und ohne Gegner, Geist,
+  Partikel und Minikarte; das Laden dauert etwa eine Minute. „↩ Alle Strecken“ führt zurück.
+- **Service-Worker:** Dokumente unter `ff/` bekommen nicht mehr die Spielseite (das iframe des Zeichners lädt seine eigene Seite).
+- Ohne `?ff=1` ist das Spiel bis auf den Menü-Knopf und den Credits-Absatz unverändert gegenüber 0.22.0.
+
 ## 0.22.0 – 29.11.2026 (Spielspaß n2: Ohne-Crash-Stern, schönere Welt)
 - **⭐ „Ohne Crash“-Stern:** neues Rundenziel auf allen Strecken – der erste Crash oder Reset nimmt den Stern, die Ergebniskarte zeigt
   ⭐ geschafft / ☆ verpasst und die gesammelten Sterne. `?stern=0` = alt. Bestzeiten bleiben unverändert (eigener Speicher).

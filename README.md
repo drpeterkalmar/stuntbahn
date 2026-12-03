@@ -6,6 +6,25 @@ spielbar am Handy (quer oder hochkant), mit Gamepad oder Tastatur. Als App insta
 
 ▶ **Spielen:** https://drpeterkalmar.github.io/stuntbahn/
 
+## ✨ Stuntbahn 2: neue Grafik von Fast & Fable (seit 03.12.2026, Version 2.0.0)
+
+Die Stuntbahn bleibt das Spiel: Strecken, Steuerung, Physik, Fahrhilfen, Touch-Tasten, Kamera, Menüs und Ton. Neu ist der
+Knopf **„✨ Neue Grafik“** im Menü (Adresse `?ff=1`): Dann zeichnet der Renderer von **Fast & Fable** das Bild – Straße, Licht,
+Himmel, Gelände, Wald und Automodelle.
+
+- **Stand:** fahrbar ist die Strecke „Heulende Wirbelbahn“ (Code 4711, Sportlich, Gelände). Auf jeder anderen Strecke zeichnet
+  im neuen Modus weiter die Stuntbahn selbst, mit vereinfachter Grafik; „↩ Alle Strecken“ führt zurück zum vollen Spiel.
+- **Noch nicht im neuen Bild:** Gegner, Geist, Partikel, Minikarte, Cockpit. Das Laden dauert etwa eine Minute.
+- **Schalter:** `ffscale=0.3…1` interne Auflösung, `fffps=30` Bildrate deckeln, `ffq=0…3` Grafikstufe, `ffmodell=0…5` Automodell.
+- **Bauweise:** Der Zeichner läuft in einem iframe (`ff/proto/S2/out/index.html`, gebaut von `ff/proto/S2/build.mjs`); die
+  Stuntbahn übergibt je Bild Kamera, Auto-Pose und Räder (`src/ff/ffmodus.js`, `src/ff/ffmathe.js`). Notizen: `ff/notes/`.
+
+**Herkunft:** Fast & Fable stammt von Chris Benjaminsen ([compo.tv/w/fast-fable](https://compo.tv/w/fast-fable), Fassung 10,
+Spielversion 1.151). compo.tv erlaubt Remixe, wenn sie auf das Werk verweisen, auf dem sie aufbauen; der Verweis steht im Menü
+des neuen Modus, in den Credits und hier. Das Original liegt unverändert unter `ff/ref/`, die Änderungen sind eine Patch-Kette
+(`ff/proto/B4`, `B5`, `S1`, `S2`). Die Fassung 1.0.0 (Fast & Fable mit Stunts auf dem 8-km-Rundkurs) bleibt als Tag `v1.0.0`
+erhalten.
+
 ## Spielidee
 - Jede Strecke ist ein Rundkurs: alle **Checkpoints** der Reihe nach, dann über die Ziellinie.
 - Strecken entstehen aus **Code + Schwierigkeit** (z. B. `4711-2`): gleicher Code = gleiche Strecke,

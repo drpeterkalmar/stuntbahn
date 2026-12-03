@@ -56,6 +56,9 @@ for d in ['vendor']:
     for dp, dn, fn in os.walk(os.path.join(ROOT, d)):
         for f in sorted(fn):
             if not f.startswith('.'): hashed.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))
+# 2.0: die gebaute F&F-Seite und ihre Welt (?ff=1) – nicht vorab, aber im Hash (wie vendor/)
+for f in ['ff/proto/S2/out/index.html', 'ff/proto/S2/out/world.json']:
+    if os.path.isfile(os.path.join(ROOT, f)): hashed.append(f)
 hashed = sorted(set(hashed))
 h = hashlib.sha256()
 for f in hashed:

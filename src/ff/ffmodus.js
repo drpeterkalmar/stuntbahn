@@ -81,7 +81,7 @@ export function ffStart(ctx) {
     const env = ctx.env;
     // andere Strecke (oder Welt passt nicht): Rückfall auf den klassik-Zeichner, auch während F&F noch lädt
     ST.passt = !!env && env.meta.key === KEY && !ST.err;
-    if (env && !ST.passt) { zeigen(false, `F&F-Welt nur für ${KEY} – hier zeichnet klassik`); cut = true; return false; }
+    if (env && !ST.passt) { zeigen(false, KEY === '4711-2-gp' ? 'Neue Grafik nur auf Strecke 4711 – sonst „↩ Alle Strecken“' : `F&F-Welt nur für ${KEY} – hier zeichnet klassik`); cut = true; return false; }
     if (!ST.bereit) {
       if (!S2 || !S2.bereit()) { laden(); return true; }   // F&F lädt noch: klassik zeichnet nicht (GPU frei fürs Laden)
       init();

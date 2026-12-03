@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '4d7f8c4e7c';
+const VERSION = '1a70b5995f';
 const CACHE = 'stuntbahn-' + VERSION;
 const ASSETS = [
   './',
@@ -75,6 +75,8 @@ const ASSETS = [
   'src/core/glatt.js',
   'src/core/showspeed.js',
   'src/core/util.js',
+  'src/ff/ffmathe.js',
+  'src/ff/ffmodus.js',
   'src/game/action.js',
   'src/game/cinecam.js',
   'src/game/ghost.js',
@@ -210,7 +212,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  if (req.mode === 'navigate') {
+  // 2.0: Dokumente unter ff/ (iframe des F&F-Zeichners, ?ff=1) sind eigene Seiten – sie laufen unten durch wie jede Datei
+  // (Cache dieser Version, sonst Netz). Vorher bekam jede Navigation die Spielseite, das iframe hätte das Spiel in sich geladen.
+  if (req.mode === 'navigate' && url.pathname.indexOf('/ff/') < 0) {
     e.respondWith(caches.match('index.html', { cacheName: CACHE }).then((r) => r || fetch(req)));
     return;
   }

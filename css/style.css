@@ -473,6 +473,8 @@ body[data-orient="hoch"] #cine .cskip { top: auto; bottom: max(16px, calc(var(--
 .themegrid .themeopt span { font-size: 12px; opacity: 0.8; font-weight: normal; }
 .themegrid .themeopt.on { background: #ff6a2a; border-color: #ff9a6a; color: #fff; }
 #menu .themebtn { white-space: normal; line-height: 1.2; }
+#menu .ffbtn { background: linear-gradient(180deg, #7a5cff, #4b32c8); border: 1px solid #a996ff; font-weight: 800; box-shadow: 0 4px 14px #5b3fe055; }
+#menu .ffcredit { font-size: 11px; line-height: 1.2; opacity: .8; margin-top: -4px; }
 #menu .tthema { opacity: 0.85; }
 #menu .tmeta .nb { white-space: nowrap; }
 
