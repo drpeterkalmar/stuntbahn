@@ -413,8 +413,8 @@ const S1P = [
     zweck: 'Schriftzug auf dem Startportal (Textur-Atlas, Feld gname) – wie Patch B3 der Remix-Kette src/patches.mjs' },
   { id: 'S1-M4', file: 'main', find: 'xS=[375,1150,200,880,200,460,150,400]', replace: 'xS=' + SBQ + '&&SBWD.xS||[375,1150,200,880,200,460,150,400]',
     zweck: 'Sichtweiten der Kacheln (Statik 1150 m, Vegetation 880 m, Kamera-Keil jE): im Fremdmodus aus SBWD.xS – die klassik-Welt ist 1,44 km groß, die Übersicht sieht sonst nur den halben Wald' },
-  { id: 'S1-M5', file: 'main', find: 'Pi=("object"==typeof _?_:[0,0,0,0,0,0])', replace: 'Pi=(' + SBQ + '&&SBWD.noCenter?[0,0,0,0,0,0]:"object"==typeof _?_:[0,0,0,0,0,0])',
-    zweck: 'Straßen-Shader: doppelte gelbe Mittellinie (Breiten aus dem ws-Global _ = [.045,.145,.07,.2,.55,.7], im Fremdmodus von B5 nicht erfasst) bei SBWD.noCenter aus – Rennbahn ohne Gegenverkehr' },
+  { id: 'S1-M5', file: 'main', find: 'Pi=("object"==typeof _?_:[0,0,0,0,0,0])', replace: 'Pi=(' + SBQ + '&&SBWD.noCenter?[-1,-1,-1,-1,-1,-1]:"object"==typeof _?_:[0,0,0,0,0,0])',
+    zweck: 'Straßen-Shader: doppelte gelbe Mittellinie (Breiten aus dem ws-Global _ = [.045,.145,.07,.2,.55,.7], im Fremdmodus von B5 nicht erfasst) bei SBWD.noCenter aus – Rennbahn ohne Gegenverkehr. Band bei −1 m statt Breite 0: band(x,0,0,w) ergibt bei x = 0 noch 0,25 (dünne gelbe Linie, Foto s1_start_v3)' },
   { id: 'S1-S3', file: 'shell', find: '<title>Fast &amp; Fable</title>', replace: '<title>Stuntbahn S1 – klassik-Strecke im F&amp;F-Renderer</title>', zweck: 'Titel (statt B4-S3)' },
 ];
 const PB4 = JSON.parse(rd(path.join(FF, 'proto', 'B4', 'patches.json'))).filter((p) => p.id !== 'B4-S3');
@@ -463,7 +463,7 @@ syn.inline = ni + ' Inline-Skripte geparst';
   try {
     const ref = run(rd(path.join(FF, 'ref', 'main.min.js')), undefined), q0 = run(src.main, undefined), q1 = run(src.main, SBWD);
     syn.shader = { wsGlobals: Object.keys(G).filter((k) => G[k] !== undefined).join(','), ohneSBWD_gleich: q0 === ref, mittellinieOhneSBWD: ref.includes('yl=BD(a,mix(mix(0.045,0.070,br)'),
-      leitlinienAus: q1.includes('step(fract(s/12.),.28)*wide*0.'), rasterAus: q1.includes('if(gb*0.>mk)'), mittellinieAus: q1.includes('yl=BD(a,mix(mix(0.000,0.000,br),0.000,cu)'),
+      leitlinienAus: q1.includes('step(fract(s/12.),.28)*wide*0.'), rasterAus: q1.includes('if(gb*0.>mk)'), mittellinieAus: q1.includes('yl=BD(a,mix(mix(-1.000,-1.000,br),-1.000,cu),mix(mix(-1.000,-1.000,br),-1.000,cu)'),
       zonenAus: q1.includes('float cu=0.,'), randlinienOhneFenster: q1.includes('float wide=smoothstep(5.,7.,hw)*1.'), ueberwegAus: q1.includes('float xn=s-1e6;') };
     for (const k of ['ohneSBWD_gleich', 'mittellinieOhneSBWD', 'leitlinienAus', 'rasterAus', 'mittellinieAus', 'zonenAus', 'randlinienOhneFenster', 'ueberwegAus'])
       if (!syn.shader[k]) ERR.push('Shader-Probe ' + k + ': ' + JSON.stringify(syn.shader));

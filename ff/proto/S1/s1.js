@@ -81,9 +81,14 @@
   S.setView = function (v) {
     view = S.view = v;
     S.frames = 0;
+    S.held = 0;
     S.cutNext = 1;
     return !!(W && W.views[v]);
   };
+  /* GPU schonen (rog fiel bei Dauerlast aus): während des Weltaufbaus nur jedes 6. Bild zeichnen, nach `hold` fertigen Bildern
+     (Standard 80; TAA ist dann eingeschwungen) gar nicht mehr – das letzte Bild bleibt stehen und wird fotografiert. */
+  S.hold = Q.has("hold") ? +Q.get("hold") : 80;
+  S.held = 0;
 
   function go() {
     if (started || !W || !FFR.ok) return;
@@ -197,9 +202,17 @@
         S.phase = "bereit";
         S.weltMs = Math.round(performance.now() - S.t0);
         S.frames = 0;
+        S.cutNext = 1;
+      }
+      S.skip = (S.skip || 0) + 1;
+      if ((S.phase == "welt" && S.total > 0 && S.skip % 6) || (S.phase == "bereit" && S.hold > 0 && S.frames >= S.hold)) {
+        S.held = S.phase == "bereit" ? 1 : 0;
+        S.phase == "welt" && performance.now() - S.t0 > 180e3 && fail("welt", "nach 180 s nicht vollständig (Kacheln " + done + "/" + S.chunks + ", Gelände " + S.terrain + ")");
+        S.phase != "fehler" && requestAnimationFrame(tick);
+        return;
       }
       a = performance.now();
-      qa = FFR.frame({ dt: 1 / 60, time: tFix, cut: S.total == 0 || (S.phase == "bereit" && S.frames == 0) || S.cutNext, cam: camera(), cars: cars() });
+      qa = FFR.frame({ dt: 1 / 60, time: tFix, cut: S.total == 0 || S.cutNext, cam: camera(), cars: cars() });
       S.cutNext = 0;
       S.ms = 0.9 * S.ms + 0.1 * (performance.now() - a);
       S.tick.length < 12 && S.tick.push([Math.round(a - S.t0), Math.round(performance.now() - a), S.phase[0]]);

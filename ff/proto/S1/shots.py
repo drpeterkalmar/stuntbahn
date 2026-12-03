@@ -60,13 +60,15 @@ def main():
         rep['renderer'] = pg.evaluate(RENDERER)
         for i, v in enumerate(views):
             f = '%s%s%s.png' % (a.prefix, v, a.suffix)
+            if i:
+                time.sleep(3)  # GPU kurz ruhen lassen (die Seite zeichnet nach `hold` Bildern ohnehin nicht mehr)
             t1 = time.time()
             if i:
                 ok = pg.evaluate('(v)=>window.__s1&&__s1.setView(v)', v)
                 if not ok:
                     rep['fotos'].append({'view': v, 'fehler': 'unbekannte Ansicht'})
                     continue
-            cond = 'window.__s1 && (__s1.err || (__s1.view==%s && __s1.frames>%d))' % (json.dumps(v), a.frames)
+            cond = 'window.__s1 && (__s1.err || (__s1.view==%s && (__s1.held || __s1.frames>%d)))' % (json.dumps(v), a.frames)
             try:
                 pg.wait_for_function(cond, timeout=a.timeout * 1000, polling=500)
                 wait = 'ok'
