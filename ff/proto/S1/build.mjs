@@ -381,6 +381,8 @@ const S1P = [
     zweck: 'Straßen-Shader: F&F-Startraster-Kästen (4 Spuren, 8 m) aus; die Startlinie selbst (cq) bleibt; klassik stellt versetzt in 2 Spuren auf' },
   { id: 'S1-M3', file: 'main', find: 'e.fillText("FAST & FABLE",840,961,348)', replace: 'e.fillText("STUNTBAHN",840,961,348)',
     zweck: 'Schriftzug auf dem Startportal (Textur-Atlas, Feld gname) – wie Patch B3 der Remix-Kette src/patches.mjs' },
+  { id: 'S1-M4', file: 'main', find: 'xS=[375,1150,200,880,200,460,150,400]', replace: 'xS=' + SBQ + '&&SBWD.xS||[375,1150,200,880,200,460,150,400]',
+    zweck: 'Sichtweiten der Kacheln (Statik 1150 m, Vegetation 880 m, Kamera-Keil jE): im Fremdmodus aus SBWD.xS – die klassik-Welt ist 1,44 km groß, die Übersicht sieht sonst nur den halben Wald' },
   { id: 'S1-S3', file: 'shell', find: '<title>Fast &amp; Fable</title>', replace: '<title>Stuntbahn S1 – klassik-Strecke im F&amp;F-Renderer</title>', zweck: 'Titel (statt B4-S3)' },
 ];
 const PB4 = JSON.parse(rd(path.join(FF, 'proto', 'B4', 'patches.json'))).filter((p) => p.id !== 'B4-S3');
@@ -399,7 +401,7 @@ log(`Patches: ${rep.filter((r) => r.ersatz).length}/${rep.length} angewendet (B4
 fs.writeFileSync(path.join(HERE, 'patches.json'), JSON.stringify(S1P.map((p) => ({ id: p.id, file: p.file, find: p.find, replace: p.id === 'S1-W0' ? '(Text von ff/proto/S1/s1_jobs.js zwischen /*S1*/ und /*S1 Ende*/)' : p.replace, count: 1, zweck: p.zweck })), null, 1) + '\n');
 
 /* ======================================================================================== 4. Seite */
-const SBWD = { rd: [-1e5, -1e5], sl: world.sbwd.startS - 68, O: [], W: [], noBr: 1, far: 0, noLanes: 1, noGrid: 1, chunks: {} };
+const SBWD = { rd: [-1e5, -1e5], sl: world.sbwd.startS - 68, O: [], W: [], noBr: 1, far: 0, noLanes: 1, noGrid: 1, xS: [375, 2000, 200, 1600, 200, 460, 150, 400], chunks: {} };
 const sbwdTxt = '/* S1: SBWD muss VOR main.min.js stehen (Shader-Templates und Uniform-Caches, B5 §7). sl = Startlinie (klassik start.s + S0) − 68 */\nvar SBWD=' + JSON.stringify(SBWD) + ';';
 const ffb = rd(path.join(FF, 'proto', 'B4', 'ffb.js')), s1 = rd(path.join(HERE, 's1.js'));
 const parts = { sbwd: sbwdTxt, ws: src.ws, ffb, main: src.main, s1 };

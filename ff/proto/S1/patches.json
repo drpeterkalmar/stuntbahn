@@ -40,6 +40,14 @@
   "zweck": "Schriftzug auf dem Startportal (Textur-Atlas, Feld gname) – wie Patch B3 der Remix-Kette src/patches.mjs"
  },
  {
+  "id": "S1-M4",
+  "file": "main",
+  "find": "xS=[375,1150,200,880,200,460,150,400]",
+  "replace": "xS=\"object\"==typeof SBWD&&SBWD&&SBWD.xS||[375,1150,200,880,200,460,150,400]",
+  "count": 1,
+  "zweck": "Sichtweiten der Kacheln (Statik 1150 m, Vegetation 880 m, Kamera-Keil jE): im Fremdmodus aus SBWD.xS – die klassik-Welt ist 1,44 km groß, die Übersicht sieht sonst nur den halben Wald"
+ },
+ {
   "id": "S1-S3",
   "file": "shell",
   "find": "<title>Fast &amp; Fable</title>",
