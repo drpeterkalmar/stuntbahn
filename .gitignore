@@ -86,3 +86,8 @@ tests/shots/n43/*.png
 # Spielspaß-Prüfung (n1): Einzelbilder und Blind-Kopien bleiben lokal; Collagen, Spuren, HUD-Vergleich kommen ins Repo
 tests/spass/shots/**/*.png
 tests/spass/shots/richter/blind*/
+
+# F&F-Backend: lesbare Fassungen des Originals (aus ff/ref ableitbar), Prototypen-Ausgaben
+ff/notes/pretty/
+ff/proto/**/out/
+ff/dev.html
