@@ -13,7 +13,8 @@ window.S2 = {
   grab: function () { __s2.png = 'data:image/png;base64,'; return 1; },
   frame: function (o) {
     __s2.frames++;
-    if (rec.length < 3000) rec.push(JSON.parse(JSON.stringify({ t: performance.now(), dt: o.dt, cut: o.cut, cam: o.cam, env: o.env, cars: (o.cars || []).map(function (c) { return { id: c.id, model: c.model, lack: c.lack, body: Array.from(c.body), raeder: c.raeder, v: c.v, brake: c.brake, shadow: c.shadow }; }) })));
+    if (rec.length >= 600) rec.shift();
+    rec.push(JSON.parse(JSON.stringify({ t: performance.now(), dt: o.dt, cut: o.cut, cam: o.cam, env: o.env, cars: (o.cars || []).map(function (c) { return { id: c.id, model: c.model, lack: c.lack, body: Array.from(c.body), raeder: c.raeder, v: c.v, brake: c.brake, shadow: c.shadow }; }) })));
     return { ms: 0.1, gpu: 0 };
   },
 };

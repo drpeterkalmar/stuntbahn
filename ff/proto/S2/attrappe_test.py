@@ -43,7 +43,12 @@ def main():
         pg.on('pageerror', lambda e: errsA.append(str(e)[:300]))
         pg.goto(base + '?nosw&seed=4711&d=2&g=1&p=1&q=0&startprobe=0&autopilot=0', wait_until='domcontentloaded', timeout=60000)
         pg.wait_for_function('window.__app && __app.ready', timeout=240000, polling=500)
-        f1 = pg.evaluate('__app.frames'); time.sleep(1.5); f2 = pg.evaluate('__app.frames')
+        f1 = pg.evaluate('__app.frames')
+        try:
+            pg.wait_for_function('__app.frames > %d' % (f1 + 2), timeout=90000, polling=500)   # SwiftShader: ein klassik-Bild dauert Sekunden
+        except Exception:
+            pass
+        f2 = pg.evaluate('__app.frames')
         A = pg.evaluate("({ff: typeof window.__ff, ifr: !!document.getElementById('ffbild'), url: location.search, key: __game.env.meta.key})")
         rep['A'] = {**A, 'frames': [f1, f2], 'pageerror': errsA}
         pruef('A ohne ?ff=1: kein iframe, kein __ff', A['ff'] == 'undefined' and not A['ifr'], A)
@@ -81,9 +86,13 @@ def main():
         T = pg.evaluate("""(()=>{const t=document.getElementById('touch');return {touch:t?getComputedStyle(t).display:null,halves:[...document.querySelectorAll('#touch .half')].map(e=>getComputedStyle(e).display)}})()""")
         rep['touch'] = T
         pruef('B Touch-Tasten sichtbar', T['touch'] not in (None, 'none'), T)
+        # anhalten, damit letztes Bild und Physikstand zusammenpassen (eingefroren: Pose = car.pos ohne Zwischenbild)
+        pg.evaluate('__game.freeze(true)')
+        n0 = pg.evaluate("document.getElementById('ffbild').contentWindow.__s2.frames")
+        pg.wait_for_function("document.getElementById('ffbild').contentWindow.__s2.frames > %d" % (n0 + 3), timeout=30000, polling=100)
         M = pg.evaluate('__ff.mess()')
         R = pg.evaluate("document.getElementById('ffbild').contentWindow.__rec.slice(-400)")
-        car = pg.evaluate('(()=>{const c=__game.race.car;return {p:[c.pos.x,c.pos.y,c.pos.z],u:[c.frame.u.x,c.frame.u.y,c.frame.u.z]}})()')
+        car = pg.evaluate('(()=>{const c=__game.race.car,q=c.q;return {p:[c.pos.x,c.pos.y,c.pos.z],u:[2*(q.x*q.y-q.w*q.z),1-2*(q.x*q.x+q.z*q.z),2*(q.y*q.z+q.w*q.x)]}})()')   # oben = Lage-y-Achse
         rep['mess'] = M
         pruef('B Bilder an F&F übergeben', len(R) > 30, len(R))
         mit = [x for x in R if x['cars']]
@@ -107,17 +116,18 @@ def main():
         O, Z = b[12:15], b[8:11]
         # Ursprung = car.pos + oben · (−0,54) (Physikstand und letztes Bild liegen ≤ 1 Bild auseinander)
         diff = [O[i] - (car['p'][i] - 0.5395 * car['u'][i]) for i in range(3)]
-        pruef('B Ursprung ≈ car.pos − 0,54·oben (< 1,5 m, ein Bild Versatz)', math.sqrt(sum(v * v for v in diff)) < 1.5, diff)
+        pruef('B Ursprung = car.pos − 0,5395·oben (eingefroren, < 2 cm)', math.sqrt(sum(v * v for v in diff)) < 0.02, diff)
         hinter = -sum((cam['pos'][i] - O[i]) * Z[i] for i in range(3))
         pruef('B Kamera hinter dem Auto (Verfolger, > 2 m)', hinter > 2, hinter)
         rd = last['cars'][0]['raeder']
         pruef('B 4 Räder mit o/i/t', isinstance(rd, list) and len(rd) == 4 and all(set(w) >= {'o', 'i', 't'} for w in rd), rd)
         sp = [w['i'] for w in mit[-1]['cars'][0]['raeder']]
-        sp0 = [w['i'] for w in mit[-30]['cars'][0]['raeder']]
+        sp0 = [w['i'] for w in mit[-60]['cars'][0]['raeder']]
         pruef('B Räder rollen vorwärts (Abrollwinkel wächst)', all(sp[i] > sp0[i] for i in range(4)), [sp0, sp])
         pruef('B Messwerte (km/h, Bahnmeter)', (M.get('kmh') or 0) > 20 and (M.get('bahnmeter') or 0) > 20, M)
         pruef('B keine Seitenfehler', not errsB and not pg.evaluate('window.__errors||[]'), errsB + pg.evaluate('window.__errors||[]'))
         rep['beispiel'] = last
+        pg.evaluate('__game.freeze(false)')
         cx.close()
         br.close()
     srv.shutdown()
