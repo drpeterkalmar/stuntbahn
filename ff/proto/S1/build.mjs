@@ -309,20 +309,37 @@ const views = {};
   views.start = { pos: V3.add(V3.add(P, V3.mul(f, -11)), V3.mul(u, 3.0)), tg: V3.add(V3.add(P, V3.mul(f, 2)), V3.mul(u, 4.0)), up: [0, 1, 0], fovY: 0.95, info: 'Verfolgerkamera hinter Startplatz 1' };
 }
 function pieceRange(typ, prefer) { const ps = piecesOf(typ); if (!ps.length) return null; const p = prefer != null && ps.includes(prefer) ? prefer : ps[0]; const idx = []; for (let i = 0; i < LN; i++) if (LST[i] === p) idx.push(i); return { p, idx }; }
-{ // kurve: Kurve mit Gelände – die Kurve, hinter der das Gelände am stärksten ansteigt; Kamera innen, erhöht, Blick nach außen
+// Bildlage eines Punkts (NDC −1..1, Bild 16:9) und Rahmen mehrerer Linienpunkte; Sichtprüfung gegen das Gelände-Raster
+function ndc(v, P, aspect = 16 / 9) {
+  const f = V3.nrm(V3.sub(v.tg, v.pos)), r = V3.nrm(V3.crs(f, [0, 1, 0])), u = V3.crs(r, f), q = V3.sub(P, v.pos), z = V3.dot(q, f), t = Math.tan(v.fovY / 2);
+  return [V3.dot(q, r) / (z * t * aspect), V3.dot(q, u) / (z * t), z];
+}
+function frameOf(v, idxs) {
+  const F = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, zmin: 1e9 };
+  for (const i of idxs) { const [x, y, z] = ndc(v, lp(i)); F.x0 = Math.min(F.x0, x); F.x1 = Math.max(F.x1, x); F.y0 = Math.min(F.y0, y); F.y1 = Math.max(F.y1, y); F.zmin = Math.min(F.zmin, z); }
+  return F;
+}
+function occl(v, P) { for (let k = 1; k < 120; k++) { const t = k / 120, q = V3.add(v.pos, V3.mul(V3.sub(P, v.pos), t)); if (t < 0.97 && Math.abs(q[0]) < EXT && Math.abs(q[2]) < EXT && hAt(H, q[0], q[2]) > q[1] + 0.5) return 1; } return 0; }
+{ // kurve: lange Kurve (turnL/bank) mit dem stärksten Geländeanstieg dahinter (+ Wasser in der Nähe); Kamera innen, erhöht,
+  // Abstand so, dass die Kurve samt 20 m Gerade je Seite ins Bild passt (|x| ≤ 0,85), Blick nach außen über die Kurve
   let best = null;
-  for (const typ of ['turnL', 'turnS', 'bank', 'spiral']) for (const p of piecesOf(typ)) {
-    const R = pieceRange(typ, p), a = lp(R.idx[0]), b = lp(R.idx[R.idx.length - 1]), m = lp(R.idx[R.idx.length >> 1]), M = V3.mul(V3.add(a, b), 0.5);
+  for (const typ of ['turnL', 'bank']) for (const p of piecesOf(typ)) {
+    const R = pieceRange(typ, p), i0 = R.idx[0], i1 = R.idx[R.idx.length - 1], a = lp(i0), b = lp(i1), m = lp(R.idx[R.idx.length >> 1]), M = V3.mul(V3.add(a, b), 0.5);
     let out = V3.sub(m, M); out[1] = 0; if (Math.hypot(out[0], out[2]) < 1) continue; out = V3.nrm(out);
-    const hOut = [80, 120, 160].map((d) => hAt(H, m[0] + out[0] * d, m[2] + out[2] * d) - m[1]), hIn = hAt(H, m[0] - out[0] * 70, m[2] - out[2] * 70) - m[1];
-    const score = Math.min(...hOut) - Math.max(0, hIn + 5) - (typ === 'bank' ? 99 : 0); // Steilkurve: von innen sieht man nur die Fahrbahnfläche schräg
-    if (!best || score > best.score) best = { score, typ, R, m, out, hIn };
+    const ext = []; for (let i = Math.max(0, i0 - 10); i <= Math.min(LN - 1, i1 + 10); i++) ext.push(i);
+    let v = null, D;
+    for (D = 60; D <= 200; D += 5) {
+      v = { pos: V3.add(V3.add(m, V3.mul(out, -D)), [0, 0.32 * D, 0]), tg: V3.add(V3.add(m, V3.mul(out, 25)), [0, 2, 0]), up: [0, 1, 0], fovY: 0.8 };
+      const F = frameOf(v, ext); if (Math.max(-F.x0, F.x1) <= 0.85 && Math.max(-F.y0, F.y1) <= 0.8 && F.zmin > 0) break;
+    }
+    v.pos[1] = Math.max(v.pos[1], hAt(H, v.pos[0], v.pos[2]) + 3);
+    let occ = 0; for (let k = 0; k < ext.length; k += 3) occ += occl(v, lp(ext[k]));
+    const bg = [60, 100, 150].map((dd) => hAt(H, m[0] + out[0] * dd, m[2] + out[2] * dd) - m[1]);
+    const wat = waters.some((w) => Math.hypot(Math.max(w.x0, Math.min(w.x1, m[0])) - m[0], Math.max(w.z0, Math.min(w.z1, m[2])) - m[2]) < 150);
+    const score = Math.min(...bg) + (wat ? 6 : 0) - 3 * occ - (typ === 'bank' ? 30 : 0); // Steilkurve von innen: nur schräge Fahrbahnfläche
+    if (!best || score > best.score) best = { score, typ, R, v, D, bg, wat, occ };
   }
-  if (best) {
-    const { R, m, out } = best, cam = V3.add(m, V3.mul(out, -70));
-    cam[1] = Math.max(m[1] + 26, hAt(H, cam[0], cam[2]) + 16);
-    views.kurve = { pos: cam, tg: V3.add(V3.add(m, V3.mul(out, 25)), [0, 4, 0]), up: [0, 1, 0], fovY: 0.8, info: `Kurve „${best.typ}“ (Stück ${R.p}, s ${LS[R.idx[0]].toFixed(0)}–${LS[R.idx[R.idx.length - 1]].toFixed(0)}) von innen, Gelände dahinter steigt um ${best.score.toFixed(0)} m+` };
-  }
+  if (best) views.kurve = { ...best.v, info: `Kurve „${best.typ}“ (Stück ${best.R.p}, s ${LS[best.R.idx[0]].toFixed(0)}–${LS[best.R.idx[best.R.idx.length - 1]].toFixed(0)}) von innen aus ${best.D} m, Gelände dahinter +${Math.min(...best.bg).toFixed(0)}…${Math.max(...best.bg).toFixed(0)} m${best.wat ? ', Wasser in der Nähe' : ''}, verdeckt ${best.occ}` };
 }
 { // stunt: Looping von der Seite (sonst Sprung)
   const R = pieceRange('loop') || pieceRange('jump');
@@ -337,13 +354,26 @@ function pieceRange(typ, prefer) { const ps = piecesOf(typ); if (!ps.length) ret
     views.stunt = { pos, tg: ctr, up: [0, 1, 0], fovY: 0.8, info: `${pieceType[R.p]} (Stück ${R.p}) von der Seite, Höhe ${ymin.toFixed(1)}–${ymax.toFixed(1)} m` };
   }
 }
-{ // oben: Übersicht schräg von oben über der ganzen Strecke
+{ // oben: Übersicht schräg von Süden (Höhenwinkel 52°) auf die Mitte des Linien-Rahmens; Abstand so, dass die ganze Strecke ins Bild passt
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ys = 0;
   for (let i = 0; i < LN; i++) { x0 = Math.min(x0, LP[3 * i]); x1 = Math.max(x1, LP[3 * i]); z0 = Math.min(z0, LP[3 * i + 2]); z1 = Math.max(z1, LP[3 * i + 2]); ys += LP[3 * i + 1]; }
-  const c = [(x0 + x1) / 2, ys / LN, (z0 + z1) / 2], ext = Math.max(x1 - x0, z1 - z0);
-  views.oben = { pos: [c[0], c[1] + 0.78 * ext, c[2] + 0.62 * ext], tg: [c[0], c[1] - 20, c[2] - 0.05 * ext], up: [0, 1, 0], fovY: 0.9, info: 'Übersicht von oben (schräg von Süden)' };
+  const c = [(x0 + x1) / 2, ys / LN, (z0 + z1) / 2], el = 0.9, dir = [0, Math.sin(el), Math.cos(el)], all = [];
+  for (let i = 0; i < LN; i += 3) all.push(i);
+  let v = null, D;
+  for (D = 300; D <= 3000; D += 20) {
+    v = { pos: V3.add(c, V3.mul(dir, D)), tg: c.slice(), up: [0, 1, 0], fovY: 0.9 };
+    // Ziel so verschieben, dass der Rahmen der Strecke mittig liegt (zwei Schritte)
+    for (let k = 0; k < 2; k++) { const F = frameOf(v, all), f = V3.nrm(V3.sub(v.tg, v.pos)), r = V3.nrm(V3.crs(f, [0, 1, 0])), u = V3.crs(r, f), zt = D * Math.tan(v.fovY / 2);
+      const sh = V3.add(V3.mul(r, ((F.x0 + F.x1) / 2) * zt * 16 / 9), V3.mul(u, ((F.y0 + F.y1) / 2) * zt)); v.tg = V3.add(v.tg, sh); v.pos = V3.add(v.pos, sh); }
+    const F = frameOf(v, all); if (Math.max(-F.x0, F.x1, -F.y0, F.y1) <= 0.88) break;
+  }
+  views.oben = { ...v, info: `Übersicht schräg von Süden aus ${D} m (Höhenwinkel 52°)` };
 }
-for (const k in views) { const v = views[k]; v.pos = v.pos.map((q) => +q.toFixed(2)); v.tg = v.tg.map((q) => +q.toFixed(2)); }
+for (const k in views) {
+  const v = views[k], idx = []; for (let i = 0; i < LN; i += 2) idx.push(i);
+  v.pos = v.pos.map((q) => +q.toFixed(2)); v.tg = v.tg.map((q) => +q.toFixed(2));
+  const F = frameOf(v, idx.filter((i) => ndc(v, lp(i))[2] > 0)); v.rahmen = [F.x0, F.x1, F.y0, F.y1].map((q) => +q.toFixed(2)); // Bildrahmen aller Linienpunkte vor der Kamera
+}
 log('Kameras: ' + Object.entries(views).map(([k, v]) => `${k} (${v.info})`).join('; '));
 
 /* ---------- world.json ---------- */
