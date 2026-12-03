@@ -18,6 +18,7 @@ Bildprüfer angesehen. **[belegt: Lauf …]** heißt, ein Bau- oder Node-Lauf ha
 | `ff/proto/S1/s1.js` | Seitentreiber: lädt `world.json`, wartet auf `FFR.onready`, baut die Fahrbahn per `Os()` im Hauptthread, schickt `s1land` und die Kacheln (`sbchunk`) an die F&F-Worker, ruft je Bild `FFR.frame` mit fester Kamera und den Autos. Zustand in `window.__s1`. |
 | `ff/proto/S1/node_check.cjs` | Node-Probe ohne Browser: echter Worker-Text (`out/ws.js`) im vm, Jobs `s1land` und `sbchunk` mit den echten Weltdaten, Zählung von Vertices, Dreiecken, Materialien, NaN, Indexgrenzen. |
 | `ff/proto/S1/shots.py` | Fotoskript für den rog: ein Seitenaufbau, mehrere Ansichten (`__s1.setView`), je Foto Warten auf `__s1.frames > N`, Bericht mit Renderer, Konsole, Seitenfehler. Nutzt Server/Init aus `ff/tools/shot_gpu.py`. Chrome-Profil bleibt erhalten (GPU-Shader-Cache). |
+| `ff/proto/S1/fotos_rog.sh` | Server-seitig: rog erreichbar? → dort `origin/sb2` holen, bauen, `shots.py`, Fotos und Bericht per `scp` nach `ff/shots/`. |
 | `ff/proto/B4/ffb.js` | unverändert übernommen (FFR-Zeichner). |
 | `ff/proto/B5/custom_jobs.cjs`, `ff/proto/B5/patches.json` | unverändert übernommen (B5-Prelude mit `sbchunk`, `SBN`, `SBWD`-Schaltern). |
 
@@ -27,7 +28,7 @@ S1-Prelude) → `#ffb` → `#js` (main, gepatcht) → `#s1`. Alle sieben Inline-
 
 ### 2.1 Patch-Kette
 Alle Anker werden im jeweils aktuellen Text gezählt und müssen genau einmal vorkommen, der Ersatz danach ebenfalls. Ergebnis:
-**43/43 Patches** (B4 20 ohne B4-S3, B5 16, S1 7) [belegt: Lauf build.mjs, `out/build.json`].
+**44/44 Patches** (B4 20 ohne B4-S3, B5 16, S1 8) [belegt: Lauf build.mjs, `out/build.json`].
 
 | id | Datei | Wirkung |
 |---|---|---|
@@ -37,10 +38,16 @@ Alle Anker werden im jeweils aktuellen Text gezählt und müssen genau einmal vo
 | S1-M2 | main | Straßen-Shader: F&F-Startraster-Kästen (`gb`) bei `SBWD.noGrid` aus; die Startlinie bleibt. |
 | S1-M3 | main | Schriftzug des Startportals im Textur-Atlas „FAST & FABLE“ → „STUNTBAHN“ (wie Patch B3 der Remix-Kette). |
 | S1-M4 | main | Sichtweiten der Kacheln (`xS`, Statik 1150 m, Vegetation 880 m) im Fremdmodus aus `SBWD.xS` (2000/1600 m). |
+| S1-M5 | main | Doppelte gelbe Mittellinie aus: ihre Breiten kommen aus dem ws-Global `_` (`[.045,.145,.07,.2,.55,.7]`), das B5 nicht erfasst. |
 | S1-S3 | shell | Seitentitel. |
 
-Shader-Probe beim Bau: der Shader-Abschnitt von main wird in Node mit und ohne `SBWD` ausgewertet. Ohne `SBWD` ist der Shader-Text
-byte-gleich zum Original, mit `SBWD` sind Leitlinien und Startraster aus [belegt: Lauf build.mjs, `syntax.shader`].
+Shader-Probe beim Bau: der Shader-Abschnitt von main wird in Node mit und ohne `SBWD` ausgewertet, und zwar mit den Kurs-Globals,
+die der ws-Text in der Seite vor main anlegt (`_`, `W`, `O`, `E`, `q`, `U`; dafür läuft der ws-Text einmal im vm). Ohne `SBWD` ist der
+Shader-Text byte-gleich zum Original (mit gelber Mittellinie); mit `SBWD` sind Leitlinien, Startraster, Mittellinie, Kurs-Zonen der
+Mittellinie und Fußgängerüberwege aus, die weißen Randlinien gelten auf ganzer Länge [belegt: Lauf build.mjs, `syntax.shader`].
+Die erste Fassung der Probe lief ohne ws-Globals und zeigte die Mittellinie fälschlich als „aus“; das Foto vom rog zeigte sie
+[belegt: Foto `s1_start_diag1.png`, Pixelzählung: 3105 gelbe Pixel in einer Doppellinie]. Daher S1-M5.
+URL-Schalter zum Gegenprüfen: `spuren=1`, `mitte=1`, `raster=1` schalten die drei Markierungen wieder ein (wirken beim Laden).
 
 ## 3. Datenweg je Weltteil
 
@@ -102,7 +109,25 @@ Geländeanstieg dahinter (turnS, Stück 40, s 2372–2402), von innen erhöht; `
 
 ## 6. Offene Punkte für den nächsten Schritt (fahrbarer Probelink: klassik-Schleife ruft FFR.frame)
 
-@@OFFEN@@
+1. **Welt-Umbau in den Browser holen.** Heute rechnet `build.mjs` in Node aus dem klassik-Export die Weltdaten (Fahrbahn-v7,
+   Absenkung und Prüfung des Geländes, Kacheln, Bäume, Autos, Kameras). Klassik erzeugt Strecken zur Laufzeit; der Umbau muss
+   also als Browser-Modul neben `src/` laufen (Eingabe = dieselben Daten, die `dump.mjs` exportiert). In Node dauert er ohne
+   Export rund 1,5–6 s je nach Last [belegt: Lauf build.mjs, `ms`]; im Browser in einen Worker legen.
+2. **Je Bild aus der klassik-Schleife:** Auto-Pose (Karosseriematrix X links/Y oben/Z vorn, Ursprung Boden/Achsmitte),
+   Lenkwinkel, Raddrehung und Federweg aus der klassik-Physik an `FFR.frame({cars})`; klassik-Verfolgerkamera als
+   `{pos, quat, fovY}`; der three.js-Zeichner von klassik bleibt aus. Physik, Steuerung, Strecken bleiben klassik.
+3. **Ladezeit.** Auf dem rog dauerten Shader/Atlas/Automodelle bis `FFR.onready` 30,7 s und die Welt (Gelände + 81 Kacheln
+   mit 10 098 Bäumen über 6 Worker) weitere 28,6 s [belegt: Lauf rog, `__s1.ffr`, `__s1.weltMs`]. Für ein Spiel: Kacheln nach
+   Abstand zur Startaufstellung nachladen, Bäume fern nur als LOD, Chrome-Shader-Cache nutzen (zweiter Aufruf messen).
+4. **Steile Fahrbahn (Looping) hat nur Beton-Material in Asphaltfarbe**, keine Randlinien/Randsteine, sichtbarer Wechsel an der
+   Grenze ny = 0,5 zwischen Straßen-Shader und Statik möglich. Besser: Asphalt-Zweig im Objekt-Shader oder ein rd-Pfad mit
+   richtigen Normalen (B2 §5).
+5. **Naht Start/Ziel:** s springt bei der Ziellinie von 4001 auf 1000 (S0). Im Straßen-Shader hängen Rauschen und Flicken an s;
+   an der Naht kann ein Muster-Sprung sichtbar sein [abgeleitet, nicht fotografiert].
+6. **Kontaktschatten** gibt es nur auf der rd-Fahrbahn; auf Statik (Looping, Rampen, Bauwerke) nur Schattenkarten.
+7. **Bäume** nur im Nahraster (±715 m) und bis 160 m von der Fahrlinie (10 098 von 14 080); der Fernring hat keinen Wald.
+8. **Deko:** klassik-`platzierungen.deko` und Sprung-Hindernisse über den F&F-Modellbaukasten (Leitplanke, Reifenstapel,
+   Lampen) sind noch nicht abgebildet; Checkpoint-Tore bleiben klassik-Stahl.
 
 ## 7. Bedienung
 
@@ -110,11 +135,11 @@ Geländeanstieg dahinter (turnS, Stück 40, s 2372–2402), von innen erhöht; `
 # Server (Bau + Node-Probe)
 nice -n 10 node --max-old-space-size=700 ff/proto/S1/build.mjs            # erzeugt den Export selbst (dump.mjs)
 nice -n 10 node --max-old-space-size=700 ff/proto/S1/node_check.cjs --n 5
-# rog (PowerShell)
+# Fotos (nach commit + push): rog holt origin/sb2, baut, fotografiert alle Ansichten in einem Seitenaufbau, scp zurück
+ff/proto/S1/fotos_rog.sh start,kurve,stunt,oben            # -> ff/shots/s1_<ansicht>.png + s1_bericht.json
+# dasselbe von Hand (rog, PowerShell)
 cd $env:USERPROFILE\dev\stuntbahn-sb2; git pull --quiet; node ff/proto/S1/build.mjs
 python ff/proto/S1/shots.py --views start,kurve,stunt,oben --frames 120 --prefix ff/shots/s1_
-# zurückholen
-scp -q 'rog:dev/stuntbahn-sb2/ff/shots/s1_*.png' ff/shots/
 ```
 URL-Schalter von `out/index.html`: `view=start|kurve|stunt|oben`, `look=0..12` (1 = SUMMER DAY), `q=0..3`, `aa=0|1`, `t=` (Shader-Zeit),
 `cam=x,y,z,tx,ty,tz[,fovY]`, `trees=0..1` (Anteil der Bäume), `world=datei.json`.
