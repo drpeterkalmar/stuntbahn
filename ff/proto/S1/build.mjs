@@ -258,6 +258,7 @@ const B = X.platzierungen.baeume, BX = arr(B.x), BZ = arr(B.z), BS = arr(B.s), B
 const TREES = [[[16, 0.42], [10, 0.67], [1, 0.85], [6, 0.95], [18, 1]], [[14, 0.45], [10, 0.6], [1, 0.8], [0, 1]]];
 const pick = (tab, r) => { for (const [t, p] of tab) if (r < p) return t; return tab[tab.length - 1][0]; };
 const treeStat = { gesamt: BX.length, gesetzt: 0, zuWeit: 0, aufStrasse: 0, imWasser: 0, aussen: 0, lod: [0, 0, 0], typen: {} };
+const TREEPOS = []; // x, y, z, scale je gesetztem Baum (Sichtprüfung der Kameras)
 for (let i = 0; i < BX.length; i++) {
   const x = BX[i], z = BZ[i];
   if (Math.abs(x) > EXT - 5 || Math.abs(z) > EXT - 5) { treeStat.aussen++; continue; }
@@ -271,6 +272,7 @@ for (let i = 0; i < BX.length; i++) {
   const scale = (0.85 + (0.45 * (BS[i] - 0.75)) / 1.25) * (lod === 2 ? 1.1 : 1);
   tileGet(tileOf(x, z)).props.push({ tree: typ, x: +x.toFixed(2), y: +(y - 0.15).toFixed(2), z: +z.toFixed(2), scale: +scale.toFixed(3), lod, hq: dl < 15 ? 1 : 0 });
   tileGet(tileOf(x, z)).nTrees++;
+  TREEPOS.push(x, y, z, scale);
   treeStat.gesetzt++; treeStat.lod[lod]++; treeStat.typen[typ] = (treeStat.typen[typ] || 0) + 1;
 }
 log('Bäume: ' + JSON.stringify(treeStat));
@@ -320,38 +322,74 @@ function frameOf(v, idxs) {
   return F;
 }
 function occl(v, P) { for (let k = 1; k < 120; k++) { const t = k / 120, q = V3.add(v.pos, V3.mul(V3.sub(P, v.pos), t)); if (t < 0.97 && Math.abs(q[0]) < EXT && Math.abs(q[2]) < EXT && hAt(H, q[0], q[2]) > q[1] + 0.5) return 1; } return 0; }
-{ // kurve: lange Kurve (turnL/bank) mit dem stärksten Geländeanstieg dahinter (+ Wasser in der Nähe); Kamera innen, erhöht,
-  // Abstand so, dass die Kurve samt 20 m Gerade je Seite ins Bild passt (|x| ≤ 0,85), Blick nach außen über die Kurve
+// Bäume in den Sichtlinien: Baum = senkrechter Zylinder (Radius 3,5 m × scale, Höhe 22 m × scale) – zählt Bäume, die eine der
+// Sichtlinien Kamera -> Punkt schneiden, dazu Bäume näher als 10 m an der Kamera
+function treeBlock(v, pts) {
+  let x0 = v.pos[0], x1 = v.pos[0], z0 = v.pos[2], z1 = v.pos[2];
+  for (const P of pts) { x0 = Math.min(x0, P[0]); x1 = Math.max(x1, P[0]); z0 = Math.min(z0, P[2]); z1 = Math.max(z1, P[2]); }
+  const hit = new Set();
+  for (let t = 0; t < TREEPOS.length; t += 4) {
+    const tx = TREEPOS[t], ty = TREEPOS[t + 1], tz = TREEPOS[t + 2], sc = TREEPOS[t + 3], R = 3.5 * sc, top = ty + 22 * sc;
+    if (tx < x0 - R || tx > x1 + R || tz < z0 - R || tz > z1 + R) continue;
+    if (Math.hypot(tx - v.pos[0], tz - v.pos[2]) < 10 + R && v.pos[1] < top + 3) { hit.add(t); continue; }
+    for (const P of pts) {
+      const dx = P[0] - v.pos[0], dz = P[2] - v.pos[2], L2 = dx * dx + dz * dz; if (L2 < 1) continue;
+      let u = ((tx - v.pos[0]) * dx + (tz - v.pos[2]) * dz) / L2; if (u <= 0.02 || u >= 0.98) continue;
+      const qx = v.pos[0] + u * dx, qz = v.pos[2] + u * dz, qy = v.pos[1] + u * (P[1] - v.pos[1]);
+      if (Math.hypot(tx - qx, tz - qz) < R && qy < top && qy > ty - 1) { hit.add(t); break; }
+    }
+  }
+  return hit.size;
+}
+const SUN = V3.nrm([0.45, 0, 0.4]); // F&F LOOKS[1] SUMMER DAY sd = [.45,.8,.4] (waagrecht): Blick weg von der Sonne = Licht von hinten
+{ // kurve: lange Kurve (turnL/bank) mit Gelände dahinter (+ Wasser in der Nähe); Kamera erhöht auf der Innen- oder Außenseite,
+  // Abstand so, dass die Kurve samt 20 m Gerade je Seite ins Bild passt (|x| ≤ 0,85); keine Bäume in den Sichtlinien, Sonne möglichst von hinten
   let best = null;
   for (const typ of ['turnL', 'bank']) for (const p of piecesOf(typ)) {
     const R = pieceRange(typ, p), i0 = R.idx[0], i1 = R.idx[R.idx.length - 1], a = lp(i0), b = lp(i1), m = lp(R.idx[R.idx.length >> 1]), M = V3.mul(V3.add(a, b), 0.5);
-    let out = V3.sub(m, M); out[1] = 0; if (Math.hypot(out[0], out[2]) < 1) continue; out = V3.nrm(out);
+    let out0 = V3.sub(m, M); out0[1] = 0; if (Math.hypot(out0[0], out0[2]) < 1) continue; out0 = V3.nrm(out0);
     const ext = []; for (let i = Math.max(0, i0 - 10); i <= Math.min(LN - 1, i1 + 10); i++) ext.push(i);
-    let v = null, D;
-    for (D = 60; D <= 200; D += 5) {
-      v = { pos: V3.add(V3.add(m, V3.mul(out, -D)), [0, 0.32 * D, 0]), tg: V3.add(V3.add(m, V3.mul(out, 25)), [0, 2, 0]), up: [0, 1, 0], fovY: 0.8 };
-      const F = frameOf(v, ext); if (Math.max(-F.x0, F.x1) <= 0.85 && Math.max(-F.y0, F.y1) <= 0.8 && F.zmin > 0) break;
+    const pts = []; for (let k = 0; k < ext.length; k += 3) pts.push(lp(ext[k]));
+    for (const side of [1, -1]) for (const rot of [-0.5, -0.25, 0, 0.25, 0.5]) for (const hf of [0.32, 0.5, 0.7]) {
+      const c = Math.cos(rot), s = Math.sin(rot), out = V3.nrm([side * (out0[0] * c - out0[2] * s), 0, side * (out0[0] * s + out0[2] * c)]);
+      let v = null, D;
+      for (D = 60; D <= 220; D += 10) {
+        v = { pos: V3.add(V3.add(m, V3.mul(out, -D)), [0, hf * D, 0]), tg: V3.add(V3.add(m, V3.mul(out, 25)), [0, 2, 0]), up: [0, 1, 0], fovY: 0.8 };
+        const F = frameOf(v, ext); if (Math.max(-F.x0, F.x1) <= 0.85 && Math.max(-F.y0, F.y1) <= 0.8 && F.zmin > 0) break;
+      }
+      if (D > 220) continue;
+      v.pos[1] = Math.max(v.pos[1], hAt(H, v.pos[0], v.pos[2]) + 3);
+      let occ = 0; for (const P of pts) occ += occl(v, P);
+      const trees = treeBlock(v, pts);
+      const bg = [60, 100, 150].map((dd) => hAt(H, m[0] + out[0] * dd, m[2] + out[2] * dd) - m[1]);
+      const wat = waters.some((w) => Math.hypot(Math.max(w.x0, Math.min(w.x1, m[0])) - m[0], Math.max(w.z0, Math.min(w.z1, m[2])) - m[2]) < 150);
+      const sun = -V3.dot(out, SUN); // > 0: Sonne im Rücken der Kamera
+      const score = Math.max(-10, Math.min(...bg)) + (wat ? 6 : 0) - 4 * occ - 3 * trees + 8 * sun - D / 40 - (typ === 'bank' ? 30 : 0) - (side < 0 ? 2 : 0);
+      if (!best || score > best.score) best = { score, typ, R, v, D, bg, wat, occ, trees, sun, side };
     }
-    v.pos[1] = Math.max(v.pos[1], hAt(H, v.pos[0], v.pos[2]) + 3);
-    let occ = 0; for (let k = 0; k < ext.length; k += 3) occ += occl(v, lp(ext[k]));
-    const bg = [60, 100, 150].map((dd) => hAt(H, m[0] + out[0] * dd, m[2] + out[2] * dd) - m[1]);
-    const wat = waters.some((w) => Math.hypot(Math.max(w.x0, Math.min(w.x1, m[0])) - m[0], Math.max(w.z0, Math.min(w.z1, m[2])) - m[2]) < 150);
-    const score = Math.min(...bg) + (wat ? 6 : 0) - 3 * occ - (typ === 'bank' ? 30 : 0); // Steilkurve von innen: nur schräge Fahrbahnfläche
-    if (!best || score > best.score) best = { score, typ, R, v, D, bg, wat, occ };
   }
-  if (best) views.kurve = { ...best.v, info: `Kurve „${best.typ}“ (Stück ${best.R.p}, s ${LS[best.R.idx[0]].toFixed(0)}–${LS[best.R.idx[best.R.idx.length - 1]].toFixed(0)}) von innen aus ${best.D} m, Gelände dahinter +${Math.min(...best.bg).toFixed(0)}…${Math.max(...best.bg).toFixed(0)} m${best.wat ? ', Wasser in der Nähe' : ''}, verdeckt ${best.occ}` };
+  if (best) views.kurve = { ...best.v, info: `Kurve „${best.typ}“ (Stück ${best.R.p}, s ${LS[best.R.idx[0]].toFixed(0)}–${LS[best.R.idx[best.R.idx.length - 1]].toFixed(0)}) von ${best.side > 0 ? 'innen' : 'außen'} aus ${best.D} m, Gelände dahinter ${Math.min(...best.bg).toFixed(0)}…${Math.max(...best.bg).toFixed(0)} m${best.wat ? ', Wasser in der Nähe' : ''}, Bäume in Sichtlinien ${best.trees}, Gelände verdeckt ${best.occ}, Sonne ${best.sun > 0 ? 'von hinten' : 'von vorn'} (${best.sun.toFixed(2)})` };
 }
-{ // stunt: Looping von der Seite (sonst Sprung)
+{ // stunt: Looping von der Seite (sonst Sprung); Seite, Abstand und Versatz so, dass keine Bäume/kein Gelände die Sicht verdecken
   const R = pieceRange('loop') || pieceRange('jump');
   if (R) {
     let c = [0, 0, 0]; for (const i of R.idx) c = V3.add(c, lp(i)); c = V3.mul(c, 1 / R.idx.length);
     let ymax = -1e9, ymin = 1e9; for (const i of R.idx) { ymax = Math.max(ymax, LP[3 * i + 1]); ymin = Math.min(ymin, LP[3 * i + 1]); }
     const side = V3.nrm([LR[3 * R.idx[0]], 0, LR[3 * R.idx[0] + 2]]), f = V3.nrm([LT[3 * R.idx[0]], 0, LT[3 * R.idx[0] + 2]]);
-    const ctr = [c[0], (ymax + ymin) / 2, c[2]], D = Math.max(40, 2.6 * (ymax - ymin));
-    // Seite wählen, auf der das Gelände tiefer liegt (freie Sicht)
-    const pA = V3.add(ctr, V3.mul(side, D)), pB = V3.add(ctr, V3.mul(side, -D)), sgn = hAt(H, pA[0], pA[2]) <= hAt(H, pB[0], pB[2]) ? 1 : -1;
-    const pos = V3.add(V3.add(ctr, V3.mul(side, sgn * D)), V3.mul(f, -0.15 * D)); pos[1] = Math.max(hAt(H, pos[0], pos[2]) + 3, ctr[1] - 0.15 * (ymax - ymin));
-    views.stunt = { pos, tg: ctr, up: [0, 1, 0], fovY: 0.8, info: `${pieceType[R.p]} (Stück ${R.p}) von der Seite, Höhe ${ymin.toFixed(1)}–${ymax.toFixed(1)} m` };
+    const ctr = [c[0], (ymax + ymin) / 2, c[2]], D0 = Math.max(40, 2.6 * (ymax - ymin)), pts = R.idx.filter((_, k) => k % 3 === 0).map(lp);
+    let best = null;
+    for (const sgn of [1, -1]) for (const ang of [-0.5, -0.25, 0, 0.25, 0.5]) for (const dm of [1, 1.3, 1.7, 2.2]) for (const up of [-0.15, 0.3, 0.8]) {
+      const D = D0 * dm, c0 = Math.cos(ang), s0 = Math.sin(ang), dir = V3.nrm(V3.add(V3.mul(side, sgn * c0), V3.mul(f, s0)));
+      const pos = V3.add(ctr, V3.mul(dir, D));
+      pos[1] = Math.max(hAt(H, pos[0], pos[2]) + 3, ctr[1] + up * (ymax - ymin));
+      const v = { pos, tg: ctr, up: [0, 1, 0], fovY: 0.8 }, F = frameOf(v, R.idx);
+      if (Math.max(-F.x0, F.x1) > 0.95 || Math.max(-F.y0, F.y1) > 0.9) continue;
+      let occ = 0; for (const P of pts) occ += occl(v, P);
+      const trees = treeBlock(v, pts), sun = -V3.dot(V3.nrm([ctr[0] - pos[0], 0, ctr[2] - pos[2]]), SUN);
+      const score = -4 * occ - 3 * trees + 3 * sun - dm * 2 - Math.abs(ang) * 4 - Math.max(0, up) * 2;
+      if (!best || score > best.score) best = { score, v, occ, trees, sun, D, ang, up };
+    }
+    if (best) views.stunt = { ...best.v, info: `${pieceType[R.p]} (Stück ${R.p}) von der Seite (${(best.ang * 57.3).toFixed(0)}° gedreht) aus ${best.D.toFixed(0)} m, Höhe ${ymin.toFixed(1)}–${ymax.toFixed(1)} m, Bäume in Sichtlinien ${best.trees}, Gelände verdeckt ${best.occ}, Sonne ${best.sun > 0 ? 'von hinten' : 'von vorn'}` };
   }
 }
 { // oben: Übersicht schräg von Süden (Höhenwinkel 52°) auf die Mitte des Linien-Rahmens; Abstand so, dass die ganze Strecke ins Bild passt
