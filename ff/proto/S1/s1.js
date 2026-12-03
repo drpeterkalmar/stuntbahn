@@ -89,11 +89,26 @@
      (Standard 80; TAA ist dann eingeschwungen) gar nicht mehr – das letzte Bild bleibt stehen und wird fotografiert. */
   S.hold = Q.has("hold") ? +Q.get("hold") : 80;
   S.held = 0;
+  /* Foto aus dem Zeichenpuffer: grab() zeichnet ein weiteres Bild und liest den Canvas im selben Takt per toDataURL aus
+     (S.png). Grund: Page.captureScreenshot von Chromium headless (ANGLE/D3D11, rog) verlor danach den WebGL-Kontext
+     (Konsole „CONTEXT_LOST_WEBGL“, folgende Fotos leer). Die DOM-Zeile „A game by …“ ist dann nicht im Bild. */
+  S.grab = function () {
+    S.png = null;
+    S.grabReq = 1;
+    return 1;
+  };
+  function glCanvas() {
+    return typeof Bf != "undefined" && Bf && Bf.toDataURL ? Bf : document.querySelector("canvas");
+  }
 
   function go() {
     if (started || !W || !FFR.ok) return;
     started = 1;
     try {
+      /* Kontextverlust mitschreiben (Zeitpunkt in ms seit Seitenstart) */
+      glCanvas().addEventListener("webglcontextlost", function () {
+        S.lost = Math.round(performance.now() - S.t0);
+      });
       S.phase = "welt";
       FFR.setLook(Q.has("look") ? +Q.get("look") : 1);
       FFR.quality({ preset: Q.has("q") ? +Q.get("q") : 3, aa: Q.get("aa") === "0" ? 0 : 1 });
@@ -205,7 +220,7 @@
         S.cutNext = 1;
       }
       S.skip = (S.skip || 0) + 1;
-      if ((S.phase == "welt" && S.total > 0 && S.skip % 6) || (S.phase == "bereit" && S.hold > 0 && S.frames >= S.hold)) {
+      if (!S.grabReq && ((S.phase == "welt" && S.total > 0 && S.skip % 6) || (S.phase == "bereit" && S.hold > 0 && S.frames >= S.hold))) {
         S.held = S.phase == "bereit" ? 1 : 0;
         S.phase == "welt" && performance.now() - S.t0 > 180e3 && fail("welt", "nach 180 s nicht vollständig (Kacheln " + done + "/" + S.chunks + ", Gelände " + S.terrain + ")");
         S.phase != "fehler" && requestAnimationFrame(tick);
@@ -213,6 +228,10 @@
       }
       a = performance.now();
       qa = FFR.frame({ dt: 1 / 60, time: tFix, cut: S.total == 0 || S.cutNext, cam: camera(), cars: cars() });
+      if (S.grabReq) {
+        S.grabReq = 0;
+        S.png = glCanvas().toDataURL("image/png");
+      }
       S.cutNext = 0;
       S.ms = 0.9 * S.ms + 0.1 * (performance.now() - a);
       S.tick.length < 12 && S.tick.push([Math.round(a - S.t0), Math.round(performance.now() - a), S.phase[0]]);

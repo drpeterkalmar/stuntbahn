@@ -8,10 +8,20 @@ Je Foto ein JSON-Bericht (Renderer, Konsole, Seitenfehler, __s1) unter demselben
 Aufruf (rog, im Repo-Wurzelverzeichnis):
   python ff/proto/S1/shots.py --views start,kurve,stunt,oben [--query "look=1"] [--frames 150] [--prefix ff/shots/s1_]
 """
-import argparse, json, os, sys, time
+import argparse, base64, json, os, sys, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
 from shot_gpu import INIT, RENDERER, serve  # noqa: E402
+
+
+def stats(path):
+    """Mittelwert/Streuung der Helligkeit (leeres Bild erkennen); ohne PIL nur leer."""
+    try:
+        from PIL import Image, ImageStat
+        st = ImageStat.Stat(Image.open(path).convert('L'))
+        return {'mean': round(st.mean[0], 1), 'std': round(st.stddev[0], 1)}
+    except Exception:
+        return {}
 
 
 def main():
@@ -26,6 +36,7 @@ def main():
     ap.add_argument('--size', default='1280x720')
     ap.add_argument('--timeout', type=int, default=240)
     ap.add_argument('--swiftshader', action='store_true')
+    ap.add_argument('--dom', action='store_true', help='Foto per Page.screenshot (mit DOM-Zeile) statt aus dem WebGL-Zeichenpuffer')
     ap.add_argument('--profil', default=os.path.join(os.environ.get('TEMP') or os.environ.get('TMPDIR') or '.', 's1_chrome_profil'),
                     help='Chrome-Profil (bleibt erhalten: Shader-Cache der GPU spart beim nächsten Lauf Übersetzungszeit); leer = frisch')
     a = ap.parse_args()
@@ -75,18 +86,35 @@ def main():
             except Exception as e:
                 wait = 'TIMEOUT ' + str(e)[:160]
             try:
-                s1 = pg.evaluate('(()=>{try{var s=Object.assign({},window.__s1);delete s.setView;return s}catch(x){return String(x)}})()')
+                s1 = pg.evaluate('(()=>{try{var s=Object.assign({},window.__s1);delete s.setView;delete s.grab;delete s.png;delete s.arr;delete s.tick;return s}catch(x){return String(x)}})()')
             except Exception as e:
                 s1 = 'evaluate-Fehler ' + str(e)[:300]
-            print('%s: %s (%.1f s) __s1=%s' % (v, wait, time.time() - t1, json.dumps(s1, ensure_ascii=False)[:900]), flush=True)
+            print('%s: %s (%.1f s) __s1=%s' % (v, wait, time.time() - t1, json.dumps(s1, ensure_ascii=False)[:700]), flush=True)
+            info = {}
             try:
-                pg.screenshot(path=f, timeout=60000)
+                if a.dom:
+                    pg.screenshot(path=f, timeout=60000)
+                else:
+                    # Foto aus dem WebGL-Zeichenpuffer (toDataURL im selben Takt wie das Zeichnen, s1.js grab()):
+                    # Page.captureScreenshot verlor auf dem rog danach den WebGL-Kontext
+                    pg.evaluate('__s1.grab()')
+                    pg.wait_for_function('window.__s1 && (__s1.png || __s1.err)', timeout=30000, polling=200)
+                    data = pg.evaluate('__s1.png')
+                    raw = base64.b64decode(data.split(',', 1)[1])
+                    open(f, 'wb').write(raw)
+                    info['bytes'] = len(raw)
+                info.update(stats(f))
             except Exception as e:
-                rep['fotos'].append({'view': v, 'datei': None, 'wait': wait, 'fehler': 'screenshot ' + str(e)[:300], 's1': s1})
+                rep['fotos'].append({'view': v, 'datei': None, 'wait': wait, 'fehler': 'foto ' + str(e)[:300], 's1': s1})
                 print('  Foto-Fehler: ' + str(e)[:300], flush=True)
                 break
-            rep['fotos'].append({'view': v, 'datei': f, 'wait': wait, 't': round(time.time() - t1, 1), 's1': s1})
-            if isinstance(s1, dict) and s1.get('err'):
+            rep['fotos'].append({'view': v, 'datei': f, 'wait': wait, 't': round(time.time() - t1, 1), 'bild': info, 's1': s1})
+            print('  Foto %s %s' % (f, json.dumps(info)), flush=True)
+            if isinstance(s1, dict) and (s1.get('err') or s1.get('lost')):
+                print('  Abbruch: Fehler oder Kontextverlust', flush=True)
+                break
+            if info.get('std') is not None and info['std'] < 8:
+                print('  Abbruch: Bild fast einfarbig (leer?)', flush=True)
                 break
         try:
             rep['errs'] = pg.evaluate('window.__errs||[]')
