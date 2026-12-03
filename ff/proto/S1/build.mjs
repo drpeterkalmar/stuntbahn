@@ -425,7 +425,7 @@ syn.inline = ni + ' Inline-Skripte geparst';
   } catch (e) { syn.shader = 'Fehler ' + e; ERR.push('Shader-Probe ' + e); }
 }
 const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
-const info = { strecke: X.quelle, optionen: OPT, patches: rep, syntax: syn, fehler: ERR, log, gelaende: { abgesenkt: lowered, pruefung: chk, ende: chkEnd },
+const info = { strecke: X.quelle, optionen: OPT, patches: rep, syntax: syn, fehler: ERR, log: LOG, gelaende: { abgesenkt: lowered, pruefung: chk, ende: chkEnd },
   dateien: { 'index.html': [html.length, sha(html)], 'world.json': [worldTxt.length, sha(worldTxt)] }, ms: Date.now() - T00 };
 fs.writeFileSync(path.join(OPT.out, 'build.json'), JSON.stringify(info, null, 1));
 if (ERR.length) { console.error(ERR.join('\n')); console.error(ERR.length + ' Fehler – index.html NICHT geschrieben'); process.exit(1); }
