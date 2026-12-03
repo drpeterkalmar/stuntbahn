@@ -41,7 +41,7 @@ export function ffStart(ctx) {
 
   const ST = (window.__ff = { an: 1, key: KEY, src: ifr.src, phase: 'boot', bereit: false, passt: null, frames: 0, ms: 0, gpu: 0, dt: 0, dtMax: 0, fps: 0, err: null, lost: null, pause: false, t0: performance.now() });
   const BODY = new Float32Array(16);
-  let S2 = null, W = null, plan = null, lack = null, cut = true, letzt = 0, warte = [], label = '';
+  let S2 = null, W = null, plan = null, lack = null, cut = true, letzt = 0, warte = [], label = '', camAlt = null;
   const DTS = [];   // letzte Bildabstände (s) der gezeichneten F&F-Bilder
 
   function setLabel(t) { if (t !== label) { label = t; lab.textContent = t; lab.style.display = t ? 'block' : 'none'; } }
@@ -98,7 +98,12 @@ export function ffStart(ctx) {
       cars.push({ id: 'spieler', model: MODELL, lack, body: BODY, raeder: raeder(pose.wheels || [], pose.lenkVersatz || 0, plan), v, brake, nitro: o.boost || 0, shadow: pose.air ? 0.3 : 1 });
     }
     cam.updateProjectionMatrix();
-    const r = S2.frame({ dt, cut: !!(o.cut || cut), cam: kamera(cam), cars, env: { boost: o.boost || 0 } });
+    const K = kamera(cam);
+    // Kameraschnitt ohne blurCut (z. B. Kamerawechsel per Taste C): Sprung > 8 m oder Blick um > 45° gedreht → Verlauf von
+    // TAA/Bewegungsunschärfe im F&F-Zeichner löschen
+    if (camAlt) { const d = Math.hypot(K.pos[0] - camAlt.pos[0], K.pos[1] - camAlt.pos[1], K.pos[2] - camAlt.pos[2]), q = K.quat, p = camAlt.quat; if (d > 8 || Math.abs(q[0] * p[0] + q[1] * p[1] + q[2] * p[2] + q[3] * p[3]) < 0.92) cut = true; }
+    camAlt = K;
+    const r = S2.frame({ dt, cut: !!(o.cut || cut), cam: K, cars, env: { boost: o.boost || 0 } });
     cut = false;
     if (r) {
       ST.frames++;

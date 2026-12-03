@@ -20,6 +20,13 @@
     started = 0,
     loopOn = 0;
   var API = (window.S2 = {});
+  /* Urheberzeile des Originals (#bld, „A game by …“) bleibt sichtbar, aber klein in der Ecke unten rechts: in der Mitte unten
+     liegt im Spiel der klassik-Tacho (Foto s2_06s_v1: beide überdeckten sich) */
+  (function () {
+    var st = document.createElement("style");
+    st.textContent = "#bld{left:auto!important;right:6px!important;bottom:3px!important;transform:none!important;font-size:9px!important;opacity:.6!important;padding:3px 5px!important}";
+    document.head.appendChild(st);
+  })();
 
   function fail(where, x) {
     S.err = where + ": " + String((x && x.stack) || x);

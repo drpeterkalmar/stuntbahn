@@ -60,7 +60,7 @@ def zusammen(ff_raw, ui_raw, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--query', default='ffscale=0.6&ffq=3&fffps=30')
-    ap.add_argument('--zeiten', default='start,6,15', help='start = im Countdown, Zahl = Rennzeit in s')
+    ap.add_argument('--zeiten', default='start,6,15', help='start = im Countdown, Zahl = Rennzeit in s, Zahl:kamera = mit klassik-Kamera (tv, far, track …)')
     ap.add_argument('--prefix', default='ff/shots/s2_')
     ap.add_argument('--suffix', default='')
     ap.add_argument('--size', default='1280x720')
@@ -107,8 +107,15 @@ def main():
             pg.evaluate('__game.start({autopilot: true})')
             rep['t_start'] = round(time.time() - t0, 1)
             f0 = pg.evaluate('__ff.frames')
-            for i, zt in enumerate(zeiten):
-                name = 'start' if zt == 'start' else '%02ds' % int(float(zt))
+            for i, zt0 in enumerate(zeiten):
+                zt, _, kam = zt0.partition(':')   # „10:tv“ = Foto bei 10 s mit klassik-Kamera tv (vorher umschalten, danach zurück)
+                name = ('start' if zt == 'start' else '%02ds' % int(float(zt))) + ('_' + kam if kam else '')
+                if kam and zt != 'start':
+                    try:
+                        pg.wait_for_function("window.__ff && (__ff.err || __ff.lost || (__game.race && __game.race.time >= %s))" % (float(zt) - 0.9), timeout=45000, polling=100)
+                    except Exception:
+                        pass
+                    pg.evaluate('(m) => __game.cam(m)', kam)
                 if zt == 'start':
                     cond = "window.__ff && (__ff.err || __ff.lost || (__game.race && __game.race.state==='countdown' && __game.race.countdown<=1.6 && __ff.frames>%d))" % (f0 + 12)
                 else:
@@ -146,6 +153,9 @@ def main():
                         pg.evaluate('__ff.pause = false; __game.freeze(false)')
                     except Exception:
                         pass
+                if kam:
+                    foto['kamera'] = kam
+                    pg.evaluate("__game.cam('chase')")
                 rep['fotos'].append(foto)
                 m = foto.get('mess') or {}
                 print('%s: %s %s' % (name, wait, json.dumps({k: m.get(k) for k in ('zustand', 'rennzeit', 'countdown', 'kmh', 'bahnmeter', 'fortschritt', 'boden', 'ff')}, ensure_ascii=False)), flush=True)
