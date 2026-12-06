@@ -235,3 +235,29 @@ ff/proto/S4/browser_s4.py` (Teil G) bzw. `--teil geist [--ffq 1 --ohne-kosten]`.
   `abgebrochen_speicher`]. Versuch 2 direkt danach: vom Werkzeug nicht gestartet („Pause läuft noch 562 s“ nach dem
   Speicher-Abbruch) [belegt: Lauf]; laut Auftrag nicht gewartet. Kosten mit Grafikkarte und Aussehen des Geists in voller Stufe
   bleiben damit offen – nächster Beleg am Handy über die Probe.
+
+## 12. Gegenprüfung (Fable, 06.12.2026, nach dem Helfer)
+
+Veröffentlichte Probe (Stand `46ae17d`), Test-Browser am Server (SwiftShader, kleinste Stufe), Tagesstrecke `20261206-2-gp` (die
+Strecke, die beim Antippen kommt), `gegner=3`. Fotos und Protokolle lokal unter `ff/shots/live_s4a/`.
+
+- **Mitfahrer:** F&F meldet 4 Autos im Rennen, 1 Auto im Menü davor und danach, im zweiten Rennen wieder 4 (andere Fahrer).
+  Keine Seiten-, Konsolen- oder HTTP-Fehler [belegt: Lauf `s4a_live.json`].
+- **Minikarte und Knöpfe:** Karte im Seitenfoto links oben neben Zeit und Platz, verdeckt keine Anzeige; oben rechts Reset, Kamera,
+  Pause (kein Linien-Knopf) [belegt: Foto `s4a_rennen1.png`, `s4a_rennen2.png`].
+- **Kameras:** sechsmal Taste C ergibt far, bumper, track, tv, chase, far [belegt: Lauf].
+- **Geist:** in diesem Lauf nicht zu sehen (die erste Fahrt wurde abgebrochen, Stufe Leicht). Für den Geist gelten Lauf G3 und das
+  Vergleichsfoto aus §4; der Bildprüfer nennt das Raster dort „wie ein Bildfehler“ – Urteil am Handy steht aus.
+- **Helle Fläche unter dem Auto** (Foto `s4a_rennen1.png`, vom Bildprüfer als möglicher Darstellungsfehler gemeldet): Fotoreihe über
+  denselben Sprung mit Bodenkontakt und Höhe je Foto (4 Räder → 0 → 0 → 0 → 4, Höhe 39,4 → 47,1 → 39,3 m). Die Fläche ist die
+  Schanze unter dem fliegenden Auto; im nächsten Foto ist sie weg, sie hängt nicht am Auto [belegt: `sprung/sprung_bogen.png`].
+  Der Hüpfer-Knopf steht in der Luft auf „gesperrt“ (Grund `air`), am Boden auf frei.
+- **Laden:** 6 Ladevorgänge der S4-Seite auf der Probe. 5 waren bereit (3 gemessen: 52, 56 und 63 s bei `ffscale=0.5`). **Einer
+  wurde binnen 420 s nicht bereit** (zweite Seite im selben Browser, mit `ffmit=0`); die Phase ist nicht protokolliert. Dieselbe Folge
+  (Standard → `ffmit=0` → Standard) lief danach ohne Befund durch [belegt: Lauf `s4a_haenger`]. Ursache offen; Prüfskripte
+  protokollieren ab jetzt Phase und Fehler auch beim Zeitlimit. Gehört zu S5 (Speicher und Ladezeit).
+- **Am Server unspielbar langsam ist normal:** Mit 4 Autos läuft die Spielzeit dort etwa 15-mal langsamer als die Uhr (5 s Rennen in
+  rund 85 s). Das sagt nichts über Geräte mit Grafikkarte.
+- **Geschützte Ordner:** `git diff aa64525 -- src/track src/physics src/ai src/core src/net src/audio src/game src/gfx src/ui css ff/ref`
+  ist leer [belegt].
+
