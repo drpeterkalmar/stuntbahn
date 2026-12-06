@@ -209,8 +209,15 @@ Texturen, VAOs, Framebuffern (Init-Skript); JS-Speicher nach `gc()` (`performanc
 - R – `fffehler=umrechnung`: Rückfall nach 1,1 s mit Grund, iframe versteckt, Hinweis „Neue Grafik: Umrechnung: Error: Test-Hebel
   fffehler=umrechnung – klassik zeichnet diese Strecke“, klassik zeichnet (66 Draw-Calls), Rennen startet sofort (Countdown).
 
-**klassik-Tests** [belegt: Lauf `tests/node/run_all.mjs`, s. §8]; `git diff 61922ac -- src/track src/physics src/game src/ai
-src/core src/net src/audio` leer [belegt: Lauf].
+**klassik-Tests** [belegt: Lauf `tests/node/run_all.mjs` am Stand 1c63a49, 32 min]: 68 Tests, **58 ok, 10 scheitern** – und
+dieselben 10 scheitern mit denselben Meldungen auf dem Ausgangsstand der Etappe `02b7d42` (eigener Arbeitsbaum, nur diese 10
+gelaufen) [belegt: Lauf]: `test_lod`/`test_detail` (npm-Pakete `@gltf-transform/core` bzw. `sharp` fehlen im Arbeitsbaum),
+`test_gelaende` (alte Codes 1 von 38 anders; Bauzeit-Median 451 ms bzw. 408 ms auf 02b7d42 über der Grenze), `test_stuntgroesse`
+(STUNT_STUNT=1: 7 von 99 anders), `test_kulissen2` (4711-2-g weicht von n31 ab), `test_hindernisse` (Kulissen alter Codes ≠ main
+n32), `test_arcade`, `test_lohn` (anders 1038-3-medium gegenüber n37), `test_gegner` (1), `test_n43` (1). Von S3 nicht berührt:
+`git diff 61922ac -- src/track src/physics src/game src/ai src/core src/net src/audio` ist leer [belegt: Lauf], und keiner dieser
+Tests lädt `src/main.js`, `index.html` oder `src/ff/` [abgeleitet aus den Imports]. Ohne `?ff=1` lädt das Spiel kein
+S3-Modul: Kopf-Skript in `index.html` kehrt sofort zurück, `ffm` bleibt `null` [abgeleitet; Code wie S2].
 
 ## 7. Offen und bekannte Mängel
 
@@ -254,3 +261,12 @@ Lokal, nicht eingecheckt: `ff/proto/S3/out/*.json|*.jsonl|*.log` (Läufe), Fotos
 Neu bauen: `nice -n 10 node --max-old-space-size=700 ff/proto/S3/build.mjs` (Seite), Korpus `… ff/proto/S3/korpus.mjs
 --von 0 --bis 11 …` in Blöcken, dann `--auswerten`; Browser: `~/.hermes/profiles/fable/rogwait/browser_lauf.sh 1700
 ~/.hermes/hermes-agent/venv/bin/python ff/proto/S3/browser_test.py --teile F` (bzw. `SR`).
+
+## 9. Mac mit Grafikkarte (Zugabe)
+
+Auftrag (lokal, nicht eingecheckt): Probe `?ff=1&ffscale=0.6&ffq=2&fffps=20&seed=4712&d=3&3d=1&p=1` (eine Strecke, die es in S2
+nicht gab), 8 s Autopilot, dann Wechsel auf sam-108 und 6 s Autopilot.
+- Versuch 1: „belegt“ (am Mac lief ein schwerer Auftrag einer Warteschlange), nicht gestartet [belegt: Lauf mac_foto.py].
+- Versuch 2: nach 36,8 s abgebrochen, Speicher-Druckstufe 2 (frei 52 % → 40 %), Seite nicht bereit; Grafik „ANGLE Metal, Apple M1“
+  [belegt: Lauf mac_foto.py]. Wie am 06.12. mittags bei S2.
+- Kein dritter Versuch in dieser Etappe (Ursache am Mac unverändert). **Keine Fotos und keine Zeiten mit Grafikkarte.**
