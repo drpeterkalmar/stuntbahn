@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '71c69df5e3';
+const VERSION = '9ed912c63e';
 const CACHE = 'stuntbahn-' + VERSION;
 const ASSETS = [
   './',
@@ -43,6 +43,7 @@ const ASSETS = [
   'assets/tex/veg_atlas.json',
   'assets/tex/veg_atlas.webp',
   'css/style.css',
+  'ff/proto/S4/out/index.html',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',

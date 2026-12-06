@@ -18,6 +18,12 @@ for d in ['src', 'lib', 'icons', 'assets']:
             if rel.startswith('assets/tex/imp/') and not (f == 'impostor.json' or f.startswith('tanne')): continue
             if f.endswith(('.js', '.png', '.css', '.webp', '.jpg', '.json', '.glb', '.hdr', '.bin', '.m4a', '.ktx2', '.wasm')) and not f.startswith('.') and not twin and rel != 'assets/sammlung_stil.json':
                 files.append(rel)
+# 2.2: Die neue Grafik ist Standard – ihre gebaute Seite (erste Zeile ohne # in ff/PROBE_DATEIEN.txt) gehört in den Vorab-Cache,
+# sonst startete die installierte App ohne Netz nicht in der neuen Grafik. Die Vergleichsseiten (S3, S2) bleiben nur im Hash.
+_pl = os.path.join(ROOT, 'ff', 'PROBE_DATEIEN.txt')
+if os.path.isfile(_pl):
+    _erste = [z.strip() for z in open(_pl, encoding='utf-8') if z.strip() and not z.startswith('#')][:1]
+    files += [f for f in _erste if os.path.isfile(os.path.join(ROOT, f))]
 files = sorted(set(files))
 # n42: <link rel="modulepreload"> für alle statisch importierten Module ab src/main.js in index.html (Import-Map wie dort:
 # 'three' → lib/three.module.min.js, 'three/addons/' → lib/addons/). Dynamische import(…) (Online) bleiben draußen.

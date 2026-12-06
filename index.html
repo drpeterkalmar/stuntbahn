@@ -15,20 +15,70 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css">
 <script>
-  // S2/S3 (Branch sb2): ?ff=1 = Bild vom F&F-Zeichner (src/ff/ffmodus.js). Setzt VOR den Modulen fehlende Schalter: feste
-  // Grafikstufe ohne Messungen/Vorwärmen/Vertex-AO/LOD/Impostor (klassik zeichnet dann nicht) und kein Service Worker.
-  // S4: die Minikarte bleibt an (klassik malt sie, im F&F-Bild über dem Zeichner sichtbar).
-  // S3: Die Strecke wählt das Spiel (F&F rechnet jede Welt zur Laufzeit). Nur mit ffweg=s2 (vorgebaute Welt) wird wie in S2
-  // die Strecke 4711-2-gp (Seed 4711, Schwierigkeit 2, Gelände, Generator 3) gesetzt. Ohne ?ff=1 passiert hier nichts.
+  // 2.2: Wahl des Zeichners VOR den Modulen. Standard ist die neue Grafik: Das Bild zeichnet der F&F-Zeichner
+  // (src/ff/ffmodus.js), das Spiel bleibt die Stuntbahn. Rangfolge:
+  //   Adresse (?ff=1 neu, ?ff=0 alt)  >  Gerät kann es nicht (kein WebGL2 mit Float-Zielen)  >  Absturz-Schutz (zwei
+  //   abgebrochene Starts der neuen Grafik in 15 min)  >  gemerkte Wahl (Menü-Knopf)  >  neu.
+  // Für die neue Grafik stehen die Schalter des ff-Modus in der Adresse (die Module lesen sie von dort): feste Grafikstufe
+  // ohne Messungen/Vorwärmen/Vertex-AO/LOD/Impostor (klassik zeichnet dann nicht). ffauto=1 heißt: von hier gesetzt, nicht
+  // vom Menschen – beim Neuladen wird neu entschieden (sonst hebelte ein Absturz mit Neuladen den Schutz aus).
+  // Nur mit ffweg=s2 (vorgebaute Welt) wird die Strecke 4711-2-gp gesetzt. Geprüft in tests/node/test_grafikwahl.mjs.
+  /*<grafikwahl>*/
   (function () {
-    var q = new URLSearchParams(location.search), k;
-    if (q.get('ff') !== '1') return;
-    var d = q.get('ffweg') === 's2' ? { seed: '4711', d: '2', g: '1', p: '1' } : {};
-    var e = { q: '0', autopilot: '0', startprobe: '0', vorwaermen: '0', actionwarm: '0', vao: '0', lod: '0', impostor: '0', nosw: '1' }, eigene = q.has('seed');
+    var q = new URLSearchParams(location.search), k, G = window.__grafik = { neu: false, grund: '', auto: false };
+    var e = { q: '0', autopilot: '0', startprobe: '0', vorwaermen: '0', actionwarm: '0', vao: '0', lod: '0', impostor: '0' };
+    var LS = null; try { LS = window.localStorage; LS.getItem('stuntbahn.grafik'); } catch (x) { LS = null; }
+    var lies = function (n) { try { return LS ? LS.getItem(n) : null; } catch (x) { return null; } };
+    var setze = function (n, v) { try { if (LS) { if (v == null) LS.removeItem(n); else LS.setItem(n, v); } } catch (x) {} };
+    var adresse = function () { var s = q.toString(); history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); };
+    var kann = function () {
+      try {
+        var gl = document.createElement('canvas').getContext('webgl2');
+        if (!gl) return false;
+        var ok = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+        var l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext();
+        return ok;
+      } catch (x) { return false; }
+    };
+    var jetzt = Date.now(), FENSTER = 15 * 60 * 1000, MERK = 'stuntbahn.ffstart';
+    var starts = function () { var a = []; try { a = JSON.parse(lies(MERK) || '[]') || []; } catch (x) { a = []; } return a.filter(function (t) { return typeof t === 'number' && t <= jetzt && jetzt - t < FENSTER; }); };
+    if (q.has('ffauto')) {   // neu geladen: was dieses Skript gesetzt hatte, wieder herausnehmen und neu entscheiden
+      q.delete('ffauto'); q.delete('ff');
+      for (k in e) if (q.get(k) === e[k]) q.delete(k);
+      adresse();
+    }
+    var w = q.get('ff');
+    if (w === '1' || w === '0') G.grund = 'adresse';
+    else if (!kann()) { w = '0'; G.grund = 'geraet'; }
+    else if (starts().length >= 2) { w = '0'; G.grund = 'absturz'; setze('stuntbahn.grafik', 'alt'); setze(MERK, null); }
+    else if (lies('stuntbahn.grafik') === 'alt') { w = '0'; G.grund = 'wahl'; }
+    else { w = '1'; G.grund = 'standard'; G.auto = true; }
+    G.neu = w === '1';
+    if (!G.neu) return;
+    var d = q.get('ffweg') === 's2' ? { seed: '4711', d: '2', g: '1', p: '1' } : {}, eigene = q.has('seed');
     for (k in e) d[k] = e[k];
     for (k in d) if (!q.has(k) && !(eigene && /^(d|g|p)$/.test(k))) q.set(k, d[k]);
-    history.replaceState(history.state, '', location.pathname + '?' + q.toString() + location.hash);
+    if (G.auto) { q.set('ff', '1'); q.set('ffauto', '1'); }
+    adresse();
+    if (!G.auto) return;
+    // Absturz-Schutz: Start vermerken; der Vermerk fällt weg, sobald die neue Grafik steht oder die Seite verlassen wird.
+    // Bleibt er stehen, ist die Seite sichtbar gestorben (Speicher, Grafiktreiber).
+    var fertig = false;
+    var merk = function (an) { var a = starts().filter(function (t) { return t !== jetzt; }); if (an) a.push(jetzt); setze(MERK, a.length ? JSON.stringify(a) : null); };
+    merk(true);
+    addEventListener('pagehide', function () { if (!fertig) merk(false); });
+    document.addEventListener('visibilitychange', function () { if (!fertig) merk(document.visibilityState !== 'hidden'); });
+    // Kommt die neue Grafik beim ersten Laden nicht zustande (Fehler im Zeichner, Zeitlimit), geht es im Menü einmal von
+    // selbst in die alte Grafik – mit ?ff=0 in der Adresse, damit es auch ohne Speicher keine Schleife gibt.
+    var iv = setInterval(function () {
+      var f = window.__ff, j = f && f.job && f.job(), g = window.__game;
+      if (!f) return;
+      if (!G.aus && j && j.phase === 'bereit') { fertig = true; merk(false); clearInterval(iv); return; }
+      if (!G.aus && (f.err || f.lost != null || (j && j.phase === 'rueckfall'))) { fertig = true; merk(false); G.aus = String(f.err || (j && j.grund) || 'Zeichner verloren'); }
+      if (G.aus && g && g.mode === 'menu') { clearInterval(iv); setze('stuntbahn.grafik', 'alt'); location.replace(location.pathname + '?ff=0&ffrueck=1'); }
+    }, 1000);
   })();
+  /*</grafikwahl>*/
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "three/addons/": "./lib/addons/" } }</script>
 <!-- n42-modulepreload (tools/update_sw.py: alle statischen Module des Starts, laden parallel statt Stufe für Stufe) -->

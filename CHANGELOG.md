@@ -2,6 +2,15 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## 2.2.0 – 06.12.2026 (die neue Grafik ist Standard)
+- **Das Spiel startet in der neuen Grafik** (Fast & Fable zeichnet, die Stuntbahn fährt). „↩ Alte Grafik“ im Menü führt zurück;
+  die Wahl bleibt gemerkt, „✨ Neue Grafik“ stellt wieder um. Adresse: `?ff=0` = alte, `?ff=1` = neue Grafik.
+- **Von selbst in der alten Grafik** bleiben Geräte ohne WebGL2 mit Float-Zielen, Geräte, auf denen die neue Grafik zweimal
+  in 15 Minuten beim Start abbrach, und Starts, bei denen sie nicht zustande kommt (Fehler im Zeichner, Zeitlimit).
+- **Offline:** Die Seite des Zeichners liegt im Vorab-Cache; der Service-Worker wird jetzt auch in der neuen Grafik eingerichtet.
+- **Nur in der alten Grafik** gibt es weiterhin: Wetter, Tageszeit und Landschaften, Zuschauer und Kulissen, Cockpit, Ideallinie,
+  Reifenspuren, Qualm, Funken, Feuerwerk und Namensschilder.
+
 ## 2.1.0 – 06.12.2026 (neue Grafik auf jeder Strecke, Gegner und Geist im neuen Bild, Hüpfer überall)
 - **✨ Neue Grafik auf jeder Strecke:** Mit dem Menü-Knopf (Adresse `?ff=1`) zeichnet Fast & Fable jetzt Zufallsstrecken,
   die Strecke des Tages, Codes, die Sammlung und .TRK-Dateien. Die Welt zur Strecke rechnet das Spiel beim Laden in einem
