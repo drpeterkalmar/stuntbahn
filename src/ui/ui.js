@@ -343,12 +343,12 @@ export class UI {
     $('#hud').classList.remove('show');
     $('#replayui').classList.remove('show');
   }
-  // 2.0 Neue Grafik: Knopf im Menü. Ohne ?ff=1 führt er in den F&F-Zeichner (src/ff/ffmodus.js, eine Strecke), mit ?ff=1 zurück
+  // 2.0 Neue Grafik: Knopf im Menü. Ohne ?ff=1 führt er in den F&F-Zeichner (src/ff/ffmodus.js; seit S3 jede Strecke), mit ?ff=1 zurück
   // zum Spiel mit allen Strecken. Der Wechsel lädt die Seite neu (die Schalter des ff-Modus stehen in der Adresse, index.html).
   ffKnopf() {
     return FF_MODUS
-      ? '<button data-a="ffgrafik" data-v="0" class="themebtn ffbtn" title="Zurück zur klassischen Grafik mit allen Strecken">↩ Alle Strecken</button>'
-      : '<button data-a="ffgrafik" data-v="1" class="themebtn ffbtn" title="Grafik von Fast &amp; Fable ausprobieren (eine Strecke: Heulende Wirbelbahn)">✨ Neue Grafik</button>';
+      ? '<button data-a="ffgrafik" data-v="0" class="themebtn ffbtn" title="Zurück zur klassischen Grafik">↩ Alte Grafik</button>'
+      : '<button data-a="ffgrafik" data-v="1" class="themebtn ffbtn" title="Grafik von Fast &amp; Fable ausprobieren (alle Strecken)">✨ Neue Grafik</button>';
   }
   // n35 Online: Knopf im Menü (Vorbau: nur mit ?online=1 bzw. ?raum=) – im Raum „👥 Lobby AB-CD“
   onlineKnopf() {
