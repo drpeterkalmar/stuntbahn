@@ -1,12 +1,23 @@
 # S4a – Mitfahrer, Geist, Minikarte, Kameras im F&F-Bild (`?ff=1`)
 
-Stand 06.12.2026, Branch `sb2`. Kennzeichnung wie S1–S3: **[belegt: Lauf …]** = ein Node- oder Browser-Lauf hat die Zahl
+Stand 06.12.2026, Branch `sb2`. Bau-Absätze sind aus dem Code [abgeleitet], soweit nicht anders gekennzeichnet. Kennzeichnung wie S1–S3: **[belegt: Lauf …]** = ein Node- oder Browser-Lauf hat die Zahl
 ausgegeben; **[belegt: Foto …]** = Foto angesehen; **[abgeleitet]** = aus dem Code gelesen, nicht ausgeführt; **[ungeprüft]** = Code
 vorhanden, nie gelaufen. Auftrag: `pedidos/sb2_s4_mitfahrer_effekte.md` (nur S4a; S4b Effekte ist ein eigener Auftrag).
 
 ## 1. Ergebnis in Kürze
 
-(wird am Ende der Etappe gefüllt)
+- Mit `?ff=1` fahren im F&F-Bild jetzt alle Autos mit, die klassik im Rennen zeigt: KI-Gegner (bis 5) und – über denselben Weg –
+  Online-Autos, dazu das Geisterauto; im Replay/Kino-Replay die Gegner aus der Aufzeichnung. Lage aus der Darstellung von klassik
+  (`gegnerVis`/`ghostVis`), Umrechnung wie beim Spieler, Aussehen je Fahrer fest (§3). Browser am Server: 3 Gegner → 4 Autos, 5 Gegner
+  + Geist → 7 Autos, nach Menü und Streckenwechsel nur noch das Spielerauto [belegt: Lauf G 11/11].
+- Geist: helle Lackierung, ohne Kontaktschatten, gerastert durchscheinend über den Raster-Durchgang des Originals (kein Shader-Patch);
+  entschieden per Fotovergleich gegen „nur helle Lackierung“ (§4).
+- Minikarte im F&F-Betrieb sichtbar, an derselben Stelle mit denselben Punkten wie in klassik; Kosten 0,25–1,7 ms je klassik-Bild am Server (§5).
+- Kamera-Knopf: Verfolger, Hubschrauber, Stoßstange, Strecke, TV – das Cockpit wird im F&F-Betrieb übersprungen. Zielshow,
+  Kino-Replay und Hochformat laufen mit F&F (Fotos, §6).
+- Ideallinie im F&F-Bild nicht gebaut, ihr Knopf (und die Einstellung) ist im F&F-Betrieb ausgeblendet (§7).
+- Kosten am Server (SwiftShader, Zeichenpuffer 576×324, Verfolger): F&F-Bild Median 2,9 s mit 1 Auto, 6,6 s mit 7 Autos (5 Gegner +
+  Geist + Spieler) [belegt: Lauf `browser_s4_geist.json`]. Mit Grafikkarte nicht gemessen (§10).
 
 ## 2. Bauform
 
@@ -43,7 +54,7 @@ drawFrame → ffm.bild(o) (ffmodus.js):
 
 **Node-Probe** `ff/proto/S4/node_mitfahrer.mjs` (Welt wie im Worker, GegnerFeld mit Physik, Spieler mit Autopilot, je Gegner alle 20 m
 seines Wegs über eine ganze Runde):
-- 4711-2-gp, 3 Gegner: **13 ok, 0 Fehler** (10,8 s); 4711-1-3dp, 5 Gegner: **15 ok, 0 Fehler** (9,7 s) [belegt: Lauf
+- 4711-2-gp, 3 Gegner: **13 ok, 0 Fehler** (13,3 s); 4711-1-3dp, 5 Gegner: **15 ok, 0 Fehler** (9,7 s) [belegt: Lauf
   `node_mitfahrer.json`, `node_mitfahrer_3d.json`].
 - Berührpunkte der Physik gegen die Welt: 0 cm auf 4711-2-gp (3 × 548–552 Radproben); auf 4711-1-3dp 0–1 cm, zweimal 3,7/4,9 cm mit
   dem Rad auf dem **Gelände neben der Fahrbahn** (Physik-Gelände ≠ abgesenktes Grafik-Gelände, derselbe bekannte Fall wie S3 §7 @ spiral).
@@ -69,7 +80,30 @@ seines Wegs über eine ganze Runde):
 
 ## 4. Teil 2 – Geisterauto
 
-(folgt)
+**Bau:** Quelle `ghostVis.root` (von `ghost.sync` im selben Bild gesetzt, nur wenn klassik den Geist zeigt: Einstellung
+„Geisterauto“ an, nicht Leicht, Geist-Daten zur Strecke vorhanden, Modus Rennen). Modell des Spielers, Lack [0,80; 0,88; 1,00]
+(linear, hell bläulich-weiß, kein Fahrer hat ihn), `shadow 0` (kein Kontaktschatten), `fade 0,42`. Der Zeichner kennt für seinen
+eigenen Geist schon einen Raster-Durchgang (`vc.stf`: Fragment verworfen, wenn `ign(gl_FragCoord…) ≥ fd`; Glas mit `gz`; nicht im
+Tiefen-Vorpass; unter fd 0,5 nicht in der Schattenkarte). `ff/proto/S4/s4.js` setzt deshalb nach `aL()` in `FFR.post` an allen movers
+des Geists (Karosserie/Glas: `m === Karosseriematrix`, Räder: `m` aus seinen Radmatrizen) `fd = 0,42` und `gz = 1` – kein Eingriff in
+das Original, Patch-Kette unverändert 44/44 [belegt: Lauf build.mjs]. Ist die Einstellung aus, schickt klassik keinen Geist
+(`ghostVis.root.visible` falsch) [belegt: Lauf G5: ohne Geist 1 Auto].
+
+**Node-Probe:** Geist aus der eigenen Fahrt (race.ghostRec im Speicherformat von `store.js`, 15 Hz, Quaternion auf Int16) mit
+`game/ghost.js` abgespielt: an allen 6 011 bzw. 4 737 Aufzeichnungsbildern ist die F&F-Karosserie des Geists gleich der des Spielers
+(Lage ≤ 0,06 mm, Achsen ≤ 5·10⁻⁵) – dieselbe Umrechnung [belegt: Lauf `node_mitfahrer.json`, `_3d.json`]. Räder des Geists in
+Ruhelage (die Aufzeichnung hat keine Einfederung, dazwischen linear): Bodenpunkt bis 15 cm, Räder bis 19 cm neben der Fläche
+(4711-2-gp: 23 von 516 Radproben über 8 cm, 4711-1-3dp: 14 von 436) – nur berichtet, klassik zeigt den Geist ebenso starr [belegt: Lauf].
+
+**Browser:** zweites Rennen auf derselben Strecke: Geist sichtbar, F&F meldet 5 Autos, 5 Geister-movers mit Raster [belegt: Lauf G3].
+**Entscheidung per Foto** (Zeichenpuffer 576×324, gleiche eingefrorene Szene, Geist 16 m voraus, Gegner bei 4,5/10/20 m):
+`ff/shots/s4_geist_raster_q1_ff.png` (Raster) gegen `s4_geist_ohneRaster_q1_ff.png` (nur helle Lackierung, Hebel `S3.ohneRaster`).
+Bildprüfer: ohne Raster „sieht aus wie ein gewöhnlicher weißer Gegner“, mit Raster „auf den ersten Blick kein normales Auto“, aber
+körnig („wie Rauschen“); er wählt das Raster [belegt: Foto, `s4_geist_vergleich_q1.png`, TAA an mit `ffq=1`]. Ohne TAA (`ffq=0`,
+Probenstufe) wirkt der kleine Geist wie ein grobes Raster/Rauschen [belegt: Foto `s4_geist_vergleich.png`]. **Gewählt: Raster**
+(fade 0,42). Wie es mit Grafikkarte und voller Stufe in Bewegung wirkt, zeigt nur das Handy [ungeprüft]. Möglicher nächster Schritt,
+falls es körnig bleibt: echte Transparenz nach dem TAA oder ein Leuchtsaum – beides braucht einen Shader-Eingriff.
+Bekannt: Der Geist bekommt nachts Scheinwerfer wie jedes Auto (Lampenplätze des Originals), Bremslicht nie [abgeleitet].
 
 ## 5. Teil 3 – Minikarte
 
@@ -83,10 +117,10 @@ das Rechteck der Karte (`ui.karte`, dieselbe Lage wie in klassik) beschnitten; o
 - Lage und Punkte = klassik (Spieler, Geist, Gegner aus `karteTick`, unverändert) [abgeleitet].
 - Seitenfotos `ff/shots/s4_g1_3gegner_seite.png` (quer) und `s4_g6_hoch_seite.png` (hoch): Karte oben links neben Zeit/Platz bzw.
   oben rechts unter den Knöpfen, mit Strecke, farbigen Punkten und Spielerpfeil; F&F-Bild dahinter vollständig, kein schwarzes
-  Rechteck, verdeckt kein HUD [belegt: Foto, Bildprüfer `s4_kontakt_seiten.png`]. Lauf G: `karteN` 221 Kopien in den ersten
-  ~4 s Rennen, clip `inset(12px 509px 325px 178px round 12px)` [belegt: Lauf].
-- **Kosten** (CPU-Zeit von `karte.vorher + kopie` je klassik-Bild, gleitendes Mittel): 0,25–0,75 ms; einmalig 111 ms beim ersten Bild
-  (Shader der Karte übersetzen) [belegt: Lauf G, SwiftShader – dort ist auch die GPU-Arbeit CPU-Zeit]. Zum Vergleich ein F&F-Bild
+  Rechteck, verdeckt kein HUD [belegt: Foto, Bildprüfer `s4_kontakt_seiten.png`]. Lauf G: `karteN` 221 Kopien bis zur ersten
+  Messung (Rennzeit ≥ 3 s plus drei F&F-Bilder), clip `inset(12px 509px 325px 178px round 12px)` [belegt: Lauf].
+- **Kosten** (CPU-Zeit von `karte.vorher + kopie` je klassik-Bild, gleitendes Mittel): 0,25–0,46 ms im Fenster 800×450 (Lauf G),
+  0,84–1,71 ms im Fenster 960×540 (Lauf geist); einmalig 111 bzw. 127 ms beim ersten Bild (Shader der Karte übersetzen) [belegt: Lauf G, SwiftShader – dort ist auch die GPU-Arbeit CPU-Zeit]. Zum Vergleich ein F&F-Bild
   700–1 000 ms auf demselben Rechner. Seltener zeichnen ist nicht nötig; die Karte zeichnet ohnehin nur mit 15/20 Hz neu.
 
 ## 6. Teil 4 – Kameras und Abläufe
@@ -103,8 +137,8 @@ das Rechteck der Karte (`ui.karte`, dieselbe Lage wie in klassik) beschnitten; o
   nicht verglichen [ungeprüft]; die Kamera ist dieselbe (Lage, Quaternion, Bildwinkel; keine Linsenverschiebung in der Zielshow)
   [abgeleitet]. **Zieljubel/Feuerwerk** fehlt im F&F-Bild (S4b) [abgeleitet].
 - **Kino-Replay:** startet nach der Zielshow von selbst, F&F zeichnet Spieler und die 3 Gegner aus der Aufzeichnung (4 Autos), Foto
-  `s4_g2_kino_ff.png`: Steilkurve von oben, zwei Autos mit Licht auf der Fahrbahn [belegt: Lauf, Foto]. Kino-Look-Effekte von klassik
-  (Tiefenschärfe, Balken als DOM bleiben) – Tiefenschärfe/Unschärfe der klassik-Pipeline gibt es im F&F-Bild nicht [abgeleitet].
+  `s4_g2_kino_ff.png`: Steilkurve von oben, zwei Autos mit Licht auf der Fahrbahn [belegt: Lauf, Foto]. Die Kino-Balken (DOM) bleiben;
+  Tiefenschärfe/Unschärfe der klassik-Nachbearbeitung gibt es im F&F-Bild nicht [abgeleitet].
 - **Hochformat** 450×800 (Fenster im laufenden Rennen gedreht): F&F-Bild füllt das Fenster, iframe 450×800, HUD umgeordnet, Karte
   oben rechts [belegt: Foto `s4_g6_hoch_seite.png`, Lauf `groesse`].
 - Gerichtet wurde nur das Cockpit; sonst war nichts zu richten [belegt: Lauf/Foto wie oben].
@@ -113,7 +147,8 @@ das Rechteck der Karte (`ui.karte`, dieselbe Lage wie in klassik) beschnitten; o
 
 Nicht gebaut; **Knopf im F&F-Betrieb ausgeblendet** (`#hud .rb.line`, dazu in den Einstellungen die Zeile „Ideallinie“ samt Hinweis),
 per Stil aus `ffmodus.js` an `body[data-ffbild]`; im Rückfall (klassik zeichnet) ist der Knopf wieder da [abgeleitet aus dem Code; im
-Seitenfoto `s4_g1_3gegner_seite.png` oben rechts nur Reset, Kamera, Pause – kein Linien-Knopf, belegt: Foto]. Taste L schaltet weiter die
+Seitenfoto `s4_g1_3gegner_seite.png` oben rechts drei Knöpfe: Reset, Kamera, Pause – kein Linien-Knopf (Einstellung „Ideallinie“
+steht auf „soft“, klassik zeigte ihn), belegt: Foto, Bildprüfer auf dem Ausschnitt]. Taste L schaltet weiter die
 (unsichtbare) klassik-Linie.
 
 Prüfung des Wegs (Lesen, ~4 Aufrufe): Der Straßen-Shader kennt je Fragment Bahnmeter `s` und Querlage `lat` (Fahrbahn-Ecken v7 =
@@ -123,10 +158,69 @@ Vertex-Attribut je Fahrbahn-Ecke (der Export kennt `idealLat` schon wahlweise, `
 heißt neues VAO-Layout in `Os()`, neue Uniforms/Attribute im Straßen-Shader und Upload je Welt. Das steht nicht in 20 Aufrufen; offen
 für S4b/S6 [abgeleitet].
 
-## 8. Offen und bekannte Mängel
+## 8. Kosten, klassik-Tests
 
-(folgt)
+**Kosten je F&F-Bild** (Zeit von `S3.frame`, am Server mit SwiftShader – dort ist die GPU-Arbeit CPU-Zeit; Median über 12 Bilder):
 
-## 9. Bedienung, Schalter, Dateien
+| Lauf | Zeichenpuffer | Kamera | 1 Auto (ohne Gegner/Geist) | 7 Autos (5 Gegner + Geist) |
+|---|---|---|---|---|
+| geist (`ffscale=0.6`, 960×540) | 576×324 | Verfolger | 2 930 ms | 6 640 ms (3 063–9 538) |
+| G (`ffscale=0.3`, 800×450) | 240×132 | 1 Auto: Hubschrauber, 7 Autos: Verfolger | 730 ms | 1 038 ms |
 
-(folgt)
+[belegt: Lauf `browser_s4_geist.json`, `browser_s4_G.json`]. Im Lauf G hatte der Kamera-Knopf die gespeicherte Wahl auf Hubschrauber
+gestellt; vergleichbar ist nur die erste Zeile. Die JS-Seite der Mitfahrer (`mitfahrerQuellen` + `Mitfahrer.bilde`) kostet
+0,01–0,14 ms je Bild [belegt: Lauf G und geist]. Die Bildqualität der vollen Stufe ist nicht gesenkt; ferne Autos (> 120 m) zeichnet das Original
+ohnehin nur als Karosserie. Mit Grafikkarte: nicht gemessen (§10).
+
+**Lack-Uploads** (Karosserie-Netze im Zeichner, `Hl` je Modell und Lack): nach Rennen 1 (3 Gegner) 5, nach Rennen 2 (3 Gegner, Geist)
+7, nach Rennen 3 (5 Gegner) 10, nach Rennen 4 (ohne Gegner) 10 [belegt: Lauf G]. Je Bild kommt nichts dazu; neue Uploads nur für
+Fahrer, die zum ersten Mal mitfahren (die Aufstellung wird je Rennen neu gewürfelt) – höchstens 8 Fahrer + Spieler + Geist = 10 je
+Spielermodell [abgeleitet].
+
+**klassik-Tests:** `git diff aa64525 -- src/track src/physics src/ai src/core src/net src/audio src/game src/gfx` ist leer – auch
+`src/gfx` blieb unverändert, es gibt keinen Auszug [belegt: Lauf git]. `tests/node/test_gegner.mjs`: 71 OK, 1 FAIL = „Gegner Aus:
+12 Rennen bitgleich zur Basis“, die Prüfung, die laut Auftrag schon auf `aa64525` rot ist [belegt: Lauf, 35 s]. Ohne `?ff=1` lädt das
+Spiel kein F&F-Modul; die geänderten Stellen in `src/main.js` greifen nur mit `FF` (`camStart`/`cycleCam`: `FF && … && ffZeichnet()`,
+`drawFrame`: nach `FF && ffm && ffm.bild`), die Kontext-Getter werden nur im F&F-Betrieb gelesen [abgeleitet].
+
+## 9. Offen und bekannte Mängel
+
+- **Online-Autos** nur über den Code-Weg belegt (dieselbe Quelle `gegnerVis.sync(onlVis)`, `FremdAuto.wheels`); kein Online-Rennen im
+  Browser gefahren [ungeprüft].
+- **Namensschilder** der Gegner (three-Sprites in der klassik-Szene) erscheinen im F&F-Bild nicht; die Kurzrufe (DOM) schon
+  [abgeleitet]. Nicht Teil des Auftrags, aber eine sichtbare Lücke.
+- **Geist:** im Standbild ohne Grafikkarte körnig (§4); nachts mit Scheinwerfern; Räder starr wie in klassik.
+- **Räder:** Arcade-Drift (klassik dreht die Karosserie der Gegner bis 38° quer) und Schräglage > 2° lassen gezeichnete Räder 2–14 cm
+  neben der Fläche stehen (§3) – dieselbe Rad-Darstellung wie beim Spieler (S3 §7), nicht behoben.
+- **Farben:** Svenja (karmin) und Nina (orange) liegen nah am Standard-Rot des Spielers (RGB-Abstand 67/75); sie fahren andere Modelle.
+  Im Kino-Foto waren Spieler und Svenja aus der Ferne beide „rot“ [belegt: Foto]. Änderbar über einen Ersatzlack bei zu kleinem Abstand
+  (dann weicht die Farbe von Karte/Liste ab).
+- **Zieljubel/Feuerwerk**, Reifenspuren, Qualm, Funken, Gischt: S4b.
+- **Ideallinie:** nicht gebaut, Knopf ausgeblendet (§7).
+- **Zielshow:** Auto im Foto am Bildrand angeschnitten – Vergleich mit klassik an derselben Stelle fehlt [ungeprüft].
+- Kosten mit Grafikkarte und das Gefühl am Handy: offen (§10).
+
+## 10. Bedienung, Schalter, Dateien
+
+Aufruf wie S3: `index.html?ff=1`; Gegner wie in klassik über die Einstellungen (oder `&gegner=1…5`), Geist über die Einstellung
+„Geisterauto“ (nicht auf Leicht; erscheint ab dem zweiten Rennen mit denselben Einstellungen).
+
+| Schalter | Wirkung |
+|---|---|
+| `ffmit=0` | nur das Spielerauto im F&F-Bild (wie S3; Mess-Hebel) |
+| `ffkarte=0` | Minikarte im F&F-Betrieb aus (Mess-Hebel) |
+| `ffsrc=ff/proto/S3/out/index.html` | Seite der Etappe S3 (ohne Raster für den Geist) |
+| alle Schalter von S3 | unverändert (`ffweg`, `ffzeit`, `ffladezeit`, `fffehler`, `ffscale`, `ffq`, `fftrees`, `fffps`, …) |
+
+Neue Dateien: `src/ff/ffmitfahrer.js`, `ff/proto/S4/s4.js`, `ff/proto/S4/build.mjs`, `ff/proto/S4/out/index.html` (gebaute Seite,
+`git add -f`, in `ff/PROBE_DATEIEN.txt`), `ff/proto/S4/node_mitfahrer.mjs`, `ff/proto/S4/browser_s4.py`, diese Notiz.
+Geändert: `src/ff/ffmodus.js` (Mitfahrer, Karte/clip-path, iframe unter `#c`, Stil gegen den Linien-Knopf, Seite S4, Messwerte),
+`src/main.js` (Kontext-Getter für `ffStart`, `drawFrame` → `ffm.karte`, `camStart()` statt zweimal derselben Zeile, `cycleCam`
+überspringt Cockpit), `index.html` (Kopf-Skript setzt `karte=aus` nicht mehr), `ff/PROBE_DATEIEN.txt`. Nicht geändert: `src/gfx`,
+`src/ui`, `css`, `ff/ref`, Patch-Kette.
+Lokal, nicht eingecheckt: `ff/proto/S4/out/*.json|*.log|*.stdout|main.js|ws.js|s4.js` (Läufe, Zwischenstand des Baus), Fotos
+`ff/shots/s4_*.png`.
+
+Neu bauen: `nice -n 10 node --max-old-space-size=700 ff/proto/S4/build.mjs`; Node-Probe `… ff/proto/S4/node_mitfahrer.mjs
+[--strecke 3d:4711:1 --gegner 5]`; Browser: `~/.hermes/profiles/fable/rogwait/browser_lauf.sh 1700 ~/.hermes/hermes-agent/venv/bin/python
+ff/proto/S4/browser_s4.py` (Teil G) bzw. `--teil geist [--ffq 1 --ohne-kosten]`.
