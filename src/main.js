@@ -265,6 +265,8 @@ async function boot() {
         // S4a: Mitfahrer (Lagen so, wie klassik sie darstellt) und Minikarte für den F&F-Zeichner
         get gegnerVis() { return gegnerVis; }, get feld() { return onlR ? onlVis : gegner; }, get gegnerRec() { return gegnerRec; }, get replay() { return replay; },
         get ghost() { return ghost; }, get ghostVis() { return ghostVis; }, karte: () => ({ an: !!karte.sichtbar, rect: ui.karte }),
+        // S4b: Effekte (Spuren, Qualm, Funken aus fx; Feuerwerk der Zielshow aus pyro) für den F&F-Zeichner
+        get fx() { return fx; }, get pyro() { return pyro; },
         // S3: Rückfall auf den klassik-Zeichner für die geladene Strecke – Schatten backen, den loadTrack im ff-Modus ausließ
         klassikZeichnet() { if (!env || !env.worldReady) return; bakeStaticShadow(renderer, scene, sun.userData.dir, env.track.bounds, quality.staticShadowSize()); env.bakedDir = sun.userData.dir.clone(); } });
     } catch (e) { console.error('ff-Modus nicht verfügbar', e); ffm = null; }
@@ -1823,7 +1825,7 @@ function render(rdt) {
   else if (gegner && mode === 'race') gegnerVis.sync(gegner, camera, prevPose && !frozen ? Math.min(1, acc / DT) : 1);
   else if (gegnerRec && mode === 'replay' && replay) gegnerVis.syncReplay(gegnerRec, replay.t, camera);
   else if (gegnerVis && gegnerVis.aktiv && mode === 'menu') gegnerVis.hide();
-  if (fx) fx.rich = !!(kino && kino.pipeline);
+  if (fx) fx.rich = FF && ffm && ffZeichnet() ? true : !!(kino && kino.pipeline);   // S4b: F&F zeichnet → Effekte der vollen Stufe (klassik läuft dort auf „Einfach“)
   if (fx && mode === 'race' && !frozen) fx.update(rdt * (act ? act.physK : 1), camera);   // n36: Staub/Funken in der Zeitlupe langsam
   schadenBild(rdt);
   // Replay/Kino-Replay (n25): Reifenqualm aus dem aufgezeichneten Schwimmwinkel

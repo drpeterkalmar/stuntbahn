@@ -27,6 +27,7 @@
 import { koerper, radPlan, raeder, kamera, lackLinear } from './ffmathe.js';
 import { linienSchluessel, artVon, puffer } from './ffweltbau.js';
 import { Mitfahrer } from './ffmitfahrer.js';
+import { Effekte, SPUR_GRUND } from './ffeffekte.js';
 
 export function ffStart(ctx) {
   const P = ctx.params;
@@ -34,6 +35,8 @@ export function ffStart(ctx) {
   const KEY = WEG === 's2' ? P.get('ffkey') || '4711-2-gp' : null;
   const SRC = P.get('ffsrc') || (WEG === 's2' ? 'ff/proto/S2/out/index.html' : 'ff/proto/S4/out/index.html');
   const MIT = P.get('ffmit') !== '0', KARTE = P.get('ffkarte') !== '0';
+  // S4b: Effekte aus den klassik-Zuständen (fffx=0: aus – Mess-Hebel); kleinste F&F-Stufe (ffq=0): nur jedes zweite Partikel
+  const EFX = P.get('fffx') !== '0', QSTUFE = P.has('ffq') ? +P.get('ffq') : 3;
   const FPS = Math.max(0, +(P.get('fffps') || 0));
   const MODELL = P.has('ffmodell') ? Math.max(0, Math.min(5, +P.get('ffmodell') | 0)) : 0;
   const FEHLER = P.get('fffehler') || '';
@@ -141,6 +144,27 @@ export function ffStart(ctx) {
 
   /* ---------------- S3: Welt je Strecke ---------------- */
   let job = null, wk = null, gen = 0;
+  const GITTER = new Map();   // S4b: Schlüssel der Welt → Raster der Spur-Flächen (die letzten drei Welten, für A → B → A)
+
+  /* ---------------- S4b: Effekte (Reifenspuren, Qualm/Staub, Funken) ---------------- */
+  // klassik baut seine Effekte unverändert (fx.step je Physikschritt, gegnerFx, Gegner-Stöße, fx.update je Bild); hier werden
+  // je F&F-Bild nur deren CPU-Zustände gelesen (ffeffekte.js) und dem Seitentreiber s4b.js mitgegeben. fx.reset (Strecke laden,
+  // Rennstart, Replay) und der Wechsel ins Menü leeren die Spuren im Zeichner und blenden ältere Partikel aus.
+  const EF = new Effekte();
+  let fxGehakt = null, modusAlt = null;
+  function effekteBild() {
+    const fx = EFX ? ctx.fx : null;
+    if (!fx || !fx.skids) return null;
+    if (fxGehakt !== fx) {
+      fxGehakt = fx;
+      const r0 = fx.reset;
+      fx.reset = function () { const x = r0.apply(this, arguments); EF.zuruecksetzen(this); return x; };
+      EF.zuruecksetzen(fx);
+    }
+    const m = ctx.mode;
+    if (m !== modusAlt) { if (m === 'menu' && modusAlt !== null) EF.zuruecksetzen(fx); modusAlt = m; }
+    return EF.bild(fx, m === 'race' || m === 'replay', job && job.phase === 'bereit' ? job.gitter : null, { teilAnteil: QSTUFE <= 0 ? 0.5 : 1 });
+  }
   const schluesselVon = (env) => env.meta.key + '|' + linienSchluessel(env.track.line);
   function rueckfall(j, grund) {
     if (j.phase === 'rueckfall') return;
@@ -161,6 +185,9 @@ export function ffStart(ctx) {
     const soll = FEHLER === 'schluessel' ? 'Test' : job.linie;
     if (d.info.schluessel !== soll) return rueckfall(job, `Welt passt nicht zur Strecke (Schlüssel ${d.info.schluessel} ≠ ${soll})`);
     job.welt = d.welt; job.phase = 'senden';
+    // S4b: Raster der Flächen, die die Spur-Textur lesen (aus dem Worker; bleibt hier, die Welt geht an die Seite)
+    job.gitter = d.gitter || null;
+    if (job.gitter) { GITTER.set(job.wkey, job.gitter); if (GITTER.size > 3) GITTER.delete(GITTER.keys().next().value); }
     senden();
   }
   function senden() {
@@ -176,7 +203,7 @@ export function ffStart(ctx) {
     job = { gen: ++gen, wkey, key: env.meta.key, env, linie: wkey.slice(wkey.lastIndexOf('|') + 1), t0: performance.now(), phase: 'umrechnung', anteil: 0, text: 'Strecke bauen' };
     ST.auftraege++; ST.auftrag = { gen: job.gen, key: job.key }; ST.bereit = false;
     // steht genau diese Welt (Schlüssel samt Fahrlinie) schon im Zeichner (z. B. A → B → A, B noch nicht geladen): weiterbenutzen
-    if (s && s.key === wkey && s.phase === 'bereit' && !FEHLER) { job.gen = s.gen; job.phase = 'bereit'; job.tUm = 0; job.tLaden = 0; job.wieder = true; ST.bereit = true; ST.wiederbenutzt = (ST.wiederbenutzt || 0) + 1; return; }
+    if (s && s.key === wkey && s.phase === 'bereit' && !FEHLER) { job.gen = s.gen; job.phase = 'bereit'; job.tUm = 0; job.tLaden = 0; job.wieder = true; job.gitter = GITTER.get(wkey) || null; ST.bereit = true; ST.wiederbenutzt = (ST.wiederbenutzt || 0) + 1; return; }
     try {
       if (!wk) {
         wk = new Worker(new URL('./ffweltworker.js' + location.search, import.meta.url), { type: 'module' });
@@ -282,7 +309,9 @@ export function ffStart(ctx) {
     // TAA/Bewegungsunschärfe im F&F-Zeichner löschen
     if (camAlt) { const d = Math.hypot(K.pos[0] - camAlt.pos[0], K.pos[1] - camAlt.pos[1], K.pos[2] - camAlt.pos[2]), q = K.quat, p = camAlt.quat; if (d > 8 || Math.abs(q[0] * p[0] + q[1] * p[1] + q[2] * p[2] + q[3] * p[3]) < 0.92) cut = true; }
     camAlt = K;
-    const r = S2.frame({ dt, cut: !!(o.cut || cut), cam: K, cars, env: { boost: o.boost || 0 }, key: key && job ? job.wkey : null, gen: g });
+    const tfx = performance.now(), fxd = effekteBild();
+    ST.fxMs = Math.round((0.95 * (ST.fxMs || 0) + 0.05 * (performance.now() - tfx)) * 1000) / 1000;
+    const r = S2.frame({ dt, cut: !!(o.cut || cut), cam: K, cars, env: { boost: o.boost || 0 }, key: key && job ? job.wkey : null, gen: g, fx: fxd });
     cut = false;
     if (r) {
       ST.frames++;
@@ -311,7 +340,10 @@ export function ffStart(ctx) {
       fortschritt: race ? Math.round(race.tracker.progress() * 10) / 10 : null, boden: c ? c.onGround : null,
       pos: c ? [c.pos.x, c.pos.y, c.pos.z].map((x) => Math.round(x * 100) / 100) : null,
       ff: { frames: ST.frames, ms: ST.ms, gpu: ST.gpu, gpuAvg: s2 && s2.gpu ? s2.gpu.avg : null, gpuMax: s2 && s2.gpu ? s2.gpu.max : null, cpu: s2 ? s2.cpu : null, bildMs: ST.dt, bildMsMax: ST.dtMax, fps: ST.fps, lost: ST.lost, err: ST.err,
-        autos: ST.autos, autosMax: ST.autosMax, mitMs: ST.mitMs, karteMs: ST.karteMs, karteMax: ST.karteMax, karteN: ST.karteN, clip: clipAlt, s4: s2 ? { v: s2.v, autos: s2.autos, geist: s2.geistMover, lacke: s2.lacke, uploads: s2.lackUploads } : null },
+        autos: ST.autos, autosMax: ST.autosMax, mitMs: ST.mitMs, karteMs: ST.karteMs, karteMax: ST.karteMax, karteN: ST.karteN, clip: clipAlt, s4: s2 ? { v: s2.v, autos: s2.autos, geist: s2.geistMover, lacke: s2.lacke, uploads: s2.lackUploads } : null,
+        // S4b: Effekte – klassik-Seite (gelesene/gesetzte Spur-Abschnitte, Gründe des Verwerfens, Partikel/Funken des letzten Bilds) und Zeichner
+        fx: { an: EFX, gen: EF.gen, ms: ST.fxMs, ...EF.stats, verworfen: Object.fromEntries(SPUR_GRUND.map((k, i) => [k, EF.stats.verworfen[i]]).slice(1)), warte: EF.nw,
+          gitter: job && job.gitter ? { zellen: job.gitter.zellen, dreiecke: job.gitter.dreiecke, statik: job.gitter.statik, ms: job.gitter.ms } : null, seite: s2 && s2.fx ? { ...s2.fx } : null } },
       klassikBilder: ctx.app.frames,
     };
   };
