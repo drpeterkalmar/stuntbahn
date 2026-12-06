@@ -1526,12 +1526,15 @@ export class Race {
   // Warum geht der Hüpfer gerade nicht? null = geht. 'off' Option aus, 'empty' verbraucht (alte Regel), 'cool' lädt nach, 'wait' kein Rennen,
   // 'air' kein Bodenkontakt, 'lock' Looping/Röhre/Korkenzieher/Schanze (darin oder in Reichweite des Fluges),
   // 'tilt' Fahrbahn zu schräg, 'roof' Brücke/Decke über der Flugbahn
-  hopBlock(idx) {
+  // streng = auch die Sperren nach Ort ('lock', 'tilt', 'roof'). Seit 06.12.2026 gelten sie für den Spieler nicht mehr (HOP.frei,
+  // „Sprung immer freischalten“); die Leicht-Automatik (hopSafe) fragt weiter streng, ?hopfrei=0 stellt die alte Regel her.
+  hopBlock(idx, streng = !HOP.frei) {
     if (!this.extrasOn) return 'off';
     if (this.charges.hop < 1) return this.cdMode ? 'cool' : 'empty';
     const car = this.car;
     if (this.state !== 'running' || car.crash) return 'wait';
     if (car.onGround < HOP.minGround || car.hopUp) return 'air';
+    if (!streng) return null;
     const L = this.env.track.line, M = hopModel();
     const v = Math.max(0, car.fwdSpeed()), reach = v * M.flight.time + 15;
     const n = L.n, s0 = L.s[idx];
@@ -1670,7 +1673,7 @@ export class Race {
     const fl = v * hopModel().flight.time * 0.95, s0 = L.s[idx];
     let toB = H.sb - s0; if (toB < -L.total / 2) toB += L.total;
     if (toB < 3 || fl < toB + 20) return false;
-    if (this.hopBlock(idx)) return false;
+    if (this.hopBlock(idx, true)) return false;   // Automatik: immer mit den Sperren nach Ort
     for (let k = 0, j = idx; k < n; k++) {
       let d = L.s[j] - s0; if (d < 0) d += L.total;
       if (d > fl + 25) break;

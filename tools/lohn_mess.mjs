@@ -62,7 +62,7 @@ function run(v, fahrer, seed = 7) {
       lastAir = t;
     }
     if (r.state === 'running' && r.charges.nitro && c.onGround >= 3 && t - lastAir > 0.5 && !stuntAhead(r, r.tracker.idx, Math.max(30, c.fwdSpeed() * (NITRO_TOTAL + 1.5)))) r.requestNitro();
-    if (fahrer === 'hopper' && r.state === 'running' && !r.hopBlock(r.tracker.idx)) r.requestHop();
+    if (fahrer === 'hopper' && r.state === 'running' && !r.hopBlock(r.tracker.idx, true)) r.requestHop();   // Dauer-Hüpfer: nur an Stellen, die auch die alte Regel erlaubte (Messreihe vergleichbar)
   }
   // Kettenlängen: eine Kette endet, wenn das nächste Glied wieder bei 1 beginnt (oder am Ende)
   const chains = []; let cur = 0;

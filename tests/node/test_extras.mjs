@@ -7,7 +7,7 @@ import { Replay } from '../../src/game/replay.js';
 import { parseTrk } from '../../src/track/trk.js';
 import { trkToLayout } from '../../src/track/trkimport.js';
 import { SHOWCASE, showcaseBytes } from '../../src/track/showcase.js';
-import { NITRO, NITRO_TOTAL, nitroLevel, hopModel, COOLDOWN, setCooldown } from '../../src/physics/extras.js';
+import { HOP, NITRO, NITRO_TOTAL, nitroLevel, hopModel, COOLDOWN, setCooldown } from '../../src/physics/extras.js';
 import { hopRun, accelAt, runFor, vmax } from '../../tools/extras_measure.mjs';
 import { easyLap } from '../../tools/extras_batch.mjs';
 import { daySeed } from '../../src/core/util.js';
@@ -133,7 +133,7 @@ console.log('--- C: alte Regel (?cd=runde): an Start/Ziel wieder voll ---');
   check(race.charges.hop === 1 && race.charges.nitro === 1 && events(race, 'refill').length === 1, 'nicht ansparen: höchstens je 1, kein zweites Auffüllen ohne neue Runde');
 }
 
-console.log('--- D: Hüpfer nur mit Bodenkontakt, gesperrt in Looping/Röhre/Korkenzieher ---');
+console.log('--- D: Hüpfer nur mit Bodenkontakt; seit 06.12.2026 überall frei (Spieler), Automatik und ?hopfrei=0 mit den Sperren nach Ort ---');
 {
   const { race, run } = raceAt(demo);
   run(1.5);
@@ -147,9 +147,15 @@ console.log('--- D: Hüpfer nur mit Bodenkontakt, gesperrt in Looping/Röhre/Kor
     const r = raceAt(demo); r.run(1);
     const i = loopIdx(demo, 'loop', where);
     r.race.place(i, 18, true); r.run(DT * 6);
-    const st = r.race.hopBlock(r.race.ap.tr.idx);
+    const st = r.race.hopBlock(r.race.ap.tr.idx, true), frei = r.race.hopBlock(r.race.ap.tr.idx);
+    check(st === 'lock' || st === 'air', `${name}: nach Ort gesperrt für die Automatik (${st})`);
+    {   // alte Regel (?hopfrei=0): der Wunsch wird abgelehnt, die Ladung bleibt
+      HOP.frei = false; const alt = raceAt(r.race.env); alt.run(1); alt.race.place(i, r.race.car.fwdSpeed() || 15, true); alt.run(DT * 6);
+      const sa = alt.race.hopBlock(alt.race.ap.tr.idx); alt.race.requestHop(); alt.run(DT); HOP.frei = true;
+      check(alt.race.charges.hop === 1 && (sa === 'lock' || sa === 'air'), `${name}: mit hopfrei=0 gesperrt (${sa}), Ladung bleibt`);
+    }
     r.race.requestHop(); r.run(DT);
-    check(r.race.charges.hop === 1 && (st === 'lock' || st === 'air'), `${name}: gesperrt (${st}), Ladung bleibt`);
+    check(st === 'air' ? frei === 'air' && r.race.charges.hop === 1 : frei === null && r.race.charges.hop === 0 && r.race.used.hop === 1, `${name}: der Spieler darf hüpfen (${st === 'air' ? 'hier ohne Bodenkontakt: Ladung bleibt' : 'ausgelöst'})`);
   }
   {
     const r = raceAt(demo); r.run(1);
@@ -157,16 +163,16 @@ console.log('--- D: Hüpfer nur mit Bodenkontakt, gesperrt in Looping/Röhre/Kor
     // 30 m vor dem Looping-Eingang, mit Tempo: Flug reichte hinein → gesperrt
     let j = i; while (j > 0 && L.s[i] - L.s[j] < 30) j--;
     r.race.place(j, 20, true); r.run(DT * 30);
-    const st = r.race.hopBlock(r.race.ap.tr.idx);
-    check(st === 'lock', `kurz vor dem Looping (Flug reicht hinein): gesperrt (${st})`);
+    const st = r.race.hopBlock(r.race.ap.tr.idx, true);
+    check(st === 'lock' && r.race.hopBlock(r.race.ap.tr.idx) === null, `kurz vor dem Looping (Flug reicht hinein): Automatik gesperrt (${st}), Spieler frei`);
   }
   {
     // Schanze: im Anlauf gesperrt (der Hüpfer verdürbe den Sprung)
     const r = raceAt(demo); r.run(1);
     const J = demo.track.jumps[0];
     r.race.place(J.lipIdx - 12, 15, true); r.run(DT * 6);
-    const st = r.race.hopBlock(r.race.ap.tr.idx);
-    check(st === 'lock', `im Schanzen-Anlauf: gesperrt (${st})`);
+    const st = r.race.hopBlock(r.race.ap.tr.idx, true);
+    check(st === 'lock' && r.race.hopBlock(r.race.ap.tr.idx) === null, `im Schanzen-Anlauf: Automatik gesperrt (${st}), Spieler frei`);
   }
   // Röhre + Korkenzieher: Beispiel-Rundkurs (Showcase)
   const sc = SHOWCASE[0];
@@ -179,9 +185,15 @@ console.log('--- D: Hüpfer nur mit Bodenkontakt, gesperrt in Looping/Röhre/Kor
     else i = loopIdx(shw, key, 0.5);
     if (i < 0) { check(false, `${name}: Element nicht gefunden`); continue; }
     r.race.place(i, 15, true); r.run(DT * 6);
-    const st = r.race.hopBlock(r.race.ap.tr.idx);
+    const st = r.race.hopBlock(r.race.ap.tr.idx, true), frei = r.race.hopBlock(r.race.ap.tr.idx);
+    check(st === 'lock' || st === 'air', `${name}: nach Ort gesperrt für die Automatik (${st})`);
+    {   // alte Regel (?hopfrei=0): der Wunsch wird abgelehnt, die Ladung bleibt
+      HOP.frei = false; const alt = raceAt(r.race.env); alt.run(1); alt.race.place(i, r.race.car.fwdSpeed() || 15, true); alt.run(DT * 6);
+      const sa = alt.race.hopBlock(alt.race.ap.tr.idx); alt.race.requestHop(); alt.run(DT); HOP.frei = true;
+      check(alt.race.charges.hop === 1 && (sa === 'lock' || sa === 'air'), `${name}: mit hopfrei=0 gesperrt (${sa}), Ladung bleibt`);
+    }
     r.race.requestHop(); r.run(DT);
-    check(r.race.charges.hop === 1 && (st === 'lock' || st === 'air'), `${name}: gesperrt (${st}), Ladung bleibt`);
+    check(st === 'air' ? frei === 'air' && r.race.charges.hop === 1 : frei === null && r.race.charges.hop === 0 && r.race.used.hop === 1, `${name}: der Spieler darf hüpfen (${st === 'air' ? 'hier ohne Bodenkontakt: Ladung bleibt' : 'ausgelöst'})`);
   }
   // Nitro im Looping erlaubt
   const r = raceAt(demo); r.run(1);

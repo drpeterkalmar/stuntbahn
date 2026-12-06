@@ -9,6 +9,7 @@ const { verifySync } = await imp('src/track/verify.js');
 const { Race } = await imp('src/game/race.js');
 try { const A = await imp('src/physics/arcade.js'); A.setArcade({ on: false }); } catch { /* vor n37 */ }
 try { const N = await imp('src/game/lohn.js'); N.setLohn(N.LOHN_AUS); } catch { /* vor n38: Stunt-Lohn (eigene Regler, eigener Bitgleich-Test n38_ref.mjs) */ }
+try { const X = await imp('src/physics/extras.js'); if (X.HOP) X.HOP.frei = false; } catch { /* vor den Extras */ }   // 06.12.2026: Hüpfer-Sperren nach Ort wie damals
 const DT = 1 / 120;
 const out = {};
 for (const [seed, d] of [[4711, 2], [1038, 3]]) {
