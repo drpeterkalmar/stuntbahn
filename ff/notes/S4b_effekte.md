@@ -13,6 +13,8 @@ Namensschilder der Gegner als Ebene über dem Bild (Foto) und das Feuerwerk der 
 ohne `?ff=1` unverändert. Offen: Kosten mit/ohne (Hebel wirkungslos), leichter Puffer-Zuwachs im iframe, ein kleines Namensschild
 ohne Auto, Helligkeit des Feuerwerks.
 
+Probe: https://drpeterkalmar.github.io/spiele-probe/stuntbahn-sb2/?ff=1 – Stand b22e3e0 (live nach 40 s) [belegt: probe_stuntbahn.sh].
+
 ## 2. Bauform
 
 ```
