@@ -6,27 +6,27 @@
  "varianten": [
   {
    "name": "vorher",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn_vorher",
+   "wurzel": "~/dev/stuntbahn_vorher",
    "zusatz": ""
   },
   {
    "name": "nachher",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   },
   {
    "name": "imp0",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&impostor=0"
   },
   {
    "name": "lod0ap0",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&lod=0&autopilot=0"
   },
   {
    "name": "imp0lod0ap0",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&impostor=0&lod=0&autopilot=0"
   }
  ],

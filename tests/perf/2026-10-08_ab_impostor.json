@@ -6,12 +6,12 @@
  "varianten": [
   {
    "name": "basis",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&thema=herbst"
   },
   {
    "name": "ohne_imp",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&thema=herbst&impostor=0"
   }
  ],

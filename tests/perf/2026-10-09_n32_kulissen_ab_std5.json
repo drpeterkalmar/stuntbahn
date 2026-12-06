@@ -6,17 +6,17 @@
  "varianten": [
   {
    "name": "nachher",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   },
   {
    "name": "ohnefans",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&fans3d=0"
   },
   {
    "name": "alt",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&kulisse=alt"
   }
  ],

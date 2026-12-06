@@ -6,17 +6,17 @@
  "varianten": [
   {
    "name": "tag",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&zeit=tag"
   },
   {
    "name": "nacht",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&zeit=nacht"
   },
   {
    "name": "nachtregen",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&zeit=nacht&wetter=regen"
   }
  ],

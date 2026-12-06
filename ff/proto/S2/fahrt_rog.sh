@@ -3,7 +3,7 @@
 # Ablauf: rog erreichbar? → dort origin/sb2 holen (eigener Klon %USERPROFILE%\dev\stuntbahn-sb2), F&F-Seite bauen
 # (ff/proto/S2/build.mjs, ohne Node-Probe), ff/proto/S2/fahrt.py (klassik-Autopilot, Fotos Start/6 s/15 s), per scp zurück.
 # IMMER über die GPU-Sperre starten (ein Grafik-Lauf zur selben Zeit):
-#   ROG_FREIGABE=1 /home/hermes/.hermes/profiles/fable/rogwait/rog-gpu bash ff/proto/S2/fahrt_rog.sh [Endung] [Query] [Zeiten]
+#   ROG_FREIGABE=1 ~/.hermes/profiles/fable/rogwait/rog-gpu bash ff/proto/S2/fahrt_rog.sh [Endung] [Query] [Zeiten]
 #   Endung z. B. _v1 (Dateien ff/shots/s2_<name><endung>.png), Query Standard „ffscale=0.6&ffq=3&fffps=30“, Zeiten „start,6,15“
 set -euo pipefail
 SUF=${1:-}

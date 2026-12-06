@@ -654,7 +654,7 @@ if (ONLY.includes('glows') || ONLY.includes('main')) {
 
 /* ---------- Hauptthread: Annahme durch main (gepatcht) mit Attrappen-gl ---------- */
 if (ONLY.includes('main')) {
-  let acorn; try { acorn = require('/home/hermes/dev/roentgen-am-kai-homepage/node_modules/acorn'); } catch (e) { acorn = null; }
+  let acorn; try { acorn = require('acorn'); } catch (e) { try { acorn = require(require('path').join(require('os').homedir(), 'dev/roentgen-am-kai-homepage/node_modules/acorn')); } catch (e2) { acorn = null; } }   // acorn: installiert oder aus einem Nachbarprojekt
   if (!acorn) throw new Error('acorn nicht gefunden (nur für das Herausschneiden der main-Funktionen nötig)');
   function topFns(src, names) { // Top-Level-Funktionsdeklarationen per Tokenizer herausschneiden (Strings/Templates/Regex korrekt)
     const want = new Set(names), out = {}; let depth = 0, cur = null, prev = null, startTok = null;

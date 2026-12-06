@@ -1,7 +1,7 @@
 # A6 – Renntest ohne Browser: Stunt-Physik mit KI-Gegnern (`tests/node_race.cjs`)
 
 Stand 01.12.2026, geprüft gegen `src/stunt_ws.js` (sha1 066b31b6…) und `src/patches.mjs` (77dd638e…, 24 Patches).
-Zeilenangaben: `main.js` = lesbare Kopie `/home/hermes/dev/fastfable-ref/main.js` (gleiches Minifikat wie `ref/main.min.js`),
+Zeilenangaben: `main.js` = lesbare Kopie `~/dev/fastfable-ref/main.js` (gleiches Minifikat wie `ref/main.min.js`),
 `stunt_ws.js` und `patches.mjs` = aktueller Stand in `src/`.
 
 **Ergebnis heute: 30 FEHLER aus 9 Ursachen (B1–B9).** Mit den Korrekturen K1–K9 (Diff unten) meldet derselbe Test

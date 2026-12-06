@@ -5,7 +5,7 @@ F&F-Zeichners. Prüft die klassik-Seite der Brücke (src/ff/ffmodus.js, Eingriff
   B. mit ?ff=1: Standard-Schalter gesetzt (Strecke 4711-2-gp), iframe über #c und unter #ui, pointer-events none, inert,
      kein Fokus; Rennen mit Autopilot; je Bild kommen Kamera und Auto an (Matrix orthonormal, Ursprung 0,54 m unter car.pos
      entlang „oben“, Kamera hinter dem Auto); Tastatur erreicht klassik (Taste C wechselt die Kamera); Touch-Tasten sichtbar.
-Aufruf: /home/hermes/.hermes/hermes-agent/venv/bin/python ff/proto/S2/attrappe_test.py [--sek 6]
+Aufruf: ~/.hermes/hermes-agent/venv/bin/python ff/proto/S2/attrappe_test.py [--sek 6]
 """
 import argparse, json, math, os, sys, time
 

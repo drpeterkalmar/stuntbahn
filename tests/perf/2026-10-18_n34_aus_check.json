@@ -6,17 +6,17 @@
  "varianten": [
   {
    "name": "vorher",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn_vorher_n34",
+   "wurzel": "~/dev/stuntbahn_vorher_n34",
    "zusatz": ""
   },
   {
    "name": "aus",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   },
   {
    "name": "aus_nolook",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&schadenlook=0"
   }
  ],

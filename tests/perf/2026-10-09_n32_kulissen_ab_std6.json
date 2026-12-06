@@ -6,12 +6,12 @@
  "varianten": [
   {
    "name": "vorher",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn/tests/out/n32/vorher",
+   "wurzel": "~/dev/stuntbahn/tests/out/n32/vorher",
    "zusatz": "&gpumess=1"
   },
   {
    "name": "nachher",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&gpumess=1"
   }
  ],

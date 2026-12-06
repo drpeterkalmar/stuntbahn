@@ -1,7 +1,7 @@
 {
  "datum": "2026-10-08T08:35:30",
  "stand": "zwischen",
- "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+ "wurzel": "~/dev/stuntbahn",
  "git": "78f38d7",
  "profil": {
   "drossel": 4,
