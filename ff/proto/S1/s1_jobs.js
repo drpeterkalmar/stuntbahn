@@ -74,10 +74,12 @@ function s1LandGrid(G, NP, WA, SK) {
   }
   return out;
 }
-/* Dispatcher (Patch S1-W1, vorne in Ko neben SBK): Ergebnisse unter dem Original-Kind „land“ (x = Teil 0..Le-1) */
+/* Dispatcher (Patch S1-W1, vorne in Ko neben SBK): Ergebnisse unter dem Original-Kind „land“ (x = Teil 0..Le-1).
+   S3: mit a.gen (Welt-Nr. des Seitentreibers s3.js) x = Teil + 100·gen, damit späte Teile einer ersetzten Welt erkennbar sind
+   (s3.js verwirft sie und gibt GS() den Teil 0..Le-1); ohne gen wie bisher. */
 function S1K(t, a, n) {
   var r, i;
-  if ("s1land" == t) for (r = s1Land(a), i = 0; i < r.length; i++) n("land", r[i], i);
+  if ("s1land" == t) for (r = s1Land(a), i = 0; i < r.length; i++) n("land", r[i], a.gen ? i + 100 * a.gen : i);
   else return 0;
   return 1;
 }

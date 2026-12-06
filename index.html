@@ -15,14 +15,16 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css">
 <script>
-  // S2 (Branch sb2): ?ff=1 = Bild vom F&F-Zeichner (src/ff/ffmodus.js). Setzt VOR den Modulen fehlende Schalter: die Strecke,
-  // für die die F&F-Welt gebaut ist (4711-2-gp = Seed 4711, Schwierigkeit 2, Gelände, Generator 3), feste Grafikstufe ohne
-  // Messungen/Vorwärmen/Vertex-AO/Minikarte/LOD/Impostor (klassik zeichnet dann nicht) und kein Service Worker.
-  // Ohne ?ff=1 passiert hier nichts.
+  // S2/S3 (Branch sb2): ?ff=1 = Bild vom F&F-Zeichner (src/ff/ffmodus.js). Setzt VOR den Modulen fehlende Schalter: feste
+  // Grafikstufe ohne Messungen/Vorwärmen/Vertex-AO/Minikarte/LOD/Impostor (klassik zeichnet dann nicht) und kein Service Worker.
+  // S3: Die Strecke wählt das Spiel (F&F rechnet jede Welt zur Laufzeit). Nur mit ffweg=s2 (vorgebaute Welt) wird wie in S2
+  // die Strecke 4711-2-gp (Seed 4711, Schwierigkeit 2, Gelände, Generator 3) gesetzt. Ohne ?ff=1 passiert hier nichts.
   (function () {
     var q = new URLSearchParams(location.search), k;
     if (q.get('ff') !== '1') return;
-    var d = { seed: '4711', d: '2', g: '1', p: '1', q: '0', autopilot: '0', startprobe: '0', vorwaermen: '0', actionwarm: '0', vao: '0', karte: 'aus', lod: '0', impostor: '0', nosw: '1' }, eigene = q.has('seed');
+    var d = q.get('ffweg') === 's2' ? { seed: '4711', d: '2', g: '1', p: '1' } : {};
+    var e = { q: '0', autopilot: '0', startprobe: '0', vorwaermen: '0', actionwarm: '0', vao: '0', karte: 'aus', lod: '0', impostor: '0', nosw: '1' }, eigene = q.has('seed');
+    for (k in e) d[k] = e[k];
     for (k in d) if (!q.has(k) && !(eigene && /^(d|g|p)$/.test(k))) q.set(k, d[k]);
     history.replaceState(history.state, '', location.pathname + '?' + q.toString() + location.hash);
   })();

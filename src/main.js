@@ -79,8 +79,8 @@ const VBUILD = BUILD + WORLD_TAG + STUNT_TAG + TUBE_TAG + '@r29' + (HIND_TAG ? '
 
 const DT = 1 / 120;
 const params = new URLSearchParams(location.search);
-// S2 (Branch sb2): ?ff=1 = Bild vom F&F-Zeichner (src/ff/ffmodus.js lädt ihn als iframe; Physik, Eingabe, Kamera, Oberfläche
-// bleiben klassik). Ohne den Schalter bleibt alles wie bisher: ffm bleibt null, kein Modul wird geladen.
+// S2/S3 (Branch sb2): ?ff=1 = Bild vom F&F-Zeichner (src/ff/ffmodus.js lädt ihn als iframe; Physik, Eingabe, Kamera, Oberfläche
+// bleiben klassik; S3: Welt je Strecke zur Laufzeit). Ohne den Schalter bleibt alles wie bisher: ffm bleibt null, kein Modul wird geladen.
 const FF = params.get('ff') === '1';
 let ffm = null, ffPose = null;
 const ffZeichnet = () => !!(FF && ffm && env && ffm.zeichnet(env.meta.key));   // zeichnet F&F die aktuelle Strecke?
@@ -261,7 +261,9 @@ async function startRueckfall(e) {
 async function boot() {
   if (FF) {
     try {
-      ffm = (await import('./ff/ffmodus.js')).ffStart({ params, canvas, camera, store, app, get pose() { return ffPose; }, get race() { return race; }, get env() { return env; }, get mode() { return mode; }, get carVis() { return carVis; } });
+      ffm = (await import('./ff/ffmodus.js')).ffStart({ params, canvas, camera, store, app, get pose() { return ffPose; }, get race() { return race; }, get env() { return env; }, get mode() { return mode; }, get carVis() { return carVis; },
+        // S3: Rückfall auf den klassik-Zeichner für die geladene Strecke – Schatten backen, den loadTrack im ff-Modus ausließ
+        klassikZeichnet() { if (!env || !env.worldReady) return; bakeStaticShadow(renderer, scene, sun.userData.dir, env.track.bounds, quality.staticShadowSize()); env.bakedDir = sun.userData.dir.clone(); } });
     } catch (e) { console.error('ff-Modus nicht verfügbar', e); ffm = null; }
   }
   ui.loading(0.05, 'Himmel und Licht …');

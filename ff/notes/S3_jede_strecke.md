@@ -91,3 +91,54 @@ Asphaltfarbe), Summe über alle Strecken, größter Radabstand, Ausfälle [beleg
 
 Halfpipe-, Röhren- und Tunnelwände sind keine Fahrbahn-Materialien, sondern Bauwerke und kommen als Statik (Material Beton) ins
 Bild; ihre Optik ist in keinem Foto geprüft [ungeprüft].
+
+## 4. Teil 2 – Welt zur Laufzeit tauschen (`ff/proto/S3/s3.js`, Seite `ff/proto/S3/out/index.html`)
+
+Neue Seite, gebaut mit `ff/proto/S3/build.mjs` = S1-Bau mit `--ohne-welt --treiber ff/proto/S3/s3.js` (Patch-Kette B4 + B5 + S1
+unverändert 44/44, sieben Inline-Skripte geparst, Shader-Probe ohne `SBWD` byte-gleich) [belegt: Lauf build.mjs]. Die Seite hat
+keine `world.json` mehr; die Welt kommt per `postMessage({s3: 'welt', gen, key, welt})` vom Spiel (Zahlenfelder als Transfer) und
+geht an `S3.welt(daten)`. `window.S3`/`__s3` sind zugleich `window.S2`/`__s2` (Werkzeuge von S2 laufen weiter).
+
+Vor jeder neuen Welt gibt `aufraeumen()` die alte frei:
+- Kacheln: `drop(id)` je Kachel (F&F-eigen: `Cs` löscht VAO und beide Puffer von Statik und Laub samt LOD-Index), auch solche,
+  deren Job noch läuft; noch nicht verteilte Welt-Jobs (`sbchunk`, `s1land`) fliegen aus der Warteschlange `JS`.
+- Fahrbahn: `Os()` gibt nur `{v, n}` zurück und merkt sich ihre Puffer nicht (Normalen, Gradienten, Index – `Cs` würde sie stehen
+  lassen). `fahrbahnBauen()` schreibt beim Bau jedes `createBuffer`/`createVertexArray` mit und löscht genau diese.
+- Gelände: `Cs(bw.terrain)`, Teil-Gelände `uS = []`; Statik-/Pflanzenlisten über `lists()` leer; `FFR.world` ohne Verweise.
+- Späte Ergebnisse der alten Welt verfallen: Kachel-Nummern sind je Welt neu (`100000·Welt-Nr. + Kachel`; `got()` nimmt nur
+  Antworten für eine angeforderte Nummer an, `MS()` verwirft hochgeladene Reste fremder Nummern selbst); Gelände-Teile tragen die
+  Welt-Nr. (`s1_jobs.js`: `x = Teil + 100·gen`, ohne `gen` wie bisher) und ein Wrapper um `rx()` verwirft fremde.
+- Startlinie `SBWD.sl` je Welt. Bei der ersten Welt zeichnet die Ladeschleife wie in S2 jedes 6. Bild aus der Startkamera
+  (Shader übersetzen); bei einem Wechsel zeichnet niemand, bis die neue Welt steht.
+- Test-Hebel `?fehler=laden` (vom Spiel: `fffehler=laden`): Übernahme wirft → Phase `fehler` mit `errGen` → Rückfall im Spiel.
+
+## 5. Teil 3 – Anbindung im Spiel (`src/ff/ffmodus.js`, `src/ff/ffweltworker.js`, `src/main.js`, `index.html`)
+
+```
+loadTrack (main.js) ─ env = {track, layout, meta …} ─► ffZeichnet() → ffm.zeichnet() → lage(): neues env?
+   Schlüssel = meta.key | linienSchluessel(env.track.line); gleich wie der laufende Auftrag → Welt bleibt (z. B. Landschaft neu)
+   sonst Auftrag gen+1: laufender Worker-Auftrag → terminate (überholt), Worker neu
+     ─► ffweltworker.js: weltAusLayout(layout) ─► {gen, typ: 'fertig', welt, info.schluessel}   (Fortschritt: 'fortschritt')
+   Antwort mit alter gen → verworfen; Schlüssel ≠ Fahrlinie der Physik → Rückfall
+     ─► iframe.postMessage({s3: 'welt', gen, key, welt}, Transfer) ─► s3.js S3.welt: alte Welt frei, neue laden
+   je Bild bild(): bis __s3.gen = gen und phase 'bereit' → Hinweis „Neue Grafik: … %“, niemand zeichnet (return true)
+                  danach S3.frame({…, key, gen}) – frame zeichnet nur, wenn key und gen zur geladenen Welt passen
+   startRace: wartet wie in S2 auf ffm.bereit() (= Welt der aktuellen Strecke steht) bzw. Rückfall
+```
+- Rückfall je Strecke (klassik zeichnet diese Strecke selbst, iframe versteckt, Hinweis „Neue Grafik: <Grund> – klassik zeichnet
+  diese Strecke“): Fehler im Worker, Worker nicht ladbar, Zeitlimit der Umrechnung (`ffzeit`, Standard 90 s), Schlüssel passt nicht,
+  Fehler beim Laden im Zeichner oder Zeitlimit (`ffladezeit` 240 s im Zeichner; im Spiel 90 + 240 + 180 s inkl. Start des
+  Zeichners), WebGL-Kontext verloren (alle Strecken). Im Rückfall backt `ctx.klassikZeichnet()` den statischen Schatten, den
+  `loadTrack` im ff-Modus ausgelassen hat. Die nächste Strecke versucht es wieder mit F&F.
+- Steht genau diese Welt schon im Zeichner (A → B → A, B noch nicht geladen), wird sie ohne neue Umrechnung weiterbenutzt.
+- `?ffweg=s2`: der Weg von S2 (Seite `ff/proto/S2/out/index.html` mit `world.json`, nur 4711-2-gp, Kopf-Skript setzt dann wie
+  bisher Seed 4711/d 2/Gelände) – bis zur Abnahme.
+- Test-Hebel Rückfall: `fffehler=umrechnung` (Worker wirft), `fffehler=laden` (Zeichner wirft beim Übernehmen),
+  `fffehler=zeit` (Zeitlimit 1 ms), `fffehler=schluessel` (Schlüsselvergleich scheitert).
+
+| Datei | Eingriff |
+|---|---|
+| `index.html` (Kopf-Skript) | bei `ff=1` nur noch die Grafik-/Mess-Schalter ergänzen (`q=0`, `autopilot=0`, `startprobe=0`, `vorwaermen=0`, `actionwarm=0`, `vao=0`, `karte=aus`, `lod=0`, `impostor=0`, `nosw=1`); `seed=4711&d=2&g=1&p=1` nur noch mit `ffweg=s2`. Ohne `ff=1` sofort `return` (unverändert). |
+| `src/main.js` `boot()` | Kontext für `ffStart` um `klassikZeichnet()` erweitert (statischen Schatten backen beim Rückfall); Kommentar S2/S3. Sonst unverändert gegenüber S2 (`ffZeichnet`, `startRace`-Warten, `drawFrame`-Haken). |
+| `src/ff/ffmodus.js` | Aufträge je Strecke, Worker, Übergabe, Fortschritt, Rückfall, S2-Weg als Schalter, Mess-Haken `__ff.job()`, `__ff.laufzeiten`. |
+| `src/ff/ffweltworker.js` (neu) | Modul-Worker: `weltAusLayout(layout)` → Welt mit Transferliste. |

@@ -1,26 +1,39 @@
-// Stuntbahn klassik mit dem F&F-Zeichner (Schalter ?ff=1, Probe S2 „fahrbar“).
+// Stuntbahn klassik mit dem F&F-Zeichner (Schalter ?ff=1; S2 „fahrbar“, S3 „jede Strecke“).
 // Physik, Eingabe (Tastatur, Touch-Tasten), Verfolgerkamera, Oberfläche und Ton bleiben klassik; das Bild kommt vom
-// Fast-&-Fable-Renderer im Fremdmodus (ff/proto/B4 + B5 + S1/S2), der in einem iframe gleichen Ursprungs läuft:
+// Fast-&-Fable-Renderer im Fremdmodus (ff/proto/B4 + B5 + S1 + S3), der in einem iframe gleichen Ursprungs läuft:
 //   - F&F setzt hunderte Kurz-Globals, eigenes CSS und eigene Tasten-Listener – im iframe stört das klassik nicht.
 //   - Das iframe liegt bildfüllend über dem (unbenutzten) klassik-Canvas #c und unter der Oberfläche #ui; es nimmt keine
 //     Zeiger-Ereignisse und keinen Fokus an (pointer-events none, inert), Tasten und Touch gehen also an klassik.
-//   - Je Bild ruft klassik (main.js drawFrame) synchron S2.frame im iframe auf: Kamera (three.js-Werte), Auto-Pose
+//   - Je Bild ruft klassik (main.js drawFrame) synchron S3.frame im iframe auf: Kamera (three.js-Werte), Auto-Pose
 //     (interpoliert wie carVis.sync) und Räder, umgerechnet in src/ff/ffmathe.js (Node-Probe: ff/proto/S2/node_check.mjs).
-// Die F&F-Welt ist vorgebaut (ff/proto/S2/build.mjs) und gilt nur für die Strecke KEY; jede andere Strecke zeichnet klassik
-// wie gewohnt (Rückfall). Ohne ?ff=1 wird diese Datei nicht geladen.
-// URL: ffsrc= Seite (Standard ff/proto/S2/out/index.html), ffkey= Strecken-Schlüssel der Welt, ffq= F&F-Preset 0..3,
-//      ffscale= interne Auflösung 0,3..1, fflook= F&F-LOOK 0..12, ffaa=0 (TAA aus), ffsync=0 (kein 1-Pixel-Warten),
-//      fftrees= Anteil Bäume, fffps= Bildrate deckeln (z. B. 30; 0 = jedes Bild), ffmodell= F&F-Automodell 0..5.
+// S3 (Standard): Je geladener Strecke (neues env, loadTrack) rechnet der Worker src/ff/ffweltworker.js aus env.layout die Welt
+//   (src/ff/ffweltbau.js), prüft deren Linien-Schlüssel gegen die Fahrlinie der Physik und schickt sie der Seite
+//   ff/proto/S3/out/index.html (postMessage, Zahlenfelder als Transfer); die tauscht die Welt im laufenden Zeichner. Bis die
+//   Welt steht, zeichnet niemand neu (oben ein Hinweis mit Fortschritt), startRace wartet. Ein neuer Auftrag beendet einen
+//   laufenden (Worker terminate), späte Antworten tragen eine alte Auftragsnummer und verfallen. Fehler oder Zeitlimit bei
+//   Umrechnung oder Laden: klassik zeichnet diese Strecke selbst (Rückfall, mit Hinweis), die nächste Strecke versucht es neu.
+// S2 (?ffweg=s2, bis zur Abnahme): Seite ff/proto/S2/out/index.html mit fester world.json, nur Strecke ffkey (4711-2-gp).
+// Ohne ?ff=1 wird diese Datei nicht geladen.
+// URL: ffweg=s2, ffsrc= Seite, ffkey= (S2), ffq= F&F-Preset 0..3, ffscale= interne Auflösung 0,3..1, fflook= F&F-LOOK 0..12,
+//      ffaa=0 (TAA aus), ffsync=0 (kein 1-Pixel-Warten), fftrees= Anteil Bäume, fffps= Bildrate deckeln, ffmodell= Auto 0..5,
+//      ffzeit= Zeitlimit der Umrechnung in s (Standard 90), ffladezeit= Zeitlimit des Ladens im Zeichner in s (Standard 240),
+//      fffehler=umrechnung|laden|zeit|schluessel (Test-Hebel für den Rückfall).
 import { koerper, radPlan, raeder, kamera, lackLinear } from './ffmathe.js';
+import { linienSchluessel, artVon, puffer } from './ffweltbau.js';
 
 export function ffStart(ctx) {
   const P = ctx.params;
-  const KEY = P.get('ffkey') || '4711-2-gp';
-  const SRC = P.get('ffsrc') || 'ff/proto/S2/out/index.html';
+  const WEG = P.get('ffweg') === 's2' ? 's2' : 's3';
+  const KEY = WEG === 's2' ? P.get('ffkey') || '4711-2-gp' : null;
+  const SRC = P.get('ffsrc') || (WEG === 's2' ? 'ff/proto/S2/out/index.html' : 'ff/proto/S3/out/index.html');
   const FPS = Math.max(0, +(P.get('fffps') || 0));
   const MODELL = P.has('ffmodell') ? Math.max(0, Math.min(5, +P.get('ffmodell') | 0)) : 0;
+  const FEHLER = P.get('fffehler') || '';
+  const ZEIT_UM = (FEHLER === 'zeit' ? 0.001 : Math.max(1, +(P.get('ffzeit') || 90))) * 1000;
+  const ZEIT_LADEN = (Math.max(10, +(P.get('ffladezeit') || 240)) + 180) * 1000;   // klassik-Seite: Laden im Zeichner + Start des Zeichners
   const fq = new URLSearchParams();
-  for (const [a, b] of [['ffq', 'q'], ['ffaa', 'aa'], ['ffscale', 'scale'], ['fflook', 'look'], ['ffsync', 'sync'], ['fftrees', 'trees']]) if (P.has(a)) fq.set(b, P.get(a));
+  for (const [a, b] of [['ffq', 'q'], ['ffaa', 'aa'], ['ffscale', 'scale'], ['fflook', 'look'], ['ffsync', 'sync'], ['fftrees', 'trees'], ['ffladezeit', 'zeit']]) if (P.has(a)) fq.set(b, P.get(a));
+  if (FEHLER === 'laden') fq.set('fehler', 'laden');
 
   const ifr = document.createElement('iframe');
   ifr.id = 'ffbild';
@@ -33,62 +46,150 @@ export function ffStart(ctx) {
   ctx.canvas.after(ifr);   // über #c (wird im ff-Modus nicht gezeichnet), unter #ui
   const lab = document.createElement('div');
   lab.id = 'fflabel';
-  lab.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);padding:5px 12px;border-radius:8px;background:#000b;color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap';
+  lab.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);padding:5px 12px;border-radius:8px;background:#000b;color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis';
   lab.textContent = 'F&F-Grafik lädt …';
   document.body.appendChild(lab);
   // Fokus nie im iframe (sonst bekäme F&F die Tasten)
   ifr.addEventListener('load', () => { try { if (document.activeElement === ifr) ifr.blur(); window.focus(); } catch { /* egal */ } });
 
-  const ST = (window.__ff = { an: 1, key: KEY, src: ifr.src, phase: 'boot', bereit: false, passt: null, frames: 0, ms: 0, gpu: 0, dt: 0, dtMax: 0, fps: 0, err: null, lost: null, pause: false, t0: performance.now() });
+  const ST = (window.__ff = { an: 1, weg: WEG, key: KEY, src: ifr.src, phase: 'boot', bereit: false, passt: null, frames: 0, ms: 0, gpu: 0, dt: 0, dtMax: 0, fps: 0, err: null, lost: null, pause: false, t0: performance.now(),
+    auftraege: 0, ueberholt: 0, rueckfall: null, laufzeiten: [], auftrag: null });
   const BODY = new Float32Array(16);
-  let S2 = null, W = null, plan = null, lack = null, cut = true, letzt = 0, warte = [], label = lab.textContent, camAlt = null;   // Anfangstext merken, sonst blendet setLabel('') ihn nicht aus, wenn F&F sofort bereit ist
+  let S2 = null, W = null, plan = null, lack = null, paint = null, cut = true, letzt = 0, warte = [], label = lab.textContent, camAlt = null;   // Anfangstext merken, sonst blendet setLabel('') ihn nicht aus, wenn F&F sofort bereit ist
   const DTS = [];   // letzte Bildabstände (s) der gezeichneten F&F-Bilder
 
   function setLabel(t) { if (t !== label) { label = t; lab.textContent = t; lab.style.display = t ? 'block' : 'none'; } }
-  function laden() {
-    const s = W && W.__s2;
-    if (!s) return;
-    ST.phase = s.phase; ST.err = s.err; ST.lost = s.lost ?? null;
-    if (s.err) setLabel('F&F-Grafik: Fehler – ' + String(s.err).slice(0, 90));
-    else setLabel(s.phase === 'welt' ? `F&F-Welt lädt … Kacheln ${s.chunksDone}/${s.chunks}${s.terrain ? '' : ', Gelände'}` : 'F&F-Grafik lädt …');
-  }
-  function init() {
-    const M = S2.models();
-    plan = radPlan(M[MODELL].wheels);
-    lack = lackLinear(ctx.store.settings.paint);
-    ST.bereit = true;
-    ST.tBereit = Math.round(performance.now() - ST.t0);
-    ST.ffr = W.__s2.ffr; ST.weltMs = W.__s2.weltMs; ST.strecke = W.__s2.strecke; ST.modell = M[MODELL] && M[MODELL].name; ST.plan = plan;
-    if (W.__s2.strecke && W.__s2.strecke !== KEY) ST.err = `Welt ist ${W.__s2.strecke}, erwartet ${KEY}`;
-    setLabel('');
-    const q = warte; warte = [];
-    for (const f of q) try { f(); } catch (e) { console.error(e); }
-  }
-
-  /** je Bild aus drawFrame: true = erledigt (F&F hat gezeichnet oder lädt noch), false = klassik soll selbst zeichnen */
   let versteckt = false;   // eigenes Ausblenden (Rückfall); fremdes Ausblenden (Foto der Oberfläche, fahrt.py) bleibt unberührt
   function zeigen(an, text) {
-    if (an === !versteckt) return;
-    versteckt = !an;
-    ifr.style.visibility = an ? '' : 'hidden';
+    if (an !== !versteckt) { versteckt = !an; ifr.style.visibility = an ? '' : 'hidden'; }
     setLabel(text || '');
   }
-  function bild(o) {
+  function seite() { try { W = ifr.contentWindow; S2 = W && (W.S3 || W.S2); } catch { W = null; S2 = null; } return S2; }
+  function warteteLos() { const q = warte; warte = []; for (const f of q) try { f(); } catch (e) { console.error(e); } }
+  function modelle() {   // Radplan des F&F-Modells (einmal) und Lack (bei Änderung in der Garage neu)
+    if (!plan) { const M = S2 && S2.models(); if (!M || !M[MODELL]) return false; plan = radPlan(M[MODELL].wheels); ST.modell = M[MODELL].name; ST.plan = plan; }
+    if (paint !== ctx.store.settings.paint) { paint = ctx.store.settings.paint; lack = lackLinear(paint); }
+    return true;
+  }
+
+  /* ---------------- S3: Welt je Strecke ---------------- */
+  let job = null, wk = null, gen = 0;
+  const schluesselVon = (env) => env.meta.key + '|' + linienSchluessel(env.track.line);
+  function rueckfall(j, grund) {
+    if (j.phase === 'rueckfall') return;
+    j.phase = 'rueckfall'; j.grund = grund;
+    ST.rueckfall = { key: j.key, gen: j.gen, grund, ms: Math.round(performance.now() - j.t0) };
+    console.warn('F&F-Rückfall (klassik zeichnet):', j.key, grund);
+    if (j.env === ctx.env && ctx.klassikZeichnet) try { ctx.klassikZeichnet(); } catch (e) { console.error(e); }   // Schatten backen (loadTrack hat es ausgelassen)
+    if (j.env === ctx.env) warteteLos();
+  }
+  function nachricht(e) {
+    const d = e.data || {};
+    if (!job || d.gen !== job.gen) return;   // überholter Auftrag
+    if (d.typ === 'fortschritt') { job.anteil = d.anteil; job.text = d.text; return; }
+    if (job.phase !== 'umrechnung') return;
+    if (d.typ === 'fehler') return rueckfall(job, 'Umrechnung: ' + String(d.text).split('\n')[0].slice(0, 140));
+    if (d.typ !== 'fertig') return;
+    job.tFertig = performance.now(); job.tUm = Math.round(job.tFertig - job.t0); job.info = d.info; job.weltFehler = d.fehler;
+    const soll = FEHLER === 'schluessel' ? 'Test' : job.linie;
+    if (d.info.schluessel !== soll) return rueckfall(job, `Welt passt nicht zur Strecke (Schlüssel ${d.info.schluessel} ≠ ${soll})`);
+    job.welt = d.welt; job.phase = 'senden';
+    senden();
+  }
+  function senden() {
+    if (!job || job.phase !== 'senden' || !seite() || !W.S3 || !W.S3.welt) return;   // Seite noch nicht da: im nächsten Bild noch einmal
+    const t = performance.now();
+    W.postMessage({ s3: 'welt', gen: job.gen, key: job.wkey, welt: job.welt }, location.origin, puffer(job.welt));
+    job.welt = null; job.phase = 'laden'; job.tL0 = performance.now(); job.sendenMs = Math.round(job.tL0 - t);
+  }
+  function starte(env, wkey) {
+    const alt = job, s = seite() && W.__s3;
+    if (alt && alt.phase === 'umrechnung' && wk) { wk.terminate(); wk = null; ST.ueberholt++; }   // kein Stau: der laufende Auftrag ist überholt
+    else if (alt && (alt.phase === 'senden' || alt.phase === 'laden')) ST.ueberholt++;
+    job = { gen: ++gen, wkey, key: env.meta.key, env, linie: wkey.slice(wkey.lastIndexOf('|') + 1), t0: performance.now(), phase: 'umrechnung', anteil: 0, text: 'Strecke bauen' };
+    ST.auftraege++; ST.auftrag = { gen: job.gen, key: job.key }; ST.bereit = false;
+    // steht genau diese Welt (Schlüssel samt Fahrlinie) schon im Zeichner (z. B. A → B → A, B noch nicht geladen): weiterbenutzen
+    if (s && s.key === wkey && s.phase === 'bereit' && !FEHLER) { job.gen = s.gen; job.phase = 'bereit'; job.tUm = 0; job.tLaden = 0; job.wieder = true; ST.bereit = true; ST.wiederbenutzt = (ST.wiederbenutzt || 0) + 1; return; }
     try {
-      W = ifr.contentWindow;
-      S2 = W && W.S2;
-    } catch { S2 = null; }
+      if (!wk) {
+        wk = new Worker(new URL('./ffweltworker.js' + location.search, import.meta.url), { type: 'module' });
+        wk.onmessage = nachricht;
+        wk.onerror = (e) => { if (e.preventDefault) e.preventDefault(); if (job && job.phase === 'umrechnung') { if (wk) wk.terminate(); wk = null; rueckfall(job, 'Worker: ' + (e.message || 'nicht ladbar')); } };
+      }
+      const tp = performance.now();
+      wk.postMessage({ gen: job.gen, layout: env.layout, art: artVon(env.meta), fehler: FEHLER === 'umrechnung' ? 'umrechnung' : undefined });
+      job.postMs = Math.round((performance.now() - tp) * 10) / 10;   // Hauptthread: layout klonen und abschicken
+    } catch (e) { rueckfall(job, 'Worker: ' + (e && e.message)); }
+  }
+  /** neue Strecke? (neues env-Objekt mit anderem Schlüssel) -> Auftrag; Fortschritt der Seite und Zeitlimit prüfen */
+  function lage() {
     const env = ctx.env;
-    // andere Strecke (oder Welt passt nicht): Rückfall auf den klassik-Zeichner, auch während F&F noch lädt
+    if (WEG !== 's3' || !env) return;
+    if (!job || job.env !== env) {
+      const wkey = schluesselVon(env);
+      if (job && job.wkey === wkey && job.phase !== 'rueckfall') job.env = env;   // dieselbe Strecke neu geladen (z. B. Landschaft): Welt bleibt
+      else starte(env, wkey);
+    }
+    if (job.phase === 'umrechnung' && performance.now() - job.t0 > ZEIT_UM) { if (wk) wk.terminate(); wk = null; return rueckfall(job, `Zeitlimit der Umrechnung (${Math.round(ZEIT_UM) / 1000} s)`); }
+    if (job.phase === 'senden') senden();
+    if ((job.phase === 'senden' || job.phase === 'laden') && performance.now() - job.t0 > ZEIT_UM + ZEIT_LADEN) return rueckfall(job, `Zeitlimit beim Laden im Zeichner (${Math.round((ZEIT_UM + ZEIT_LADEN) / 1000)} s)`);
+    if (job.phase !== 'laden') return;
+    const s = W && (W.__s3 || null);
+    if (!s) return;
+    if (s.gen === job.gen && s.phase === 'bereit') {
+      job.phase = 'bereit'; job.tLaden = Math.round(performance.now() - job.tL0);
+      const z = { key: job.key, gen: job.gen, umrechnung: job.tUm, worker: job.info && job.info.ms, post: job.postMs, senden: job.sendenMs, laden: job.tLaden, gesamt: Math.round(performance.now() - job.t0), uebernahme: s.uebernahmeMs, frei: s.frei,
+        zeiten: { t0: Math.round(job.t0), fertig: Math.round(job.tFertig), gesendet: Math.round(job.tL0), bereit: Math.round(performance.now()) } };   // performance.now() der Seite (Proben: lange Aufgaben je Abschnitt)
+      ST.laufzeiten.push(z); if (ST.laufzeiten.length > 20) ST.laufzeiten.shift();
+      ST.bereit = true; ST.tBereit = Math.round(performance.now() - ST.t0); ST.ffr = s.ffr; ST.weltMs = s.weltMs; ST.strecke = s.strecke;
+      warteteLos();
+    } else if (s.phase === 'fehler' && (s.errGen === job.gen || s.errGen == null)) rueckfall(job, 'Laden: ' + String(s.err).split('\n')[0].slice(0, 140));
+  }
+  function ladeText() {
+    if (!job) return 'F&F-Grafik lädt …';
+    const s = W && W.__s3;
+    if (job.phase === 'umrechnung') return `Neue Grafik: Strecke umrechnen … ${Math.round(100 * (job.anteil || 0))} %`;
+    if (!s || s.phase === 'boot') return 'Neue Grafik: Zeichner lädt …';
+    return `Neue Grafik: Welt lädt … Kacheln ${s.gen === job.gen ? s.chunksDone : 0}/${s.gen === job.gen ? s.chunks : '?'}${s.gen === job.gen && s.terrain ? '' : ', Gelände'}`;
+  }
+
+  /* ---------------- S2: feste Welt (ffweg=s2) ---------------- */
+  function bildS2() {
+    const env = ctx.env;
     ST.passt = !!env && env.meta.key === KEY && !ST.err;
     if (env && !ST.passt) { zeigen(false, KEY === '4711-2-gp' ? 'Neue Grafik nur auf Strecke 4711 – sonst „↩ Alle Strecken“' : `F&F-Welt nur für ${KEY} – hier zeichnet klassik`); cut = true; return false; }
     if (!ST.bereit) {
-      if (!S2 || !S2.bereit()) { laden(); return true; }   // F&F lädt noch: klassik zeichnet nicht (GPU frei fürs Laden)
-      init();
-      if (ST.err) return bild(o);
+      const s = W && W.__s2;
+      if (s) { ST.phase = s.phase; ST.err = s.err; if (s.err) setLabel('F&F-Grafik: Fehler – ' + String(s.err).slice(0, 90)); else setLabel(s.phase === 'welt' ? `F&F-Welt lädt … Kacheln ${s.chunksDone}/${s.chunks}${s.terrain ? '' : ', Gelände'}` : 'F&F-Grafik lädt …'); }
+      if (!S2 || !S2.bereit()) return true;
+      if (!modelle()) return true;
+      ST.bereit = true; ST.tBereit = Math.round(performance.now() - ST.t0); ST.ffr = W.__s2.ffr; ST.weltMs = W.__s2.weltMs; ST.strecke = W.__s2.strecke;
+      if (W.__s2.strecke && W.__s2.strecke !== KEY) { ST.err = `Welt ist ${W.__s2.strecke}, erwartet ${KEY}`; return bildS2(); }
+      setLabel('');
+      warteteLos();
+    }
+    return null;   // weiter: zeichnen
+  }
+
+  /** je Bild aus drawFrame: true = erledigt (F&F hat gezeichnet oder es lädt noch), false = klassik soll selbst zeichnen */
+  function bild(o) {
+    seite();
+    const env = ctx.env;
+    let key = null, g = null;
+    if (WEG === 's2') { const r = bildS2(); if (r !== null) return r; }
+    else {
+      if (!env) return true;
+      lage();
+      const s = W && W.__s3;
+      if (s && s.lost != null && !ST.lost) ST.lost = s.lost;
+      ST.phase = job ? job.phase : 'boot';
+      if (ST.lost != null) { zeigen(false, 'F&F-Grafik: WebGL-Kontext verloren – klassik zeichnet'); cut = true; return false; }
+      if (job.phase === 'rueckfall') { zeigen(false, 'Neue Grafik: ' + job.grund + ' – klassik zeichnet diese Strecke'); cut = true; return false; }
+      if (job.phase !== 'bereit' || !modelle()) { setLabel(ladeText()); cut = true; return true; }   // bis die Welt steht, zeichnet niemand neu
+      key = job.key; g = job.gen;
     }
     zeigen(true);
-    if (W.__s2.lost != null && !ST.lost) { ST.lost = W.__s2.lost; setLabel('F&F-Grafik: WebGL-Kontext verloren'); }
+    if (W.__s2 && W.__s2.lost != null && !ST.lost) { ST.lost = W.__s2.lost; setLabel('F&F-Grafik: WebGL-Kontext verloren'); }
     const now = performance.now();
     if (ST.pause) return true;
     if (FPS > 0 && letzt && now - letzt < 1000 / FPS - 2) return true;   // Bildrate deckeln (Rest der Bilder: nur Spiel)
@@ -108,7 +209,7 @@ export function ffStart(ctx) {
     // TAA/Bewegungsunschärfe im F&F-Zeichner löschen
     if (camAlt) { const d = Math.hypot(K.pos[0] - camAlt.pos[0], K.pos[1] - camAlt.pos[1], K.pos[2] - camAlt.pos[2]), q = K.quat, p = camAlt.quat; if (d > 8 || Math.abs(q[0] * p[0] + q[1] * p[1] + q[2] * p[2] + q[3] * p[3]) < 0.92) cut = true; }
     camAlt = K;
-    const r = S2.frame({ dt, cut: !!(o.cut || cut), cam: K, cars, env: { boost: o.boost || 0 } });
+    const r = S2.frame({ dt, cut: !!(o.cut || cut), cam: K, cars, env: { boost: o.boost || 0 }, key: key && job ? job.wkey : null, gen: g });
     cut = false;
     if (r) {
       ST.frames++;
@@ -119,13 +220,14 @@ export function ffStart(ctx) {
         const m = DTS.reduce((a, b) => a + b, 0) / DTS.length;
         ST.dt = Math.round(m * 10000) / 10; ST.dtMax = Math.round(Math.max(...DTS) * 10000) / 10; ST.fps = Math.round(10 / m) / 10;
       }
-    } else if (W.__s2.err) { ST.err = W.__s2.err; setLabel('F&F-Grafik: Fehler – ' + String(ST.err).slice(0, 90)); }
+    } else if (W.__s2 && W.__s2.err) { ST.err = W.__s2.err; setLabel('F&F-Grafik: Fehler – ' + String(ST.err).slice(0, 90)); }
     return true;
   }
 
-  // Test-/Mess-Haken (ff/proto/S2/fahrt.py): Foto aus dem F&F-Zeichenpuffer, Zeichnen anhalten, Messwerte
+  // Test-/Mess-Haken (ff/proto/S2/fahrt.py, ff/proto/S3/browser_test.py): Foto aus dem F&F-Zeichenpuffer, Zeichnen anhalten, Messwerte
   ST.grab = () => (S2 ? S2.grab() : 0);
   ST.png = () => (W && W.__s2 ? W.__s2.png : null);
+  ST.job = () => (job ? { gen: job.gen, key: job.key, phase: job.phase, grund: job.grund || null, anteil: job.anteil, umrechnung: job.tUm ?? null, laden: job.tLaden ?? null, info: job.info ? { ms: job.info.ms, kacheln: job.info.kacheln, schluessel: job.info.schluessel } : null, weltFehler: job.weltFehler || null } : null);
   ST.mess = () => {
     const race = ctx.race, env = ctx.env, s2 = W && W.__s2;
     const c = race && race.car;
@@ -138,12 +240,14 @@ export function ffStart(ctx) {
       klassikBilder: ctx.app.frames,
     };
   };
+  const istRueckfall = () => !!(WEG === 's3' && (ST.lost != null || (job && job.env === ctx.env && job.phase === 'rueckfall')));
   return {
     bild,
-    /** zeichnet F&F die Strecke dieses Schlüssels? (loadTrack: klassik-GPU-Arbeit wie Schatten backen/Shader übersetzen sparen) */
-    zeichnet: (key) => key === KEY,
-    bereit: () => ST.bereit,
-    nachBereit: (f) => { if (ST.bereit) f(); else warte.push(f); },
+    /** zeichnet F&F diese Strecke? (loadTrack: klassik-GPU-Arbeit wie Schatten backen/Shader übersetzen sparen; im Rückfall nein) */
+    zeichnet: (key) => (WEG === 's2' ? key === KEY : (lage(), !istRueckfall())),
+    /** steht die F&F-Welt der aktuellen Strecke? */
+    bereit: () => (WEG === 's2' ? ST.bereit : (lage(), !!(job && job.env === ctx.env && job.phase === 'bereit'))),
+    nachBereit: (f) => { if (WEG === 's2' ? ST.bereit : (lage(), (job && job.env === ctx.env && job.phase === 'bereit') || istRueckfall())) f(); else warte.push(f); },
     get status() { return ST; },
   };
 }
