@@ -224,3 +224,14 @@ Lokal, nicht eingecheckt: `ff/proto/S4/out/*.json|*.log|*.stdout|main.js|ws.js|s
 Neu bauen: `nice -n 10 node --max-old-space-size=700 ff/proto/S4/build.mjs`; Node-Probe `… ff/proto/S4/node_mitfahrer.mjs
 [--strecke 3d:4711:1 --gegner 5]`; Browser: `~/.hermes/profiles/fable/rogwait/browser_lauf.sh 1700 ~/.hermes/hermes-agent/venv/bin/python
 ff/proto/S4/browser_s4.py` (Teil G) bzw. `--teil geist [--ffq 1 --ohne-kosten]`.
+
+## 11. Probe und Mac
+
+- Probe veröffentlicht mit `probe_stuntbahn.sh`: https://drpeterkalmar.github.io/spiele-probe/stuntbahn-sb2/?ff=1 , Stand `08d45d0`
+  (live nach 35 s; `ff/proto/S4/out/index.html` und `src/ff/ffmitfahrer.js` dort abrufbar, `ffmodus.js` lädt die S4-Seite)
+  [belegt: Lauf Skript, curl]. Die festen Stände `stuntbahn-s3`/`stuntbahn-s3b` sind nicht angefasst.
+- Mac mit Grafikkarte, Versuch 1 (Auftrag: 5 Gegner + Geist auf 4711-2-gp, volle Stufe `ffscale=0.6&ffq=2&fffps=20`, 844×390):
+  **abgebrochen nach 6,7 s wegen Speicherdruck am Mac** (Druckstufe 2), kein Foto [belegt: Lauf `mac_foto.py`, Ergebnis
+  `abgebrochen_speicher`]. Versuch 2 direkt danach: vom Werkzeug nicht gestartet („Pause läuft noch 562 s“ nach dem
+  Speicher-Abbruch) [belegt: Lauf]; laut Auftrag nicht gewartet. Kosten mit Grafikkarte und Aussehen des Geists in voller Stufe
+  bleiben damit offen – nächster Beleg am Handy über die Probe.
