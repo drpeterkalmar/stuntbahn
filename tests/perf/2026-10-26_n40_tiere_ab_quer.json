@@ -6,12 +6,12 @@
  "varianten": [
   {
    "name": "mensch",
-   "wurzel": "/Users/wohnzimmer/dev/.wt/stuntbahn-stuntbahn-n40-tiere-kamera-zieljubel",
+   "wurzel": "~/dev/.wt/stuntbahn-stuntbahn-n40-tiere-kamera-zieljubel",
    "zusatz": "&zuschauer=mensch"
   },
   {
    "name": "tiere",
-   "wurzel": "/Users/wohnzimmer/dev/.wt/stuntbahn-stuntbahn-n40-tiere-kamera-zieljubel",
+   "wurzel": "~/dev/.wt/stuntbahn-stuntbahn-n40-tiere-kamera-zieljubel",
    "zusatz": "&zuschauer=tiere"
   }
  ],

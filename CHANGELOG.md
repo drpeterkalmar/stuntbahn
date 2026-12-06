@@ -2,6 +2,17 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## 2.1.0 – 06.12.2026 (neue Grafik auf jeder Strecke, Gegner und Geist im neuen Bild, Hüpfer überall)
+- **✨ Neue Grafik auf jeder Strecke:** Mit dem Menü-Knopf (Adresse `?ff=1`) zeichnet Fast & Fable jetzt Zufallsstrecken,
+  die Strecke des Tages, Codes, die Sammlung und .TRK-Dateien. Die Welt zur Strecke rechnet das Spiel beim Laden in einem
+  Hintergrund-Thread; bei einem Fehler zeichnet die Stuntbahn selbst. Der Rückweg heißt „↩ Alte Grafik“.
+- **Gegner, Online-Autos, Geisterauto und Minikarte im neuen Bild.** Der Kamera-Knopf überspringt dort das Cockpit, der
+  Knopf der Ideallinie ist dort ausgeblendet. Es fehlen noch Reifenspuren, Qualm, Funken, Feuerwerk und Namensschilder.
+- **🦘 Hüpfer überall:** keine Sperre mehr in Looping, Röhre, Korkenzieher, vor Schanzen, auf schräger Fahrbahn und unter
+  Decken. Es bleiben Abklingzeit und Bodenkontakt. Die Leicht-Automatik hüpft weiter nur, wo es sicher ist.
+  `?hopfrei=0` = alte Sperren.
+- Ohne `?ff=1` ist das Spiel bis auf den Hüpfer und die Texte dazu unverändert gegenüber 2.0.0.
+
 ## 2.0.0 – 03.12.2026 (Stuntbahn 2: neue Grafik von Fast & Fable)
 - **Das Spiel ist wieder die Stuntbahn mit eigener Engine** (Stand 0.22.0: alle Strecken, Physik, Fahrhilfen, Gegner, Replay,
   Menüs, Ton). Die Fassung 1.0.0 (Fast & Fable mit Stunts auf dem 8-km-Rundkurs) bleibt als Tag `v1.0.0` erhalten.

@@ -6,22 +6,22 @@
  "varianten": [
   {
    "name": "aus",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   },
   {
    "name": "s",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&schaden=optik"
   },
   {
    "name": "sl",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&schaden=optik&lookglas=0"
   },
   {
    "name": "sg",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&schaden=optik&looklack=0"
   }
  ],

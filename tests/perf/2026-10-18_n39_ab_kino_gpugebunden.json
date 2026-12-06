@@ -6,17 +6,17 @@
  "varianten": [
   {
    "name": "nachher",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   },
   {
    "name": "ohne_karte",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&karte=0"
   },
   {
    "name": "karte60",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&kartehz=60"
   }
  ],

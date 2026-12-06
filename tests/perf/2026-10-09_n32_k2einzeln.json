@@ -6,12 +6,12 @@
  "varianten": [
   {
    "name": "a",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   },
   {
    "name": "b",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&x=1"
   }
  ],

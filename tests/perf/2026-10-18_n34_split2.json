@@ -6,17 +6,17 @@
  "varianten": [
   {
    "name": "aus",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   },
   {
    "name": "g5sch",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&gegner=5&staerke=ebenbuertig&schiene=immer"
   },
   {
    "name": "g5schnv",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&gegner=5&staerke=ebenbuertig&schiene=immer&gegnervis=0"
   }
  ],

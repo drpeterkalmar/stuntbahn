@@ -13,7 +13,7 @@
  },
  "varianten": {
   "nachher_profil": {
-   "wurzel": "/Users/wohnzimmer/dev/.wt/stuntbahn-stuntbahn-n42-tempo-hindernisse",
+   "wurzel": "~/dev/.wt/stuntbahn-stuntbahn-n42-tempo-hindernisse",
    "zusatz": "",
    "laeufe": [
     {

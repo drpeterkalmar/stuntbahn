@@ -6,12 +6,12 @@
  "varianten": [
   {
    "name": "vorher",
-   "wurzel": "/Users/wohnzimmer/dev/.wt/stuntbahn-stuntbahn-n40-lack",
+   "wurzel": "~/dev/.wt/stuntbahn-stuntbahn-n40-lack",
    "zusatz": "&reflex=1&hdr=512&gegner=3&staerke=ebenbuertig"
   },
   {
    "name": "nachher",
-   "wurzel": "/Users/wohnzimmer/dev/.wt/stuntbahn-stuntbahn-n40-lack",
+   "wurzel": "~/dev/.wt/stuntbahn-stuntbahn-n40-lack",
    "zusatz": "&gegner=3&staerke=ebenbuertig"
   }
  ],
