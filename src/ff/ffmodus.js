@@ -287,6 +287,7 @@ export function ffStart(ctx) {
     if (r) {
       ST.frames++;
       ST.ms = Math.round((ST.frames === 1 ? r.ms : 0.95 * ST.ms + 0.05 * r.ms) * 10) / 10;
+      (ST.msL || (ST.msL = [])).push(Math.round(r.ms)); if (ST.msL.length > 40) ST.msL.shift();   // S4: letzte Bildzeiten (Kosten-Probe)
       ST.gpu = r.gpu;
       if (ST.frames > 1) { DTS.push(dt); if (DTS.length > 120) DTS.shift(); }
       if (DTS.length) {

@@ -14,7 +14,7 @@
   API.frame = function (o) {
     var i, c;
     fade = null;
-    if (o && o.cars)
+    if (o && o.cars && !API.ohneRaster)   // API.ohneRaster = true: Geist nur mit heller Lackierung (Vergleichsfoto)
       for (i = 0; i < o.cars.length; i++)
         if ((c = o.cars[i]) && c.fade != null && c.fade < 1) (fade || (fade = {}))["F" + c.id] = Math.max(0.01, +c.fade);
     try {
