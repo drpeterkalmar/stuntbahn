@@ -49,7 +49,7 @@ export function weltAusLayout(layout, o = {}) {
   const R = baueWelt(X, { ansichten: !!o.ansichten, treeMax: o.treeMax ?? 160 });
   const t3 = performance.now();
   const r = (x) => Math.round(x);
-  return { welt: R.welt, fehler: R.fehler, log: R.log,
+  return { welt: R.welt, fehler: R.fehler, log: R.log, ...(o.mitExport ? { export: X } : {}),
     info: { ...R.info, schluessel: linienSchluessel(track.line), key: layout.meta && layout.meta.key, ms: { bau: r(t1 - t0), export: r(t2 - t1), welt: r(t3 - t2), gesamt: r(t3 - t0) } } };
 }
 

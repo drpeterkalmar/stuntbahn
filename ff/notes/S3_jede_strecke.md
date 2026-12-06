@@ -37,3 +37,57 @@ Variante und Entschärfung der Autopilot-Prüfung stecken in `layout.pieces`, al
 mit dem Linien-Schlüssel (Prüfsumme der Fahrlinie) gegen `env.track.line` – im Korpus (§3) und im Spiel vor dem Übergeben der Welt.
 Die fertigen Streckendaten aus dem Hauptthread zu schicken ginge nicht ohne Umweg: Das Spiel baut ohne `tagCol`, und die Bahnmeter
 der Fahrbahn-Eckpunkte brauchen das Stück je Kollisionsdreieck.
+
+## 3. Korpus in Node (`ff/proto/S3/korpus.mjs`, Ergebnis `ff/proto/S3/korpus.json`)
+
+44 Strecken, je eine Zeile: Zufall Seed 4711/2026 × Schwierigkeit 1–3 × flach/Gelände/3D (18), Strecke des Tages 01.–07.12.2026
+(Seed JJJJMMTT, Schwierigkeit 2, Streckenart Standard „Gelände“ wie `loadGenerated(daySeed(), 2, trackMode)`; 7), Sammlung
+gleichmäßig verteilt (sam-001 … sam-250; 15), Demo, Galerie, Galerie-Gelände, eigenes TRK-Beispiel `demo-rundkurs` (aus
+`src/track/showcase.js`; weitere eigene TRK-Dateien liegen nicht im Repo). Jede Strecke wird geladen wie im Spiel (Zufall/Tag:
+`pruefeZufall` mit Varianten und Entschärfung; Sammlung/TRK: `parseTrk` → `trkToLayout`; sonst `prepare`), die Welt aus einem
+strukturierten Klon des layouts gebaut wie im Worker (`weltAusLayout`), dann geprüft.
+
+**Ergebnis [belegt: Lauf korpus.mjs, 44 Strecken, ~3 min am Server]:**
+- Umrechnung: 44/44 ohne Fehler; Linien-Schlüssel der Welt = Fahrlinie der Physik bei 44/44 (dieselbe Strecke, auch nach
+  Klonen des layouts); layout bei allen strukturiert klonbar.
+- Dauer der Umrechnung in Node (buildTrack + Export + Welt): Median 1,36 s, höchstens 3,3 s; Größe der Zahlenfelder Median
+  3,8 MB, höchstens 7,7 MB (sam-179); Fahrbahn bis 26 869 Dreiecke im Straßen-Shader, Statik bis 80 592 Dreiecke (Sammlung:
+  Bauwerke der TRK-Szenerie), Bäume bis 10 265 (Sammlung 0–45, die TRK-Strecken haben kaum Baum-Platzierungen).
+- Gelände über der Fahrbahn: 0 Strecken (Prüfung im Weltbau nach dem Absenken 0 Stellen, dazu jeder Linienpunkt außer Luft/Röhre
+  gegen das abgesenkte Nahraster: 0). Bäume auf der Fahrbahn (Fuß in der Fläche eines Fahrbahn-Dreiecks): 0.
+- Radprobe (Autopilot, ganze Runde, alle 20 m, nur mit 4 Rädern am Boden; je Rad zwei Punkte gegen die nächste Fläche der Welt
+  – Straßen-Shader-Dreiecke, Statik, Gelände-Nahraster –, Grenze 2 cm): **29 von 44 ohne Ausfall**.
+  - **Berührpunkt der Physik** (`wheels[k].hx/hy/hz`) ↔ Welt: höchstens 2 cm überall außer **@ spiral** (2 Strecken, 3 Proben,
+    bis 8,4 cm). Dort berührt das Rad in der Physik das **Gelände** (`MAT.GRASS`, Normale (0, 1, 0)) über der Fahrbahnkante; die
+    Welt senkt das Gelände neben der Fahrbahn ab (wie das klassik-Grafikfeld `Hr`), nächste Fläche ist die Fahrbahn 3–8 cm
+    tiefer. Kein Fehler der Umrechnung, sondern Physik-Gelände ≠ Grafik-Gelände (klassik zeichnet dort ebenso) [abgeleitet aus
+    `mat` und Normale der Ausfälle].
+  - **gezeichnetes Rad** (F&F-Boden + Federweg wie `node_check.mjs`) ↔ Welt: 28 Proben über 2 cm auf 15 Strecken, höchstens
+    8,6 cm (spiral, s. o.), sonst 2,0–5,7 cm @ tube_wall (8, Rad 15–19° gegen die Röhrenwand geneigt), straight (7, 130–135 km/h,
+    Einfederung), cliff/cliff2 (6), tr_road (4), jump (2, Landung), tr_loop (2, 11–12° geneigt), loop, wall, tr_corklr (je 1).
+    Ursache: F&F setzt das Rad entlang der Karosserie-Hochachse um den Federweg; steht das Auto schräg zur Fläche oder federt
+    stark ein, liegt der unterste Radpunkt 2–6 cm neben der Fläche. Mangel der Rad-Darstellung (`src/ff/ffmathe.js`), nicht der
+    Welt; nicht behoben (betrifft nicht die Umrechnung) [belegt: Lauf; Ursache abgeleitet aus Neigung und Tempo der Ausfälle].
+  - Erster Lauf (v1) prüfte nur gegen Straßen-Shader-Fahrbahn, steile Fahrbahn und Linienrahmen: größte Gruppe „@ tube_wall“
+    (44 Proben bis 31 cm) – das Rad fährt dort auf der Röhrenwand, einem Bauwerk (`MAT.WALL`), das die Welt als Statik zeichnet.
+    Behoben in der Probe (Statik = alle Kachel-Dreiecke); danach ≤ 2,8 cm.
+
+**Bausteine des Korpus (42 Arten)** – Fahrbahn-Dreiecke im Straßen-Shader (Flächen-ny ≥ 0,5) bzw. als Statik (Beton-Material in
+Asphaltfarbe), Summe über alle Strecken, größter Radabstand, Ausfälle [belegt: Lauf korpus.mjs]:
+
+| Baustein | Strecken | Shader | Statik | Rad max | Ausfälle | bekannter Mangel |
+|---|---|---|---|---|---|---|
+| tr_corklr | 21 | 15 621 | 28 167 | 2,7 cm | 1 | steiler Teil als Statik ohne Randlinien (S1 §5) |
+| loop | 28 | 24 720 | 19 440 | 3,5 cm | 1 | Ring als Beton in Asphaltfarbe, Nähte (S1 §5) |
+| tr_loop | 14 | 22 572 | 17 496 | 2,7 cm | 2 | wie loop |
+| wall | 4 | 24 764 | 17 236 | 2,0 cm | 1 | Steilwand oben als Statik |
+| spiral | 15 | 69 056 | 0 | 8,6 cm | 6 | Physik-Rad auf Gelände (s. o.) |
+| straight | 28 | 32 560 | 0 | 3,2 cm | 7 | Rad-Darstellung bei Einfederung |
+| tube_wall | 6 | 588 | 0 | 2,8 cm | 8 | Röhrenwand = Bauwerk-Statik (Beton), Rad geneigt |
+| cliff / cliff2 | 8 / 3 | 954 / 120 | 0 | 5,7 / 2,9 cm | 4 / 2 | Rad-Darstellung |
+| tr_road | 16 | 24 000 | 0 | 3,3 cm | 4 | Rad-Darstellung |
+| jump | 18 | 132 | 0 | 5,3 cm | 2 | Landung (Einfederung) |
+| alle übrigen 30 (bank, bridge, bumps, checkpoint, chicane, crest, halfpipe, rampUp/Down, slope2–4, start, tr_bank, tr_bankC, tr_chicane, tr_corkud, tr_hwy, tr_hwyT, tr_large, tr_pipe, tr_pipeT, tr_sf, tr_sharp, tube, turnL, turnS, waves, zigzag, zigzag2, Deko/Szenerie-Stücke) | – | nur Shader | 0 | ≤ 1,9 cm | 0 | – |
+
+Halfpipe-, Röhren- und Tunnelwände sind keine Fahrbahn-Materialien, sondern Bauwerke und kommen als Statik (Material Beton) ins
+Bild; ihre Optik ist in keinem Foto geprüft [ungeprüft].
