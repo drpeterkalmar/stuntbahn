@@ -76,13 +76,15 @@ senken, Optik-Mängel der Welt (Looping-Material, Wasser, Belichtung), F&F als S
   F&F-Zeichner: (a) drei verschiedene Strecken (Gelände, 3D, Sammlung) werden von F&F gezeichnet, je 10 s Autopilot,
   Auto im Foto auf der Fahrbahn, keine Seitenfehler; (b) der Tausch-Beleg aus Teil 2; (c) Rückfall mit dem Test-Hebel;
   (d) ohne `?ff=1` wie bisher (`ff/proto/S2/attrappe_test.py` Teil A).
-- **klassik-Tests:** `tests/test_roehre_buckel.mjs`, `tests/test_n42.mjs` und die Tests, die deine Änderungen berühren.
+- **klassik-Tests:** `tests/node/test_roehre_buckel.mjs`, `tests/node/test_n42.mjs` und die Tests unter `tests/node/`,
+  die deine Änderungen berühren (einzeln starten, nicht `run_all.mjs` neben anderen Läufen).
 - **Fotos mit Grafikkarte** sind in dieser Etappe Zugabe, kein Tor (siehe Rechner). Wenn ein Lauf gelingt: Start, ein
   Stunt-Baustein und eine Übersicht je einer Gelände-, einer 3D- und einer Sammlungs-Strecke.
 
 ### 5. Probe
 - `ff/PROBE_DATEIEN.txt` nennt die Dateien der gebauten F&F-Seite, die mit in die Probe gehen. Bei einem neuen
-  Seitenordner anpassen.
+  Seitenordner anpassen. `.gitignore` sperrt `ff/proto/**/out/`: Was das Spiel zur Laufzeit lädt, mit `git add -f`
+  einchecken (wie `ff/proto/S2/out/index.html`), sonst fehlt es später im veröffentlichten Stand.
 - Nach jedem Meilenstein veröffentlichen: `~/.hermes/profiles/fable/werkbank/probe_stuntbahn.sh`. Es nimmt den
   committeten Stand von `sb2`, lässt Notizen, Tests, Werkzeuge und das Original des Spenders weg und meldet die Adresse:
   `https://drpeterkalmar.github.io/spiele-probe/stuntbahn-sb2/?ff=1`.
