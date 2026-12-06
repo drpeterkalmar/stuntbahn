@@ -1,0 +1,4 @@
+# Dateien der gebauten F&F-Seite, die in die Probe (spiele-probe/stuntbahn-sb2/) gehören.
+# Je Zeile ein Pfad relativ zur Repo-Wurzel (Datei oder Ordner). Alles andere unter ff/ bleibt draußen.
+ff/proto/S2/out/index.html
+ff/proto/S2/out/world.json
