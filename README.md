@@ -6,11 +6,12 @@ spielbar am Handy (quer oder hochkant), mit Gamepad oder Tastatur. Als App insta
 
 ▶ **Spielen:** https://drpeterkalmar.github.io/stuntbahn/
 
-## ✨ Stuntbahn 2: neue Grafik von Fast & Fable (seit 03.12.2026; Version 2.1.0 vom 06.12.2026)
+## ✨ Stuntbahn 2: neue Grafik von Fast & Fable (seit 03.12.2026; Standard seit Version 2.2.0 vom 06.12.2026)
 
-Die Stuntbahn bleibt das Spiel: Strecken, Steuerung, Physik, Fahrhilfen, Touch-Tasten, Kamera, Menüs und Ton. Neu ist der
-Knopf **„✨ Neue Grafik“** im Menü (Adresse `?ff=1`): Dann zeichnet der Renderer von **Fast & Fable** das Bild – Straße, Licht,
-Himmel, Gelände, Wald und Automodelle.
+Die Stuntbahn bleibt das Spiel: Strecken, Steuerung, Physik, Fahrhilfen, Touch-Tasten, Kamera, Menüs und Ton. Das Bild zeichnet
+seit 2.2.0 standardmäßig der Renderer von **Fast & Fable** – Straße, Licht, Himmel, Gelände, Wald und Automodelle. Der Knopf
+**„↩ Alte Grafik“** im Menü führt zur bisherigen Grafik (gemerkt; zurück mit „✨ Neue Grafik“; Adresse `?ff=0` / `?ff=1`). Geräte, die
+die neue Grafik nicht schaffen, bleiben von selbst in der alten (`index.html`, Skript „grafikwahl“; `tests/node/test_grafikwahl.mjs`).
 
 - **Stand 2.1.0:** Die neue Grafik zeichnet **jede Strecke** (Zufall, Strecke des Tages, Code, Sammlung, .TRK-Datei). Beim Laden
   einer Strecke rechnet das Spiel ihre Welt in einem Hintergrund-Thread um („Neue Grafik: Strecke umrechnen … %“); scheitert das,

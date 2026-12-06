@@ -353,6 +353,8 @@ async function boot() {
   // n42: Service Worker erst jetzt (index.html: __swStart) – der Vorab-Cache holt sich dann die eben geladenen Dateien per
   // Nachfrage (304) statt sie parallel zum Start ein zweites Mal zu laden
   if (GLATT.swSpaet && window.__swStart) setTimeout(() => window.__swStart(), 2000);
+  // 2.2: Die neue Grafik ist Standard. Hat index.html stattdessen die alte gewählt, weil die neue zweimal abbrach oder nicht zustande kam: einmal sagen
+  if (window.__grafik && !window.__grafik.neu && (window.__grafik.grund === 'absturz' || params.has('ffrueck'))) setTimeout(() => ui.toast('✨ Die neue Grafik lief hier nicht – alte Grafik aktiv. Neuer Versuch: Knopf „✨ Neue Grafik“', 6000), 1200);
   if (GLATT.tonSpaet) setTimeout(() => sound.vorladen(), 600);   // n42: Ton-Aufnahmen nach dem Menü
   mode = params.has('race') ? 'race' : 'menu';
   if (mode === 'race') startRace();

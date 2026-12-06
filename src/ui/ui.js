@@ -346,9 +346,10 @@ export class UI {
   // 2.0 Neue Grafik: Knopf im Menü. Ohne ?ff=1 führt er in den F&F-Zeichner (src/ff/ffmodus.js; seit S3 jede Strecke), mit ?ff=1 zurück
   // zum Spiel mit allen Strecken. Der Wechsel lädt die Seite neu (die Schalter des ff-Modus stehen in der Adresse, index.html).
   ffKnopf() {
+    if (typeof window !== 'undefined' && window.__grafik && window.__grafik.grund === 'geraet') return '';   // 2.2: Gerät kann die neue Grafik nicht – kein Knopf
     return FF_MODUS
       ? '<button data-a="ffgrafik" data-v="0" class="themebtn ffbtn" title="Zurück zur klassischen Grafik">↩ Alte Grafik</button>'
-      : '<button data-a="ffgrafik" data-v="1" class="themebtn ffbtn" title="Grafik von Fast &amp; Fable ausprobieren (alle Strecken)">✨ Neue Grafik</button>';
+      : '<button data-a="ffgrafik" data-v="1" class="themebtn ffbtn" title="Grafik von Fast &amp; Fable (Standard)">✨ Neue Grafik</button>';
   }
   // n35 Online: Knopf im Menü (Vorbau: nur mit ?online=1 bzw. ?raum=) – im Raum „👥 Lobby AB-CD“
   onlineKnopf() {
@@ -488,7 +489,9 @@ export class UI {
     const A = this.a, S = this.store.settings;
     switch (a) {
       case 'start': A.startRace(); break;
-      case 'ffgrafik': location.href = location.pathname + (v === '1' ? '?ff=1' : ''); break;   // 2.0: Seite im anderen Zeichner neu laden
+      case 'ffgrafik':   // 2.2: Wahl merken und die Seite im anderen Zeichner neu laden (index.html entscheidet; ?ff=0 hält die alte Grafik auch ohne Speicher)
+        try { localStorage.setItem('stuntbahn.grafik', v === '1' ? 'neu' : 'alt'); localStorage.removeItem('stuntbahn.ffstart'); } catch (e) { /* ohne Speicher gilt die Adresse */ }
+        location.href = location.pathname + (v === '1' ? '' : '?ff=0'); break;
       case 'hintmore': if (arguments[2]) arguments[2].classList.toggle('open'); break;   // n28: Hinweis quer auf 3 Zeilen gekürzt, Tippen klappt auf
       case 'assist': A.setAssist(v); if (this.screen === 'pause') this.showPause(true); break;
       case 'diff': S.diff = +v; this.store.save(); this.refresh(); break;
