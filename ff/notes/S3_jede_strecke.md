@@ -6,7 +6,20 @@ vorhanden, nie gelaufen. Auftrag: `pedidos/sb2_s3_jede_strecke.md`.
 
 ## 1. Ergebnis in Kürze
 
-(wird am Ende der Etappe ausgefüllt)
+- Mit `?ff=1` rechnet das Spiel für **jede geladene Strecke** die F&F-Welt zur Laufzeit in einem Worker
+  (`src/ff/ffweltworker.js` → `ffweltbau.js` → `ffexport.js` + `ffwelt.js`; dieselbe Rechnung wie die Node-Prototypen,
+  Neutralität byte- bzw. feldgleich, §2) und schickt sie in den laufenden Zeichner; dort ersetzt sie die alte Welt (`s3.js`, §4).
+  Physik, Eingabe, Kamera, HUD, Menüs und Ton bleiben klassik. Bei einem Fehler zeichnet klassik diese Strecke selbst (§5).
+- Korpus in Node, 44 Strecken aller Arten: Umrechnung 44/44, Linien-Schlüssel 44/44, Gelände über Fahrbahn/Bäume auf Fahrbahn 0,
+  Radprobe 29/44 ohne Ausfall (Rest: Rad-Darstellung, Physik-Rad auf Gelände @ spiral) [belegt: Lauf korpus.mjs, §3].
+- Browser am Server (SwiftShader, kleinste Stufe): Gelände 4711-2-gp, 3D 4711-1-3dp und Sammlung sam-108 von F&F gezeichnet und je
+  10 s mit Autopilot gefahren; sechs Wechsel A B C A B C A ohne Wachstum (WebGL-Objekte je Strecke gleich, JS-Speicher +0,5 MB von
+  Runde 2 zu 3), Bild A nach den Wechseln wie frisch geladen; fünf schnelle Wechsel ohne Stau; Rückfall bei Fehler der Umrechnung
+  mit Rennstart ohne Warten [belegt: Lauf F (16/16), Lauf SR (6/6), §6].
+- Zeiten am Server je Wechsel: Umrechnung im Worker 1,0–2,2 s, Laden im Zeichner 0,5–3,1 s; beim Seitenstart 12,5 s bzw. 20,1 s
+  (parallel zum Start beider Seiten) [belegt: Lauf F]. Mit Grafikkarte nicht gemessen (§9).
+- Offen (§7): Rad-Darstellung (2–6 cm neben der Fläche bei Schräglage/Einfederung), im Browser nicht geprüft: Fehlerpfade
+  `laden`/`zeit`/`schluessel`, Weiterbenutzen einer noch geladenen Welt, Strecke des Tages/Galerie/TRK (nur im Node-Korpus).
 
 ## 2. Teil 1 – Umrechnung als gemeinsames Modul
 
@@ -130,11 +143,12 @@ loadTrack (main.js) ─ env = {track, layout, meta …} ─► ffZeichnet() → 
   Fehler beim Laden im Zeichner oder Zeitlimit (`ffladezeit` 240 s im Zeichner; im Spiel 90 + 240 + 180 s inkl. Start des
   Zeichners), WebGL-Kontext verloren (alle Strecken). Im Rückfall backt `ctx.klassikZeichnet()` den statischen Schatten, den
   `loadTrack` im ff-Modus ausgelassen hat. Die nächste Strecke versucht es wieder mit F&F.
-- Steht genau diese Welt schon im Zeichner (A → B → A, B noch nicht geladen), wird sie ohne neue Umrechnung weiterbenutzt.
+- Steht genau diese Welt schon im Zeichner (A → B → A, B noch nicht geladen), wird sie ohne neue Umrechnung weiterbenutzt
+  [ungeprüft: in keinem Browser-Lauf eingetreten, `wiederbenutzt` = 0].
 - `?ffweg=s2`: der Weg von S2 (Seite `ff/proto/S2/out/index.html` mit `world.json`, nur 4711-2-gp, Kopf-Skript setzt dann wie
   bisher Seed 4711/d 2/Gelände) – bis zur Abnahme.
-- Test-Hebel Rückfall: `fffehler=umrechnung` (Worker wirft), `fffehler=laden` (Zeichner wirft beim Übernehmen),
-  `fffehler=zeit` (Zeitlimit 1 ms), `fffehler=schluessel` (Schlüsselvergleich scheitert).
+- Test-Hebel Rückfall: `fffehler=umrechnung` (Worker wirft) [belegt: Lauf SR, §6]; `fffehler=laden` (Zeichner wirft beim
+  Übernehmen), `fffehler=zeit` (Zeitlimit 1 ms), `fffehler=schluessel` (Schlüsselvergleich scheitert) [ungeprüft: nie gelaufen].
 
 | Datei | Eingriff |
 |---|---|
@@ -142,3 +156,101 @@ loadTrack (main.js) ─ env = {track, layout, meta …} ─► ffZeichnet() → 
 | `src/main.js` `boot()` | Kontext für `ffStart` um `klassikZeichnet()` erweitert (statischen Schatten backen beim Rückfall); Kommentar S2/S3. Sonst unverändert gegenüber S2 (`ffZeichnet`, `startRace`-Warten, `drawFrame`-Haken). |
 | `src/ff/ffmodus.js` | Aufträge je Strecke, Worker, Übergabe, Fortschritt, Rückfall, S2-Weg als Schalter, Mess-Haken `__ff.job()`, `__ff.laufzeiten`. |
 | `src/ff/ffweltworker.js` (neu) | Modul-Worker: `weltAusLayout(layout)` → Welt mit Transferliste. |
+
+## 6. Browser-Prüfungen am Server (`ff/proto/S3/browser_test.py`)
+
+Chromium headless mit SwiftShader über `browser_lauf.sh`, Fenster 800×450, `?ff=1&ffscale=0.3&ffq=0&fftrees=0.2&fffps=1&nosw`
+(höchstens ein F&F-Bild je Sekunde), Testserver an 127.0.0.1 im Skript. Zähler im iframe: `create*`/`delete*` von Puffern,
+Texturen, VAOs, Framebuffern (Init-Skript); JS-Speicher nach `gc()` (`performance.memory`); lange Aufgaben (> 50 ms,
+`PerformanceObserver` in Spiel und iframe, ein Hauptthread) je Abschnitt des Auftrags.
+
+**Lauf F (16 ok, 0 Fehler)** [belegt: Lauf F, `ff/proto/S3/out/browser_F_v2.json`, 364 s]: Besuche A B C A B C A mit A = 4711-2-gp
+(Gelände), B = 4711-1-3dp (3D), C = sam-108 (Sammlung); erster Besuch je Strecke mit 10 s Autopilot.
+
+| Besuch | Strecke | Umrechnung (Worker) ms | Laden im Zeichner ms | Übernahme ms | Puffer/Texturen/VAOs | Heap MB |
+|---|---|---|---|---|---|---|
+| 0 | A 4711-2-gp | 12 490 (10 184: Bau 6 065, Export 2 158, Welt 1 961) | 20 079 | 49 | 416 / 33 / 244 | 98,3 |
+| 1 | B 4711-1-3dp | 1 157 (1 105) | 1 219 | 29 | 314 / 33 / 186 | 110,1 |
+| 2 | C sam-108 | 1 442 (1 430) | 1 091 | 59 | 190 / 33 / 115 | 108,4 |
+| 3 | A | 2 190 (2 138) | 3 095 | 79 | 416 / 33 / 244 | 115,2 |
+| 4 | B | 1 148 (1 113) | 802 | 21 | 314 / 33 / 186 | 108,8 |
+| 5 | C | 1 043 (1 038) | 479 | 27 | 190 / 33 / 115 | 112,3 |
+| 6 | A | 1 631 (1 597) | 689 | 54 | 416 / 33 / 244 | 115,7 |
+
+- Besuch 0 ab Seitenaufruf bis „bereit“: 55,3 s (klassik-Start, F&F-Seite, Umrechnung und erste Welt mit 81 Kacheln laufen
+  gleichzeitig). Spätere Wechsel bis „bereit“ 4,6–12,7 s Wandzeit inkl. klassik-`loadTrack` (0,7–1,4 s) und 1 s Abfragetakt.
+- Freigabe: nach jedem Wechsel sind Puffer, Texturen und VAOs **genau so viele wie beim ersten Besuch derselben Strecke**
+  (A 416/33/244 bei Besuch 0, 3, 6). JS-Speicher Besuch 4 → 7: 115,2 → 115,7 MB. `frei` je Wechsel: alle Kacheln der alten Welt
+  (81 / 59 / 56), 3 Fahrbahn-Puffer, Gelände.
+- Bild der Strecke A aus der Startkamera der Welt (Zeichenpuffer 240×132): frisch ↔ nach A→B→C→A mittlere Abweichung 1,87 bzw.
+  1,96 (von 255), 0,24 % / 0,33 % der Pixel > 24; zum Vergleich A ↔ B 27,5 bzw. 49 %. Fotos `ff/shots/s3_{0,3,6}_A_start.png`
+  [belegt: Lauf F, Foto]. Im ersten Lauf (v1, `browser_F_v1.json`, 15/16) scheiterte genau dieser Vergleich (48,6): die Seite war
+  noch vor dem Einbau der festen Startkamera `S.start` gebaut, das „feste“ Bild nahm die letzte Spielkamera [abgeleitet]; die
+  Zähler waren dort dieselben (A 416 Puffer bei Besuch 0, 3, 6; Heap 115,2 → 115,8 MB) [belegt: Lauf F v1].
+- Fahrt: F&F-Bilder 81 / 148 / 196 (laufend gezählt), Rennzeit 10,2 / 10,3 / 11,2 s, `mess().boden` = 4 Räder bei allen drei.
+  Fotos `ff/shots/s3_fahrt_{A_4711-2-gp,B_4711-1-3dp,C_sam-108}.png` (ganze Seite) und `…_ff.png` (Zeichenpuffer): rotes Auto auf
+  der Fahrbahn, entlang der Strecke, HUD von klassik, keine Löcher/schwarzen Flächen; bei C Auto in der Kurve leicht quer, Bild
+  um die Querlage gedreht (Kamera von klassik) [belegt: Foto, angesehen als Collage]. Die Urheberzeile des Originals ist sichtbar.
+- Keine Seitenfehler in Spiel und iframe [belegt: Lauf F].
+
+**Hauptthread** [belegt: Lauf F/SR; Zuordnung abgeleitet]:
+- Direkt gemessene S3-Anteile: `postMessage` des layouts an den Worker ≤ 2,5 ms; Welt an den iframe schicken (Transfer) ≤ 21 ms;
+  Übernahme in `s3.js` (alte Welt freigeben + neue anlegen) ≤ 79 ms; während des Ladens `pflege()` (Uploads, Listen) ≤ 22 ms und
+  Annahme eines Worker-Ergebnisses (`rx`, Gelände zusammenfügen) ≤ 59 ms (Lauf S, 4711-1-3dp).
+- Lange Aufgaben je Abschnitt (Spiel + iframe): während der Umrechnung höchstens 853–1 547 ms je Wechsel – das ist der Zeitraum von
+  klassik-`loadTrack` (gemessen 748–1 439 ms, unveränderter Spielcode; die Umrechnung selbst läuft im Worker) [abgeleitet aus
+  Größe und Lage]; während des Ladens höchstens 66–1 507 ms je Wechsel (SwiftShader: F&F-Bilder/Uploads) [abgeleitet]; beim Seitenstart 7 393 ms (klassik-Start, `loadTrack` 6,4 s) und 4 891 ms (erste Welt, Shader übersetzen).
+  Mit Grafikkarte nicht gemessen.
+
+**Lauf SR (6 ok, 0 Fehler)** [belegt: Lauf SR, `browser_SR.json`]:
+- S – fünf Wechsel ohne Warten (B, C, 4711-1-p, C, B; 51 s Wandzeit, klassik lädt jede Strecke): 5 Aufträge, 3 überholt
+  (Worker beendet bzw. Welt verworfen), 3 Welten im Zeichner geladen; die letzte (B) steht 9,0 s nach dem letzten Wechsel,
+  Auftrag = Zeichner (`gen` 6, Schlüssel `4711-1-3dp|2174:cf9b7d81`), 0 späte Gelände-Teile verworfen, keine Seitenfehler.
+- R – `fffehler=umrechnung`: Rückfall nach 1,1 s mit Grund, iframe versteckt, Hinweis „Neue Grafik: Umrechnung: Error: Test-Hebel
+  fffehler=umrechnung – klassik zeichnet diese Strecke“, klassik zeichnet (66 Draw-Calls), Rennen startet sofort (Countdown).
+
+**klassik-Tests** [belegt: Lauf `tests/node/run_all.mjs`, s. §8]; `git diff 61922ac -- src/track src/physics src/game src/ai
+src/core src/net src/audio` leer [belegt: Lauf].
+
+## 7. Offen und bekannte Mängel
+
+- **Rad-Darstellung** (`src/ff/ffmathe.js`): gezeichnetes Rad 2–6 cm neben der Fläche bei Schräglage gegen die Fläche
+  (tube_wall, tr_loop) oder starker Einfederung (straight bei 130 km/h, jump-Landung, cliff, tr_road) – 15 der 44 Strecken
+  [belegt: Lauf korpus.mjs]. Im Foto nicht sichtbar geprüft. Nicht Teil der Umrechnung, nicht behoben.
+- **spiral**: Physik-Rad berührt das Physik-Gelände über der Fahrbahnkante (bis 8,4 cm über der gezeichneten Fläche); klassik
+  zeichnet dort genauso [abgeleitet]. Nicht behoben.
+- Bauwerke (Röhren-, Halfpipe-, Tunnelwände) und steile Fahrbahn als Statik in Beton bzw. Asphaltfarbe ohne Randlinien und mit
+  Nähten wie in S1/S2 – Optik in keinem Foto geprüft [ungeprüft].
+- Im Browser nicht geprüft: Strecke des Tages, Galerie, Galerie-Gelände, Demo, eigene TRK-Datei (`playImported`), weitere
+  Sammlungsstrecken; Fehlerpfade `laden`/`zeit`/`schluessel`; Verlust des WebGL-Kontexts; Weiterbenutzen einer noch geladenen
+  Welt. Die Umrechnung dieser Strecken ist im Node-Korpus belegt (dieselbe Funktion wie im Worker), der Weg im Browser nicht.
+- Zeiten mit Grafikkarte: nicht gemessen (Mac-Versuch §9). Am Server hängt jede Zeit an SwiftShader.
+- Speicher: Worker-Umrechnung braucht in Node bis ~7,7 MB Zahlenfelder je Welt (sam-179); der Worker wird je Auftrag neu
+  gestartet. Im Browser JS-Speicher nach sechs Wechseln stabil (§6). Speicher/Ladezeit senken war nicht Teil der Etappe.
+- `?ffweg=s2` (vorgebaute Welt) bleibt bis zur Abnahme; danach können `ff/proto/S2/out/` und der Schalter weg.
+
+## 8. Bedienung, Schalter, Dateien
+
+Aufruf: `index.html?ff=1` – jede Strecke aus Menü, Sammlung, Code, Datei; die Grafik wechselt mit der Strecke. Während der
+Umrechnung/des Ladens zeigt das Bild den Hinweis „Neue Grafik: …“, das Rennen startet erst mit fertiger Welt (wie S2).
+
+| Schalter | Wirkung |
+|---|---|
+| `ff=1` | F&F zeichnet (S3: jede Strecke) |
+| `ffweg=s2` | Weg von S2: vorgebaute Welt 4711-2-gp (Seite `ff/proto/S2/out/`) |
+| `ffzeit=<s>` | Zeitlimit der Umrechnung im Worker (Standard 90) |
+| `ffladezeit=<s>` | Zeitlimit des Ladens im Zeichner (Standard 240, wie S2) |
+| `fffehler=umrechnung\|laden\|zeit\|schluessel` | Test-Hebel: Rückfall erzwingen |
+| `ffscale`, `ffq`, `fftrees`, `fffps`, `ffaa`, `fflook`, `ffmodell`, `ffsync`, `ffsrc`, `ffkey` | wie S2 (Grafik/Mess-Schalter, an die Seite durchgereicht) |
+
+Neue Dateien: `src/ff/ffexport.js`, `src/ff/ffwelt.js`, `src/ff/ffweltbau.js`, `src/ff/ffweltworker.js`, `ff/proto/S3/s3.js`,
+`ff/proto/S3/build.mjs`, `ff/proto/S3/out/index.html` (gebaute Seite, mit `git add -f`, in `ff/PROBE_DATEIEN.txt`),
+`ff/proto/S3/neutral.mjs`, `ff/proto/S3/korpus.mjs`, `ff/proto/S3/korpus.json`, `ff/proto/S3/browser_test.py`, diese Notiz.
+Geändert: `src/ff/ffmodus.js` (neu geschrieben), `src/main.js` (+3 Zeilen: `klassikZeichnet()` im Kontext von `ffStart`,
+Kommentar), `index.html` (Kopf-Skript: Strecke 4711-2-gp nur noch mit `ffweg=s2`), `ff/proto/B2/dump.mjs`,
+`ff/proto/S1/build.mjs` (Module benutzen, `--ohne-welt`), `ff/proto/S1/s1_jobs.js` (`S1K` mit Welt-Nr.), `ff/PROBE_DATEIEN.txt`.
+Lokal, nicht eingecheckt: `ff/proto/S3/out/*.json|*.jsonl|*.log` (Läufe), Fotos `ff/shots/s3_*.png`.
+
+Neu bauen: `nice -n 10 node --max-old-space-size=700 ff/proto/S3/build.mjs` (Seite), Korpus `… ff/proto/S3/korpus.mjs
+--von 0 --bis 11 …` in Blöcken, dann `--auswerten`; Browser: `~/.hermes/profiles/fable/rogwait/browser_lauf.sh 1700
+~/.hermes/hermes-agent/venv/bin/python ff/proto/S3/browser_test.py --teile F` (bzw. `SR`).
