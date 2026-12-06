@@ -257,3 +257,52 @@ Zeitlimit Phase, Fehler und Abrufe (`Seite.warte`); es trat keins auf.
   `FFR.post`/`S3.frame` ein und nutzt `pq`, `gq`, `qa.tk/tkn/tkz` des Originals.
 - Neue Schalter: `fffx=0` (Effekte aus), `ffschild=0` (Namensschilder aus), `fffeuer=0` (Feuerwerk aus); Laufzeit `__ff.fxAus`
   (Messhebel, wirkt laut §8 nicht).
+
+## 13. Gegenprüfung (Fable, 06.12. abends)
+
+Stand: Probe `stuntbahn-s4b` = sb2 `512276c` (S4b + 2.2.0, die neue Grafik ist Standard). Vier Läufe im Testbrowser am Server
+(SwiftShader, 800 × 450, `ffscale=0.6` bzw. `0.5`, `ffq=0`, Verfolgerkamera, Seitenfotos mit Zustandswerten). Fotos und Protokolle
+in `ff/shots/live_s4b/` (nicht eingecheckt). Lauf 1 gegen die Dateien der Probe über einen Server an 127.0.0.1 (die Veröffentlichung
+hing bei GitHub), Läufe 2–4 gegen die veröffentlichte Probe.
+
+**Belegt**
+- Laden ohne Schalter: neue Grafik bereit nach 51–71 s, kein Seitenfehler. Einzige Meldung: 404 für `sw.js` – die Probe hat keinen
+  Service-Worker, und seit 2.2.0 wird er auch in der neuen Grafik eingerichtet. Der Fehler wird abgefangen, in der Probe ohne Folge.
+- Reifenspuren: Nach 10–15 s Rennen mit 3 Gegnern liegen sichtbare dunkle, geschwungene Spuren auf der Fahrbahn (Fotos
+  `s4b_schilder_10s.png`, `s4b_k_14s_marken.png`). Vollbremsung 81 → 11 km/h: klassik 88 Abschnitte, Zeichner 88, 0 verworfen.
+- Namensschilder: vier Stichproben (Start, 6 s, 14 s, 26 s). Vor jedem Foto lag an der in klassik gerechneten Bildlage jedes Gegners
+  eine Marke über der Seite: je 1 Gegner im Bild, Marke auf dem Auto, Schild darüber; die Gegner hinter der Kamera ohne Schild.
+  Die Zahl im Schild ist die Startnummer, nicht der Platz. Bei 22 m Abstand ist das Schild 43 × 11 px groß und nicht lesbar – gleiche
+  Größe wie das Sprite in klassik (dieselbe Skalierung).
+- Menü leert alles (Splats, Partikel, Funken und Schilder 0, 1 Auto), ein neues Rennen beginnt leer.
+- Zielshow: Das Feuerwerk kommt (152–168 Leuchtpunkte, danach Pause). Auf dem Foto eine Kugel kleiner rosa, hellblauer und weißer
+  Punkte am Himmel und zwei goldene Fontänen am Zieltor, ohne Leuchten und ohne Schweife. Der Bildprüfer: „eher schwach, wie
+  verstreute Sternchen“. Gemessen nur in der kleinsten Stufe.
+- Funken: Zahl in klassik gleich Zahl im Zeichner (29, 32, 40, 45).
+
+**Nicht belegt**
+- Funken im Bild: auf keinem von vier Fotos zu sehen, wie schon beim Helfer. Ob zu klein für 480 × 270, verdeckt oder falsch
+  gezeichnet, ist offen.
+- Reifenqualm: In meinen Läufen entstand schon in klassik kein Qualm (Lauf 1: Autopilot an, die festen Eingaben galten nicht;
+  Lauf 2: Stufe Leicht lenkt selbst – Anzeige „Autopilot lenkt“ – und lässt das Auto nicht rutschen). Beleg bleibt das Foto des
+  Helfers `s4b_e2b_staub_ff.png` (dezente Wölkchen, Szene eingefroren).
+- Bremsspur direkt hinter dem Auto: Nach der Bremsung steht die Verfolgerkamera über der Spur, der sichtbare Rest liegt unter dem
+  Tacho. Dafür taugt nur der Blick von hinten auf die Stelle (wie in `browser_s4b.py`).
+- Schild über leerer Fahrbahn (Foto des Helfers `s4b_s1_schilder_seite.png`): nicht nachgestellt. Naheliegend nach dem Code: Die
+  Ebene kennt keine Verdeckung durch Gelände und Bauwerke, ein weit entferntes Auto hinter einer Kuppe zeigt sein Schild [abgeleitet].
+- Kosten mit und ohne Effekte, Speicher über drei Rennen: nicht nachgemessen. Zeit je Bild in den Läufen 1,9–2,8 s (4 Autos, mit
+  Effekten), ohne Vergleichswert.
+- 5 Gegner: Der Lauf riss beim Laden den Speicher-Käfig (1614 MB).
+- Grafikkarte, Handy: nichts.
+
+**Fehler der Prüfung selbst (für spätere Läufe)**
+- Manöver mit festen Eingaben nur mit `autopilot: false` und nicht in Stufe Leicht (`assist` `medium` oder `original`).
+- Eingefroren wachsen und steigen Partikel nicht; Qualm wirkt auf solchen Fotos kleiner als im Spiel.
+- Der Bildprüfer zählte am Start vier Autos, wo nach den Zahlen eins vor der Kamera stand. Geklärt hat es erst das Foto mit Marken.
+
+**Für die Nacharbeit**
+1. Funken: sichtbar nachweisen (Foto aus der Nähe in größerer Stufe) oder Größe und Helligkeit anheben.
+2. Feuerwerk: größer und heller, Bodenschein; in der Standard-Stufe ansehen.
+3. Schilder: nicht zeigen, wenn Gelände oder Bauwerk zwischen Kamera und Auto liegt (Höhen aus dem Spur-Gitter).
+4. Mess-Hebel `fxAus` wirkt nicht; Kosten mit `fffx=0` in zwei Ladevorgängen vergleichen.
+5. Nicht übertragene Partikel-Arten (Sprung, Nitro, Wrack-Rauch, Feuer) auflisten und entscheiden.
