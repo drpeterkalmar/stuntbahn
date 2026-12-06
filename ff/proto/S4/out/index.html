@@ -1190,11 +1190,13 @@ var FFR=self.FFR||{on:0};var rf="undefined"!=typeof RWC?1:0,af=null,nf="",ef=0,o
        und Lampen; Art-Code −0,5…−3,5 = Rauch, −16,5…−19,5 = Staub).
      - Funken: je Funke gq() als Strich (Größe −100 − Glut, Farbfeld = Schweifende) hinter die Leuchtpunkte und Funken des
        Originals (qa.sks; Durchgang vc.gw mit Tiefenprüfung, danach Bloom).
+     - Feuerwerk der Zielshow: je Funke/Glut ein farbiger Leuchtpunkt gq() (Größe in m, Farbe, Stärke – wie die Lampen des
+       Originals), ebenfalls in qa.sks; der Rauch der Bursts kommt mit den Partikeln.
    Zähler für die Proben: window.__s3.fx. Kein schließendes Skript-Tag in diesem Text (Inline-Einbettung)! */
 (function () {
   var S = window.__s3, API = window.S3, frame0 = API.frame, post1 = FFR.post, fx = null, gen = 0, TK = new Float32Array(8 * 256), P3 = [0, 0, 0];
-  S.v = "S4b-1";
-  var F = (S.fx = { bilder: 0, splats: 0, splatsSumme: 0, teile: 0, teileMax: 0, funken: 0, funkenMax: 0, gen: 0, eigeneTeile: 0, eigeneFunken: 0, leer: 0 });
+  S.v = "S4b-2";
+  var F = (S.fx = { bilder: 0, splats: 0, splatsSumme: 0, teile: 0, teileMax: 0, funken: 0, funkenMax: 0, gen: 0, eigeneTeile: 0, eigeneFunken: 0, leer: 0, feuer: 0, feuerMax: 0, feuerSumme: 0 });
   API.frame = function (o) {
     fx = (o && o.fx) || null;
     try {
@@ -1241,6 +1243,19 @@ var FFR=self.FFR||{on:0};var rf="undefined"!=typeof RWC?1:0,af=null,nf="",ef=0,o
       }
       F.funken = g - g0 - F.eigeneFunken;
       F.funkenMax = Math.max(F.funkenMax, F.funken);
+      /* Feuerwerk der Zielshow: farbige Leuchtpunkte (Größe in m, Farbe r, g, b, Stärke) */
+      a = g;
+      U = d.feuer;
+      for (i = 0; i < (d.nfe | 0); i++) {
+        t = 8 * i;
+        P3[0] = U[t];
+        P3[1] = U[t + 1];
+        P3[2] = U[t + 2];
+        g = gq(g, P3, U[t + 3], U[t + 4], U[t + 5], U[t + 6], U[t + 7]);
+      }
+      F.feuer = g - a;
+      F.feuerMax = Math.max(F.feuerMax, F.feuer);
+      F.feuerSumme += F.feuer;
       qa.sks = g - g0;
     }
     qa.tkz = gen;

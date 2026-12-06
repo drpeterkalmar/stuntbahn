@@ -17,9 +17,13 @@
 // durch, wenn an seinen Ecken und Mitten keine solche Fläche in anderer Höhe liegt (sonst erschiene die Spur auch auf der
 // Brücke darüber, der Straße darunter oder dem Mauerkopf daneben), wenn überhaupt eine da ist und wenn die Fläche nicht
 // steiler als ~45° ist (die waagrechte Textur verzerrt dort). Lieber keine Spur als eine schwebende.
+import { dragTerms, KIND } from '../game/zielshow.js';
 
 /** Spur: halbe Breite (m, wie fx.js SkidMarks w), Anhebung der Ecken (lift), steilste Fläche (|ny|), Zellgröße des Rasters,
  *  größter Höhenabstand einer Fläche zum Spurpunkt, die noch als „Fläche des Autos“ gilt (m) */
+/** Feuerwerk der Zielshow als Leuchtpunkte des Zeichners: höchstens so viele je Bild (der Zeichner hat 640, geteilt mit Lampen) */
+export const FEUER_MAX = 400;
+
 export const SPUR = { breite: 0.13, lift: 0.03, steil: 0.7, zelle: 4, ebene: 0.3 };
 /** F&F zeichnet höchstens 256 Splats je Bild (El: Puffer 8192 B = 256 × 8 Floats); Warteschlange darüber hinaus */
 export const SPUR_MAX = 256, SPUR_WARTE = 2048;
@@ -147,6 +151,8 @@ export function partikelArt(c) {
 }
 
 const frac = (x) => x - Math.floor(x);
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const h1 = (x) => frac(Math.sin(x * 91.3458) * 47453.5453);   // wie h1 im Shader von pyro.js
 
 /**
  * Leser der klassik-Effekte für den F&F-Zeichner. Je F&F-Bild bild(fx, an, gitter, opt) → Zahlenfelder:
@@ -154,6 +160,7 @@ const frac = (x) => x - Math.floor(x);
  *   tk, tkn Splats im Format des Zeichners (8 Floats: x0, z0, x1, z1, halbe Breite, 0, Stärke, 0), höchstens SPUR_MAX
  *   teile, nt  Partikel (6 Floats: x, y, z, halbe Größe, Deckung, Art-Code des Partikel-Shaders: Qualm −0,5…−3,5, Staub −16,5…−19,5)
  *   funken, nf Funken (8 Floats: Kopf x, y, z, Schweif x, y, z, Glut 0…1, Stärke)
+ *   feuer, nfe Feuerwerk der Zielshow (8 Floats: x, y, z, Größe, r, g, b, Stärke – farbiger Leuchtpunkt)
  */
 export class Effekte {
   constructor() {
@@ -165,6 +172,8 @@ export class Effekte {
     this.funken = new Float32Array(8 * 256);
     this.frisch = { p: 0, s: 0, pN: -1, sN: -1, p0: 0, s0: 0 };   // seit dem Zurücksetzen erzeugte Partikel/Funken (Ring-Zählung)
     this.stats = { gelesen: 0, gesetzt: 0, verworfen: [0, 0, 0, 0, 0], gekappt: 0, teile: 0, funken: 0, qualm: 0, staub: 0, ohneArt: 0 };
+    this.feuer = new Float32Array(8 * FEUER_MAX);   // Feuerwerk: x, y, z, Größe (m), r, g, b, Stärke – Leuchtpunkt gq() des Zeichners
+    this.feuerStat = { an: false, tau: 0, punkte: 0, rauch: 0, ohne: 0, gekappt: 0, bilder: 0 };
     this.probe = null;                           // Node-Probe: Array → je gelesenem Abschnitt [Ring-Index, 12 Eckwerte, ny, Grund, Stärke]
   }
   /** klassik hat seine Effekte zurückgesetzt (fx.reset) bzw. das Spiel ist im Menü: alte Spuren weg, alte Partikel nicht mehr zeigen */
@@ -213,10 +222,10 @@ export class Effekte {
    * @param fx klassik CarFX (oder null)
    * @param an true = Rennen/Replay (klassik bewegt Partikel nur dort; im Menü nichts übertragen)
    * @param gitter spurGitter der gezeichneten Welt (null = keine Spuren)
-   * @param opt { teilAnteil: 1 = alle Partikel, 0,5 = jedes zweite (kleinste Stufe) }
+   * @param opt { teilAnteil: 1 = alle Partikel, 0,5 = jedes zweite (kleinste Stufe); pyro: klassik-Feuerwerk (oder null) }
    */
   bild(fx, an, gitter, opt = {}) {
-    const out = { gen: this.gen, tk: this.tk, tkn: 0, teile: this.teile, nt: 0, funken: this.funken, nf: 0 };
+    const out = { gen: this.gen, tk: this.tk, tkn: 0, teile: this.teile, nt: 0, funken: this.funken, nf: 0, feuer: this.feuer, nfe: 0 };
     if (!fx || !fx.skids) return out;
     if (!an) { this.kopf = fx.skids.head; return out; }
     this.spurenLesen(fx.skids, gitter);
@@ -272,6 +281,65 @@ export class Effekte {
       }
       out.nf = nf; this.stats.funken = nf;
     }
+    // Feuerwerk der Zielshow (opt.pyro = klassik Pyro): Leuchtpunkte, Rauch an die Partikel
+    out.nfe = this.feuerwerk(opt.pyro, out.nt);
+    out.nt += this.feuerStat.rauch;
     return out;
+  }
+  /**
+   * Feuerwerk der Zielshow (klassik gfx/pyro.js, Plan aus game/zielshow.js pyroPlan, Zeit pyro.tau, sichtbar = pyro.mesh.visible):
+   * je Bild dieselbe Bahn wie der Vertex-Shader von pyro.js (dragTerms wie particleAt) und dieselben Farb-/Deckungsverläufe –
+   * Funken, Glitzer und Glut als farbige Leuchtpunkte des Zeichners (gq, Tiefenprüfung, Bloom), Rauch als Partikel des Zeichners.
+   * Konfetti (deckend) und Bodenschein (flach) trägt der Zeichner nicht: gezählt (ohne), nicht gezeigt.
+   * Rückgabe: Anzahl Leuchtpunkte in this.feuer; Rauch wird an this.teile ab nt angehängt (Rückgabe über this.feuerStat.rauch).
+   */
+  feuerwerk(pyro, nt0) {
+    const S = this.feuerStat, F = this.feuer, T = this.teile;
+    S.an = !!(pyro && pyro.plan && pyro.mesh && pyro.mesh.visible);
+    S.punkte = S.rauch = 0;
+    if (!S.an) return 0;
+    const P = pyro.plan, D = P.data, tau = pyro.tau;
+    S.tau = tau; S.bilder++;
+    let n = 0, nt = nt0, ohne = 0, gek = 0;
+    for (let i = 0; i < P.n; i++) {
+      const o = i * 16, age = tau - D[o + 3], life = D[o + 7];
+      if (age < 0 || age > life) continue;
+      const kind = D[o + 11], u = age / life;
+      if (kind === KIND.confetti || kind === KIND.ground) { ohne++; continue; }
+      const { f1, h2 } = dragTerms(D[o + 9], age), gy = -9.81 * D[o + 10];
+      const x = D[o] + D[o + 4] * f1, y = D[o + 1] + D[o + 5] * f1 + gy * h2, z = D[o + 2] + D[o + 6] * f1;
+      let size = D[o + 8], r = D[o + 12], g = D[o + 13], b = D[o + 14], al;
+      if (kind === KIND.smoke) {
+        if (nt >= 512) { gek++; continue; }
+        const a5 = (1 - smooth(0.35, 1, u)) * smooth(0, 0.08, u) * 0.38;
+        if (a5 < 0.004) continue;
+        const q = 6 * nt++;
+        T[q] = x; T[q + 1] = y; T[q + 2] = z; T[q + 3] = 0.25 * size * (0.4 + 1.2 * Math.sqrt(u)); T[q + 4] = a5; T[q + 5] = -0.5 - 3 * frac(i * 0.6180339);
+        S.rauch++;
+        continue;
+      }
+      if (kind === KIND.glow) {
+        // Glut: wächst, weiß-gelb → Farbe → dunkler, blendet aus
+        size *= 0.55 + 0.9 * u;
+        const k = smooth(0, 0.35, u), d = 1 - 0.65 * u;
+        r = (1 + (r - 1) * k) * d; g = (0.95 + (g - 0.95) * k) * d; b = (0.8 + (b - 0.8) * k) * d;
+        al = (1 - smooth(0.55, 1, u)) * smooth(0, 0.06, age);
+      } else {
+        // Funke/Glitzer: kühlt ab (weiß → Farbe → rot), funkelt am Ende; Größe = Strichbreite des Originals × Hof
+        const k = smooth(0, 0.15, u), d = 1 - 0.55 * smooth(0.6, 1, u);
+        r = (1 + (r - 1) * k) * d; g = (0.97 + (g - 0.97) * k) * d; b = (0.88 + (b - 0.88) * k) * d;
+        size *= (1 - 0.4 * u) * 2.5;
+        al = 1 - smooth(0.7, 1, u);
+        const w = D[o + 15];
+        if (kind === KIND.glitter) al *= (h1(Math.floor(age * 22) + w * 97) >= 0.45 ? 1 : 0) * 1.4;
+        else if (u > 0.55) al *= 0.55 + 0.45 * (h1(Math.floor(age * 30) + w * 31) >= 0.3 ? 1 : 0);
+      }
+      if (!(al > 0.01)) continue;
+      if (n >= FEUER_MAX) { gek++; continue; }
+      const q = 8 * n++;
+      F[q] = x; F[q + 1] = y; F[q + 2] = z; F[q + 3] = Math.max(0.12, size); F[q + 4] = r; F[q + 5] = g; F[q + 6] = b; F[q + 7] = al * (kind === KIND.glow ? 2.2 : 1.6);
+    }
+    S.punkte = n; S.ohne = ohne; S.gekappt += gek;
+    return n;
   }
 }

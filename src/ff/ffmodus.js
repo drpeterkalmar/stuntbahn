@@ -37,6 +37,9 @@ export function ffStart(ctx) {
   const MIT = P.get('ffmit') !== '0', KARTE = P.get('ffkarte') !== '0';
   // S4b: Effekte aus den klassik-Zuständen (fffx=0: aus – Mess-Hebel); kleinste F&F-Stufe (ffq=0): nur jedes zweite Partikel
   const EFX = P.get('fffx') !== '0', QSTUFE = P.has('ffq') ? +P.get('ffq') : 3;
+  // S4b: Namensschilder der Gegner als Ebene über dem Bild (ffschild=0: aus), Feuerwerk der Zielshow als Leuchtpunkte des Zeichners
+  // (fffeuer=0: aus)
+  const SCHILDER = P.get('ffschild') !== '0', FEUERWERK = P.get('fffeuer') !== '0';
   const FPS = Math.max(0, +(P.get('fffps') || 0));
   const MODELL = P.has('ffmodell') ? Math.max(0, Math.min(5, +P.get('ffmodell') | 0)) : 0;
   const FEHLER = P.get('fffehler') || '';
@@ -58,6 +61,12 @@ export function ffStart(ctx) {
   // Minikarte beschnitten (sonst ganz), im Rückfall unbeschnitten (klassik zeichnet das ganze Bild). Eingaben laufen über #ui
   // (#touch, #karte); html/body haben touch-action none.
   ctx.canvas.before(ifr);
+  // S4b: Ebene der Namensschilder über dem F&F-Bild, unter #c (Minikarte) und #ui
+  const schildEbene = document.createElement('div');
+  schildEbene.id = 'ffschilder';
+  schildEbene.setAttribute('aria-hidden', 'true');
+  schildEbene.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;contain:strict';
+  ifr.after(schildEbene);
   let clipAlt = null;
   function clipKlassik(w) { if (w !== clipAlt) { clipAlt = w; ctx.canvas.style.clipPath = w; ctx.canvas.style.webkitClipPath = w; } }
   clipKlassik('inset(0 0 100% 0)');
@@ -91,7 +100,7 @@ export function ffStart(ctx) {
   function zeigen(an, text) {
     if (an !== !versteckt) {
       versteckt = !an; ifr.style.visibility = an ? '' : 'hidden';
-      if (an) { document.body.setAttribute('data-ffbild', ''); clipAlt = null; } else { document.body.removeAttribute('data-ffbild'); clipKlassik('none'); }
+      if (an) { document.body.setAttribute('data-ffbild', ''); clipAlt = null; } else { document.body.removeAttribute('data-ffbild'); clipKlassik('none'); ebenenAus(); }
     }
     if (an) karteClip();
     setLabel(text || '');
@@ -153,7 +162,7 @@ export function ffStart(ctx) {
   const EF = new Effekte();
   let fxGehakt = null, modusAlt = null;
   function effekteBild() {
-    const fx = EFX ? ctx.fx : null;
+    const fx = EFX && !ST.fxAus ? ctx.fx : null;   // ST.fxAus: Mess-Hebel zur Laufzeit (Kosten mit/ohne Effekte, browser_s4b.py)
     if (!fx || !fx.skids) return null;
     if (fxGehakt !== fx) {
       fxGehakt = fx;
@@ -163,7 +172,55 @@ export function ffStart(ctx) {
     }
     const m = ctx.mode;
     if (m !== modusAlt) { if (m === 'menu' && modusAlt !== null) EF.zuruecksetzen(fx); modusAlt = m; }
-    return EF.bild(fx, m === 'race' || m === 'replay', job && job.phase === 'bereit' ? job.gitter : null, { teilAnteil: QSTUFE <= 0 ? 0.5 : 1 });
+    return EF.bild(fx, m === 'race' || m === 'replay', job && job.phase === 'bereit' ? job.gitter : null, { teilAnteil: QSTUFE <= 0 ? 0.5 : 1, pyro: FEUERWERK ? ctx.pyro : null });
+  }
+
+  /* ---------------- S4b: Namensschilder der Gegner ---------------- */
+  // klassik setzt seine Schild-Sprites in gfx/gegnervis.js nachbereiten (unverändert): sichtbar je nach Einstellung „Namen-Schilder“,
+  // Abstand 6…260 m und nicht im Crash; 1,95 m über dem Auto in Welt-Oben; Größe wächst mit dem Abstand; Deckung zum Rand hin.
+  // Hier je F&F-Bild genau diese Werte: Lage aus der klassik-Kamera projiziert (wie three.js ein Sprite zeichnet: Weltgröße in
+  // Blicktiefe), das Bild = dieselbe Leinwand 256 × 64 (Startnummer im Lack-Kreis, Name). Verdeckung durch Hügel/Bauwerke: keine.
+  const SCHILD_EL = [];
+  function schildEl(i) {
+    let E = SCHILD_EL[i];
+    if (!E) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      c.style.cssText = 'position:absolute;left:0;top:0;width:256px;height:64px;transform-origin:0 0;display:none;will-change:transform,opacity';
+      schildEbene.appendChild(c);
+      E = SCHILD_EL[i] = { c, g: c.getContext('2d'), quelle: null, an: false };
+    }
+    return E;
+  }
+  function schilderBild() {
+    const gv = ctx.gegnerVis, m = ctx.mode, cam = ctx.camera;
+    let n = 0;
+    if (SCHILDER && gv && gv.aktiv && (m === 'race' || m === 'replay') && !versteckt) {
+      cam.updateMatrixWorld();
+      const V = cam.matrixWorldInverse.elements, Pm = cam.projectionMatrix.elements;
+      const Wd = ctx.canvas.clientWidth || innerWidth, Hd = ctx.canvas.clientHeight || innerHeight;
+      for (let i = 0; i < gv.aktiv; i++) {
+        const A = gv.autos[i], T = A && A.tag, map = T && T.material.map;
+        if (!T || !T.visible || !A.car.root.visible || !map || !map.image) continue;
+        const p = T.position;
+        const vx = V[0] * p.x + V[4] * p.y + V[8] * p.z + V[12], vy = V[1] * p.x + V[5] * p.y + V[9] * p.z + V[13], vz = V[2] * p.x + V[6] * p.y + V[10] * p.z + V[14];
+        if (vz > -0.3) continue;   // hinter der Kamera
+        const cx = Pm[0] * vx + Pm[4] * vy + Pm[8] * vz + Pm[12], cy = Pm[1] * vx + Pm[5] * vy + Pm[9] * vz + Pm[13], cw = Pm[3] * vx + Pm[7] * vy + Pm[11] * vz + Pm[15];
+        const sx = (cx / cw * 0.5 + 0.5) * Wd, sy = (0.5 - cy / cw * 0.5) * Hd;
+        const w = T.scale.x * Pm[0] / -vz * Wd / 2, h = T.scale.y * Pm[5] / -vz * Hd / 2;
+        if (sx + w / 2 < 0 || sx - w / 2 > Wd || sy + h / 2 < 0 || sy - h / 2 > Hd) continue;
+        const E = schildEl(n++);
+        if (E.quelle !== map.image) { E.quelle = map.image; E.g.clearRect(0, 0, 256, 64); E.g.drawImage(map.image, 0, 0, 256, 64); }
+        E.c.style.transform = `translate(${(sx - w / 2).toFixed(1)}px,${(sy - h / 2).toFixed(1)}px) scale(${(w / 256).toFixed(4)},${(h / 64).toFixed(4)})`;
+        E.c.style.opacity = String(Math.max(0, Math.min(1, T.material.opacity)));
+        if (!E.an) { E.c.style.display = ''; E.an = true; }
+      }
+    }
+    for (let i = n; i < SCHILD_EL.length; i++) if (SCHILD_EL[i].an) { SCHILD_EL[i].c.style.display = 'none'; SCHILD_EL[i].an = false; }
+    ST.schilder = n;
+  }
+
+  function ebenenAus() {
+    for (const E of SCHILD_EL) if (E.an) { E.c.style.display = 'none'; E.an = false; }
   }
   const schluesselVon = (env) => env.meta.key + '|' + linienSchluessel(env.track.line);
   function rueckfall(j, grund) {
@@ -279,7 +336,7 @@ export function ffStart(ctx) {
       ST.phase = job ? job.phase : 'boot';
       if (ST.lost != null) { zeigen(false, 'F&F-Grafik: WebGL-Kontext verloren – klassik zeichnet'); cut = true; return false; }
       if (job.phase === 'rueckfall') { zeigen(false, 'Neue Grafik: ' + job.grund + ' – klassik zeichnet diese Strecke'); cut = true; return false; }
-      if (job.phase !== 'bereit' || !modelle()) { setLabel(ladeText()); cut = true; return true; }   // bis die Welt steht, zeichnet niemand neu
+      if (job.phase !== 'bereit' || !modelle()) { setLabel(ladeText()); cut = true; ebenenAus(); return true; }   // bis die Welt steht, zeichnet niemand neu
       key = job.key; g = job.gen;
     }
     zeigen(true);
@@ -313,6 +370,7 @@ export function ffStart(ctx) {
     ST.fxMs = Math.round((0.95 * (ST.fxMs || 0) + 0.05 * (performance.now() - tfx)) * 1000) / 1000;
     const r = S2.frame({ dt, cut: !!(o.cut || cut), cam: K, cars, env: { boost: o.boost || 0 }, key: key && job ? job.wkey : null, gen: g, fx: fxd });
     cut = false;
+    if (r) schilderBild();
     if (r) {
       ST.frames++;
       ST.ms = Math.round((ST.frames === 1 ? r.ms : 0.95 * ST.ms + 0.05 * r.ms) * 10) / 10;
@@ -343,7 +401,8 @@ export function ffStart(ctx) {
         autos: ST.autos, autosMax: ST.autosMax, mitMs: ST.mitMs, karteMs: ST.karteMs, karteMax: ST.karteMax, karteN: ST.karteN, clip: clipAlt, s4: s2 ? { v: s2.v, autos: s2.autos, geist: s2.geistMover, lacke: s2.lacke, uploads: s2.lackUploads } : null,
         // S4b: Effekte – klassik-Seite (gelesene/gesetzte Spur-Abschnitte, Gründe des Verwerfens, Partikel/Funken des letzten Bilds) und Zeichner
         fx: { an: EFX, gen: EF.gen, ms: ST.fxMs, ...EF.stats, verworfen: Object.fromEntries(SPUR_GRUND.map((k, i) => [k, EF.stats.verworfen[i]]).slice(1)), warte: EF.nw,
-          gitter: job && job.gitter ? { zellen: job.gitter.zellen, dreiecke: job.gitter.dreiecke, statik: job.gitter.statik, ms: job.gitter.ms } : null, seite: s2 && s2.fx ? { ...s2.fx } : null } },
+          gitter: job && job.gitter ? { zellen: job.gitter.zellen, dreiecke: job.gitter.dreiecke, statik: job.gitter.statik, ms: job.gitter.ms } : null, seite: s2 && s2.fx ? { ...s2.fx } : null },
+        schilder: ST.schilder ?? null, feuerwerk: { ...EF.feuerStat, seite: s2 && s2.fx ? { feuer: s2.fx.feuer, feuerMax: s2.fx.feuerMax, feuerSumme: s2.fx.feuerSumme } : null } },
       klassikBilder: ctx.app.frames,
     };
   };
