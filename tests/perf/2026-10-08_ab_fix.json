@@ -6,12 +6,12 @@
  "varianten": [
   {
    "name": "vorher",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn_vorher",
+   "wurzel": "~/dev/stuntbahn_vorher",
    "zusatz": ""
   },
   {
    "name": "nachher",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   }
  ],

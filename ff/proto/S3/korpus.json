@@ -1,0 +1,2557 @@
+{
+ "zusammenfassung": {
+  "strecken": 44,
+  "bestanden": 29,
+  "umrechnungFehler": 0,
+  "msGesamt": {
+   "min": 649,
+   "max": 3327
+  },
+  "mb": {
+   "max": 7.73
+  }
+ },
+ "gruppen": [
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Statik) @ tube_wall",
+   "proben": 8,
+   "strecken": 5,
+   "max_m": 0.028,
+   "beispiele": [
+    "zufall 4711-3 flat",
+    "zufall 4711-3 3d",
+    "zufall 2026-3 flat",
+    "zufall 2026-3 gel"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Fahrbahn) @ straight",
+   "proben": 5,
+   "strecken": 3,
+   "max_m": 0.032,
+   "beispiele": [
+    "zufall 4711-3 3d",
+    "zufall 2026-2 flat",
+    "tag 2026-12-04"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Fahrbahn) @ tr_road",
+   "proben": 4,
+   "strecken": 2,
+   "max_m": 0.033,
+   "beispiele": [
+    "sam-179",
+    "sam-250"
+   ]
+  },
+  {
+   "gruppe": "Berührpunkt der Physik > 2 cm von der Welt (nächste Fläche Fahrbahn) @ spiral",
+   "proben": 3,
+   "strecken": 2,
+   "max_m": 0.084,
+   "beispiele": [
+    "zufall 4711-3 3d",
+    "zufall 2026-3 flat"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Fahrbahn) @ spiral",
+   "proben": 3,
+   "strecken": 2,
+   "max_m": 0.086,
+   "beispiele": [
+    "zufall 4711-3 3d",
+    "zufall 2026-3 flat"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Statik) @ jump",
+   "proben": 2,
+   "strecken": 1,
+   "max_m": 0.053,
+   "beispiele": [
+    "zufall 4711-2 3d"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Statik) @ straight",
+   "proben": 2,
+   "strecken": 1,
+   "max_m": 0.025,
+   "beispiele": [
+    "tag 2026-12-04"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Fahrbahn) @ cliff",
+   "proben": 2,
+   "strecken": 1,
+   "max_m": 0.045,
+   "beispiele": [
+    "tag 2026-12-05"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Statik) @ tr_loop",
+   "proben": 2,
+   "strecken": 2,
+   "max_m": 0.027,
+   "beispiele": [
+    "sam-072",
+    "sam-197"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Statik) @ cliff2",
+   "proben": 2,
+   "strecken": 1,
+   "max_m": 0.029,
+   "beispiele": [
+    "galerie"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Statik) @ cliff",
+   "proben": 2,
+   "strecken": 1,
+   "max_m": 0.057,
+   "beispiele": [
+    "galerie"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Fahrbahn) @ wall",
+   "proben": 1,
+   "strecken": 1,
+   "max_m": 0.02,
+   "beispiele": [
+    "zufall 4711-3 3d"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Statik) @ loop",
+   "proben": 1,
+   "strecken": 1,
+   "max_m": 0.035,
+   "beispiele": [
+    "zufall 2026-3 3d"
+   ]
+  },
+  {
+   "gruppe": "gezeichnetes Rad > 2 cm von der Welt (nächste Fläche Fahrbahn) @ tr_corklr",
+   "proben": 1,
+   "strecken": 1,
+   "max_m": 0.027,
+   "beispiele": [
+    "tag 2026-12-07"
+   ]
+  }
+ ],
+ "bausteine": {
+  "start": {
+   "shader": 1120,
+   "statik": 0,
+   "strecken": 28,
+   "radMax": 0.003,
+   "ausfaelle": 0
+  },
+  "straight": {
+   "shader": 32560,
+   "statik": 0,
+   "strecken": 28,
+   "radMax": 0.032,
+   "ausfaelle": 7
+  },
+  "zigzag2": {
+   "shader": 960,
+   "statik": 0,
+   "strecken": 6,
+   "radMax": 0,
+   "ausfaelle": 0
+  },
+  "turnL": {
+   "shader": 18802,
+   "statik": 0,
+   "strecken": 28,
+   "radMax": 0.007,
+   "ausfaelle": 0
+  },
+  "checkpoint": {
+   "shader": 3040,
+   "statik": 0,
+   "strecken": 28,
+   "radMax": 0.006,
+   "ausfaelle": 0
+  },
+  "crest": {
+   "shader": 800,
+   "statik": 0,
+   "strecken": 5,
+   "radMax": 0.007,
+   "ausfaelle": 0
+  },
+  "bank": {
+   "shader": 115244,
+   "statik": 0,
+   "strecken": 22,
+   "radMax": 0.015,
+   "ausfaelle": 0
+  },
+  "loop": {
+   "shader": 24720,
+   "statik": 19440,
+   "strecken": 28,
+   "radMax": 0.035,
+   "ausfaelle": 1
+  },
+  "turnS": {
+   "shader": 23478,
+   "statik": 0,
+   "strecken": 27,
+   "radMax": 0.01,
+   "ausfaelle": 0
+  },
+  "halfpipe": {
+   "shader": 960,
+   "statik": 0,
+   "strecken": 6,
+   "radMax": 0.001,
+   "ausfaelle": 0
+  },
+  "tr_pipeT": {
+   "shader": 2880,
+   "statik": 0,
+   "strecken": 16,
+   "radMax": 0.001,
+   "ausfaelle": 0
+  },
+  "tr_pipe": {
+   "shader": 1560,
+   "statik": 0,
+   "strecken": 16,
+   "radMax": 0.001,
+   "ausfaelle": 0
+  },
+  "waves": {
+   "shader": 2100,
+   "statik": 0,
+   "strecken": 7,
+   "radMax": 0.019,
+   "ausfaelle": 0
+  },
+  "slope3": {
+   "shader": 360,
+   "statik": 0,
+   "strecken": 2,
+   "radMax": 0.005,
+   "ausfaelle": 0
+  },
+  "bumps": {
+   "shader": 2160,
+   "statik": 0,
+   "strecken": 9,
+   "radMax": 0.011,
+   "ausfaelle": 0
+  },
+  "zigzag": {
+   "shader": 4560,
+   "statik": 0,
+   "strecken": 19,
+   "radMax": 0.001,
+   "ausfaelle": 0
+  },
+  "spiral": {
+   "shader": 69056,
+   "statik": 0,
+   "strecken": 15,
+   "radMax": 0.086,
+   "ausfaelle": 6
+  },
+  "bridge": {
+   "shader": 440,
+   "statik": 0,
+   "strecken": 11,
+   "radMax": 0.001,
+   "ausfaelle": 0
+  },
+  "slope2": {
+   "shader": 640,
+   "statik": 0,
+   "strecken": 7,
+   "radMax": 0.004,
+   "ausfaelle": 0
+  },
+  "jump": {
+   "shader": 132,
+   "statik": 0,
+   "strecken": 18,
+   "radMax": 0.053,
+   "ausfaelle": 2
+  },
+  "tr_hwyT": {
+   "shader": 1120,
+   "statik": 0,
+   "strecken": 13,
+   "radMax": 0.002,
+   "ausfaelle": 0
+  },
+  "tr_hwy": {
+   "shader": 608,
+   "statik": 0,
+   "strecken": 13,
+   "radMax": 0.002,
+   "ausfaelle": 0
+  },
+  "cliff": {
+   "shader": 954,
+   "statik": 0,
+   "strecken": 8,
+   "radMax": 0.057,
+   "ausfaelle": 4
+  },
+  "wall": {
+   "shader": 24764,
+   "statik": 17236,
+   "strecken": 4,
+   "radMax": 0.02,
+   "ausfaelle": 1
+  },
+  "tr_bankC": {
+   "shader": 14288,
+   "statik": 0,
+   "strecken": 16,
+   "radMax": 0.01,
+   "ausfaelle": 0
+  },
+  "tube": {
+   "shader": 760,
+   "statik": 0,
+   "strecken": 5,
+   "radMax": 0.013,
+   "ausfaelle": 0
+  },
+  "chicane": {
+   "shader": 600,
+   "statik": 0,
+   "strecken": 3,
+   "radMax": 0.005,
+   "ausfaelle": 0
+  },
+  "tube_wall": {
+   "shader": 588,
+   "statik": 0,
+   "strecken": 6,
+   "radMax": 0.028,
+   "ausfaelle": 8
+  },
+  "tr_corklr": {
+   "shader": 15621,
+   "statik": 28167,
+   "strecken": 21,
+   "radMax": 0.027,
+   "ausfaelle": 1
+  },
+  "tr_corkud": {
+   "shader": 5040,
+   "statik": 0,
+   "strecken": 7,
+   "radMax": 0.005,
+   "ausfaelle": 0
+  },
+  "cliff2": {
+   "shader": 120,
+   "statik": 0,
+   "strecken": 3,
+   "radMax": 0.029,
+   "ausfaelle": 2
+  },
+  "slope4": {
+   "shader": 320,
+   "statik": 0,
+   "strecken": 2,
+   "radMax": 0.003,
+   "ausfaelle": 0
+  },
+  "tr_sf": {
+   "shader": 800,
+   "statik": 0,
+   "strecken": 16,
+   "radMax": 0.001,
+   "ausfaelle": 0
+  },
+  "tr_sharp": {
+   "shader": 4420,
+   "statik": 0,
+   "strecken": 16,
+   "radMax": 0.002,
+   "ausfaelle": 0
+  },
+  "tr_road": {
+   "shader": 24000,
+   "statik": 0,
+   "strecken": 16,
+   "radMax": 0.033,
+   "ausfaelle": 4
+  },
+  "tr_loop": {
+   "shader": 22572,
+   "statik": 17496,
+   "strecken": 14,
+   "radMax": 0.027,
+   "ausfaelle": 2
+  },
+  "tr_large": {
+   "shader": 9796,
+   "statik": 0,
+   "strecken": 16,
+   "radMax": 0.008,
+   "ausfaelle": 0
+  },
+  "tr_bank": {
+   "shader": 27552,
+   "statik": 0,
+   "strecken": 15,
+   "radMax": 0.006,
+   "ausfaelle": 0
+  },
+  "deko/szenerie": {
+   "shader": 30540,
+   "statik": 0,
+   "strecken": 15,
+   "radMax": 0,
+   "ausfaelle": 0
+  },
+  "tr_chicane": {
+   "shader": 2160,
+   "statik": 0,
+   "strecken": 9,
+   "radMax": 0.006,
+   "ausfaelle": 0
+  },
+  "rampUp": {
+   "shader": 160,
+   "statik": 0,
+   "strecken": 1,
+   "radMax": 0.002,
+   "ausfaelle": 0
+  },
+  "rampDown": {
+   "shader": 160,
+   "statik": 0,
+   "strecken": 1,
+   "radMax": 0.003,
+   "ausfaelle": 0
+  }
+ },
+ "strecken": [
+  {
+   "nr": 0,
+   "id": "zufall 4711-1 flat",
+   "key": "4711-1-p",
+   "ok": true,
+   "laenge": 1748,
+   "ms": {
+    "bau": 318,
+    "export": 395,
+    "welt": 365,
+    "gesamt": 1078
+   },
+   "masse": {
+    "mb": 2.28,
+    "fahrbahnDreiecke": 8934,
+    "statikDreiecke": 14090,
+    "baeume": 9817,
+    "kacheln": 40
+   },
+   "rad": {
+    "proben": 87,
+    "kontakt": 85,
+    "maxKontakt": 0,
+    "maxRad": 0.01,
+    "kontaktArt": {
+     "Fahrbahn": 330,
+     "Statik": 10
+    },
+    "radArt": {
+     "Fahrbahn": 330,
+     "Statik": 10
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 920,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 1,
+   "id": "zufall 4711-1 gel",
+   "key": "4711-1-gp",
+   "ok": true,
+   "laenge": 2261,
+   "ms": {
+    "bau": 556,
+    "export": 203,
+    "welt": 448,
+    "gesamt": 1206
+   },
+   "masse": {
+    "mb": 3,
+    "fahrbahnDreiecke": 4740,
+    "statikDreiecke": 25312,
+    "baeume": 9970,
+    "kacheln": 55
+   },
+   "rad": {
+    "proben": 112,
+    "kontakt": 112,
+    "maxKontakt": 0,
+    "maxRad": 0.006,
+    "kontaktArt": {
+     "Fahrbahn": 438,
+     "Statik": 10
+    },
+    "radArt": {
+     "Fahrbahn": 437,
+     "Statik": 11
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1132,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 2,
+   "id": "zufall 4711-1 3d",
+   "key": "4711-1-3dp",
+   "ok": true,
+   "laenge": 2355,
+   "ms": {
+    "bau": 275,
+    "export": 317,
+    "welt": 519,
+    "gesamt": 1111
+   },
+   "masse": {
+    "mb": 2.85,
+    "fahrbahnDreiecke": 4426,
+    "statikDreiecke": 23206,
+    "baeume": 9944,
+    "kacheln": 59
+   },
+   "rad": {
+    "proben": 117,
+    "kontakt": 113,
+    "maxKontakt": 0,
+    "maxRad": 0.011,
+    "kontaktArt": {
+     "Fahrbahn": 442,
+     "Statik": 10
+    },
+    "radArt": {
+     "Fahrbahn": 442,
+     "Statik": 10
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 922,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 3,
+   "id": "zufall 4711-2 flat",
+   "key": "4711-2-p",
+   "ok": true,
+   "laenge": 2246,
+   "ms": {
+    "bau": 332,
+    "export": 210,
+    "welt": 454,
+    "gesamt": 996
+   },
+   "masse": {
+    "mb": 2.68,
+    "fahrbahnDreiecke": 7350,
+    "statikDreiecke": 19618,
+    "baeume": 9922,
+    "kacheln": 50
+   },
+   "rad": {
+    "proben": 111,
+    "kontakt": 103,
+    "maxKontakt": 0,
+    "maxRad": 0.01,
+    "kontaktArt": {
+     "Fahrbahn": 400,
+     "Statik": 12
+    },
+    "radArt": {
+     "Fahrbahn": 400,
+     "Statik": 12
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1090,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 4,
+   "id": "zufall 4711-2 gel",
+   "key": "4711-2-gp",
+   "ok": true,
+   "laenge": 3001,
+   "ms": {
+    "bau": 603,
+    "export": 871,
+    "welt": 556,
+    "gesamt": 2030
+   },
+   "masse": {
+    "mb": 3.41,
+    "fahrbahnDreiecke": 11962,
+    "statikDreiecke": 25536,
+    "baeume": 10098,
+    "kacheln": 81
+   },
+   "rad": {
+    "proben": 149,
+    "kontakt": 138,
+    "maxKontakt": 0,
+    "maxRad": 0.008,
+    "kontaktArt": {
+     "Fahrbahn": 536,
+     "Statik": 16
+    },
+    "radArt": {
+     "Fahrbahn": 536,
+     "Statik": 16
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1073,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 5,
+   "id": "zufall 4711-2 3d",
+   "key": "4711-2-3dp",
+   "ok": false,
+   "laenge": 2822,
+   "ms": {
+    "bau": 748,
+    "export": 580,
+    "welt": 1044,
+    "gesamt": 2371
+   },
+   "masse": {
+    "mb": 3.58,
+    "fahrbahnDreiecke": 9192,
+    "statikDreiecke": 30760,
+    "baeume": 9903,
+    "kacheln": 64
+   },
+   "rad": {
+    "proben": 140,
+    "kontakt": 131,
+    "maxKontakt": 0,
+    "maxRad": 0.053,
+    "kontaktArt": {
+     "Fahrbahn": 504,
+     "Statik": 20
+    },
+    "radArt": {
+     "Fahrbahn": 504,
+     "Statik": 20
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 716,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 2,
+   "fehler": []
+  },
+  {
+   "nr": 6,
+   "id": "zufall 4711-3 flat",
+   "key": "4711-3-p",
+   "ok": false,
+   "laenge": 4751,
+   "ms": {
+    "bau": 960,
+    "export": 1082,
+    "welt": 1285,
+    "gesamt": 3327
+   },
+   "masse": {
+    "mb": 5.95,
+    "fahrbahnDreiecke": 22884,
+    "statikDreiecke": 52176,
+    "baeume": 10265,
+    "kacheln": 107
+   },
+   "rad": {
+    "proben": 237,
+    "kontakt": 213,
+    "maxKontakt": 0,
+    "maxRad": 0.028,
+    "kontaktArt": {
+     "Fahrbahn": 823,
+     "Statik": 29
+    },
+    "radArt": {
+     "Fahrbahn": 823,
+     "Statik": 29
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 2251,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 2,
+   "fehler": []
+  },
+  {
+   "nr": 7,
+   "id": "zufall 4711-3 gel",
+   "key": "4711-3-gp",
+   "ok": true,
+   "laenge": 2841,
+   "ms": {
+    "bau": 752,
+    "export": 674,
+    "welt": 463,
+    "gesamt": 1888
+   },
+   "masse": {
+    "mb": 4.07,
+    "fahrbahnDreiecke": 10255,
+    "statikDreiecke": 35983,
+    "baeume": 10073,
+    "kacheln": 76
+   },
+   "rad": {
+    "proben": 141,
+    "kontakt": 124,
+    "maxKontakt": 0,
+    "maxRad": 0.013,
+    "kontaktArt": {
+     "Fahrbahn": 472,
+     "Statik": 24
+    },
+    "radArt": {
+     "Fahrbahn": 472,
+     "Statik": 24
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1056,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 8,
+   "id": "zufall 4711-3 3d",
+   "key": "4711-3-3dp",
+   "ok": false,
+   "laenge": 3533,
+   "ms": {
+    "bau": 572,
+    "export": 641,
+    "welt": 607,
+    "gesamt": 1821
+   },
+   "masse": {
+    "mb": 5.08,
+    "fahrbahnDreiecke": 22160,
+    "statikDreiecke": 44128,
+    "baeume": 9954,
+    "kacheln": 62
+   },
+   "rad": {
+    "proben": 176,
+    "kontakt": 158,
+    "maxKontakt": 0.084,
+    "maxRad": 0.086,
+    "kontaktArt": {
+     "Fahrbahn": 595,
+     "Statik": 37
+    },
+    "radArt": {
+     "Fahrbahn": 595,
+     "Statik": 37
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 798,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 8,
+   "fehler": []
+  },
+  {
+   "nr": 9,
+   "id": "zufall 2026-1 flat",
+   "key": "2026-1-p",
+   "ok": true,
+   "laenge": 1416,
+   "ms": {
+    "bau": 263,
+    "export": 193,
+    "welt": 514,
+    "gesamt": 969
+   },
+   "masse": {
+    "mb": 2.06,
+    "fahrbahnDreiecke": 6748,
+    "statikDreiecke": 12626,
+    "baeume": 9873,
+    "kacheln": 37
+   },
+   "rad": {
+    "proben": 70,
+    "kontakt": 68,
+    "maxKontakt": 0,
+    "maxRad": 0.01,
+    "kontaktArt": {
+     "Fahrbahn": 262,
+     "Statik": 10
+    },
+    "radArt": {
+     "Fahrbahn": 262,
+     "Statik": 10
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 738,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 10,
+   "id": "zufall 2026-1 gel",
+   "key": "2026-1-gp",
+   "ok": true,
+   "laenge": 2055,
+   "ms": {
+    "bau": 486,
+    "export": 275,
+    "welt": 522,
+    "gesamt": 1284
+   },
+   "masse": {
+    "mb": 2.91,
+    "fahrbahnDreiecke": 6062,
+    "statikDreiecke": 23842,
+    "baeume": 10017,
+    "kacheln": 55
+   },
+   "rad": {
+    "proben": 102,
+    "kontakt": 101,
+    "maxKontakt": 0,
+    "maxRad": 0.01,
+    "kontaktArt": {
+     "Fahrbahn": 394,
+     "Statik": 10
+    },
+    "radArt": {
+     "Fahrbahn": 394,
+     "Statik": 10
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 960,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 11,
+   "id": "zufall 2026-1 3d",
+   "key": "2026-1-3dp",
+   "ok": true,
+   "laenge": 2239,
+   "ms": {
+    "bau": 375,
+    "export": 339,
+    "welt": 517,
+    "gesamt": 1230
+   },
+   "masse": {
+    "mb": 3.14,
+    "fahrbahnDreiecke": 8340,
+    "statikDreiecke": 25660,
+    "baeume": 10004,
+    "kacheln": 51
+   },
+   "rad": {
+    "proben": 111,
+    "kontakt": 107,
+    "maxKontakt": 0,
+    "maxRad": 0.011,
+    "kontaktArt": {
+     "Fahrbahn": 418,
+     "Statik": 10
+    },
+    "radArt": {
+     "Fahrbahn": 418,
+     "Statik": 10
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 767,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 12,
+   "id": "zufall 2026-2 flat",
+   "key": "2026-2-p",
+   "ok": false,
+   "laenge": 2389,
+   "ms": {
+    "bau": 354,
+    "export": 394,
+    "welt": 489,
+    "gesamt": 1237
+   },
+   "masse": {
+    "mb": 3.15,
+    "fahrbahnDreiecke": 13264,
+    "statikDreiecke": 22562,
+    "baeume": 10010,
+    "kacheln": 54
+   },
+   "rad": {
+    "proben": 119,
+    "kontakt": 111,
+    "maxKontakt": 0,
+    "maxRad": 0.032,
+    "kontaktArt": {
+     "Fahrbahn": 430,
+     "Statik": 14
+    },
+    "radArt": {
+     "Fahrbahn": 430,
+     "Statik": 14
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1088,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 2,
+   "fehler": []
+  },
+  {
+   "nr": 13,
+   "id": "zufall 2026-2 gel",
+   "key": "2026-2-gp",
+   "ok": true,
+   "laenge": 2997,
+   "ms": {
+    "bau": 763,
+    "export": 669,
+    "welt": 692,
+    "gesamt": 2123
+   },
+   "masse": {
+    "mb": 3.49,
+    "fahrbahnDreiecke": 11776,
+    "statikDreiecke": 27340,
+    "baeume": 10063,
+    "kacheln": 64
+   },
+   "rad": {
+    "proben": 149,
+    "kontakt": 137,
+    "maxKontakt": 0,
+    "maxRad": 0.008,
+    "kontaktArt": {
+     "Fahrbahn": 531,
+     "Statik": 17
+    },
+    "radArt": {
+     "Fahrbahn": 531,
+     "Statik": 17
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1278,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 14,
+   "id": "zufall 2026-2 3d",
+   "key": "2026-2-3dp",
+   "ok": true,
+   "laenge": 2936,
+   "ms": {
+    "bau": 265,
+    "export": 344,
+    "welt": 588,
+    "gesamt": 1198
+   },
+   "masse": {
+    "mb": 3.75,
+    "fahrbahnDreiecke": 12600,
+    "statikDreiecke": 30550,
+    "baeume": 10045,
+    "kacheln": 60
+   },
+   "rad": {
+    "proben": 146,
+    "kontakt": 138,
+    "maxKontakt": 0.018,
+    "maxRad": 0.014,
+    "kontaktArt": {
+     "Fahrbahn": 538,
+     "Statik": 14
+    },
+    "radArt": {
+     "Fahrbahn": 538,
+     "Statik": 14
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 927,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 15,
+   "id": "zufall 2026-3 flat",
+   "key": "2026-3-p",
+   "ok": false,
+   "laenge": 3868,
+   "ms": {
+    "bau": 423,
+    "export": 537,
+    "welt": 588,
+    "gesamt": 1549
+   },
+   "masse": {
+    "mb": 5.4,
+    "fahrbahnDreiecke": 21408,
+    "statikDreiecke": 47316,
+    "baeume": 10166,
+    "kacheln": 83
+   },
+   "rad": {
+    "proben": 193,
+    "kontakt": 177,
+    "maxKontakt": 0.071,
+    "maxRad": 0.076,
+    "kontaktArt": {
+     "Fahrbahn": 672,
+     "Statik": 36
+    },
+    "radArt": {
+     "Fahrbahn": 672,
+     "Statik": 36
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1822,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 3,
+   "fehler": []
+  },
+  {
+   "nr": 16,
+   "id": "zufall 2026-3 gel",
+   "key": "2026-3-gp",
+   "ok": false,
+   "laenge": 2930,
+   "ms": {
+    "bau": 888,
+    "export": 229,
+    "welt": 825,
+    "gesamt": 1942
+   },
+   "masse": {
+    "mb": 3.55,
+    "fahrbahnDreiecke": 9858,
+    "statikDreiecke": 28610,
+    "baeume": 10090,
+    "kacheln": 74
+   },
+   "rad": {
+    "proben": 146,
+    "kontakt": 133,
+    "maxKontakt": 0,
+    "maxRad": 0.021,
+    "kontaktArt": {
+     "Fahrbahn": 504,
+     "Statik": 28
+    },
+    "radArt": {
+     "Fahrbahn": 504,
+     "Statik": 28
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1267,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 1,
+   "fehler": []
+  },
+  {
+   "nr": 17,
+   "id": "zufall 2026-3 3d",
+   "key": "2026-3-3dp",
+   "ok": false,
+   "laenge": 4551,
+   "ms": {
+    "bau": 559,
+    "export": 868,
+    "welt": 828,
+    "gesamt": 2255
+   },
+   "masse": {
+    "mb": 6.53,
+    "fahrbahnDreiecke": 26869,
+    "statikDreiecke": 59795,
+    "baeume": 10151,
+    "kacheln": 83
+   },
+   "rad": {
+    "proben": 227,
+    "kontakt": 200,
+    "maxKontakt": 0.017,
+    "maxRad": 0.035,
+    "kontaktArt": {
+     "Fahrbahn": 721,
+     "Statik": 79
+    },
+    "radArt": {
+     "Fahrbahn": 720,
+     "Statik": 80
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1313,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 3,
+   "fehler": []
+  },
+  {
+   "nr": 18,
+   "id": "tag 2026-12-01",
+   "key": "20261201-2-gp",
+   "ok": true,
+   "laenge": 2979,
+   "ms": {
+    "bau": 713,
+    "export": 599,
+    "welt": 654,
+    "gesamt": 1966
+   },
+   "masse": {
+    "mb": 3.72,
+    "fahrbahnDreiecke": 12670,
+    "statikDreiecke": 29590,
+    "baeume": 9979,
+    "kacheln": 70
+   },
+   "rad": {
+    "proben": 148,
+    "kontakt": 138,
+    "maxKontakt": 0,
+    "maxRad": 0.007,
+    "kontaktArt": {
+     "Fahrbahn": 540,
+     "Statik": 12
+    },
+    "radArt": {
+     "Fahrbahn": 540,
+     "Statik": 12
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1104,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 19,
+   "id": "tag 2026-12-02",
+   "key": "20261202-2-gp",
+   "ok": true,
+   "laenge": 2442,
+   "ms": {
+    "bau": 813,
+    "export": 351,
+    "welt": 560,
+    "gesamt": 1724
+   },
+   "masse": {
+    "mb": 3.25,
+    "fahrbahnDreiecke": 13357,
+    "statikDreiecke": 23695,
+    "baeume": 9974,
+    "kacheln": 64
+   },
+   "rad": {
+    "proben": 121,
+    "kontakt": 107,
+    "maxKontakt": 0,
+    "maxRad": 0.011,
+    "kontaktArt": {
+     "Fahrbahn": 406,
+     "Statik": 22
+    },
+    "radArt": {
+     "Fahrbahn": 406,
+     "Statik": 22
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 918,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 20,
+   "id": "tag 2026-12-03",
+   "key": "20261203-2-gp",
+   "ok": true,
+   "laenge": 2807,
+   "ms": {
+    "bau": 659,
+    "export": 357,
+    "welt": 542,
+    "gesamt": 1557
+   },
+   "masse": {
+    "mb": 3.79,
+    "fahrbahnDreiecke": 13144,
+    "statikDreiecke": 31192,
+    "baeume": 10038,
+    "kacheln": 66
+   },
+   "rad": {
+    "proben": 140,
+    "kontakt": 130,
+    "maxKontakt": 0,
+    "maxRad": 0.011,
+    "kontaktArt": {
+     "Fahrbahn": 507,
+     "Statik": 13
+    },
+    "radArt": {
+     "Fahrbahn": 507,
+     "Statik": 13
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1048,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 21,
+   "id": "tag 2026-12-04",
+   "key": "20261204-2-gp",
+   "ok": false,
+   "laenge": 2989,
+   "ms": {
+    "bau": 598,
+    "export": 271,
+    "welt": 514,
+    "gesamt": 1383
+   },
+   "masse": {
+    "mb": 3.02,
+    "fahrbahnDreiecke": 11868,
+    "statikDreiecke": 20784,
+    "baeume": 10096,
+    "kacheln": 72
+   },
+   "rad": {
+    "proben": 149,
+    "kontakt": 141,
+    "maxKontakt": 0,
+    "maxRad": 0.028,
+    "kontaktArt": {
+     "Fahrbahn": 547,
+     "Statik": 17
+    },
+    "radArt": {
+     "Fahrbahn": 547,
+     "Statik": 17
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1125,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 4,
+   "fehler": []
+  },
+  {
+   "nr": 22,
+   "id": "tag 2026-12-05",
+   "key": "20261205-2-gp",
+   "ok": false,
+   "laenge": 2935,
+   "ms": {
+    "bau": 842,
+    "export": 386,
+    "welt": 552,
+    "gesamt": 1780
+   },
+   "masse": {
+    "mb": 3.28,
+    "fahrbahnDreiecke": 11958,
+    "statikDreiecke": 24048,
+    "baeume": 10037,
+    "kacheln": 70
+   },
+   "rad": {
+    "proben": 146,
+    "kontakt": 135,
+    "maxKontakt": 0,
+    "maxRad": 0.045,
+    "kontaktArt": {
+     "Fahrbahn": 528,
+     "Statik": 12
+    },
+    "radArt": {
+     "Fahrbahn": 528,
+     "Statik": 12
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1181,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 2,
+   "fehler": []
+  },
+  {
+   "nr": 23,
+   "id": "tag 2026-12-06",
+   "key": "20261206-2-gp",
+   "ok": true,
+   "laenge": 2854,
+   "ms": {
+    "bau": 841,
+    "export": 547,
+    "welt": 665,
+    "gesamt": 2052
+   },
+   "masse": {
+    "mb": 3.92,
+    "fahrbahnDreiecke": 20109,
+    "statikDreiecke": 28731,
+    "baeume": 9944,
+    "kacheln": 68
+   },
+   "rad": {
+    "proben": 142,
+    "kontakt": 132,
+    "maxKontakt": 0,
+    "maxRad": 0.015,
+    "kontaktArt": {
+     "Fahrbahn": 505,
+     "Statik": 23
+    },
+    "radArt": {
+     "Fahrbahn": 505,
+     "Statik": 23
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1008,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 24,
+   "id": "tag 2026-12-07",
+   "key": "20261207-2-gp",
+   "ok": false,
+   "laenge": 2889,
+   "ms": {
+    "bau": 615,
+    "export": 602,
+    "welt": 552,
+    "gesamt": 1769
+   },
+   "masse": {
+    "mb": 3.43,
+    "fahrbahnDreiecke": 11715,
+    "statikDreiecke": 26203,
+    "baeume": 10059,
+    "kacheln": 71
+   },
+   "rad": {
+    "proben": 144,
+    "kontakt": 135,
+    "maxKontakt": 0,
+    "maxRad": 0.027,
+    "kontaktArt": {
+     "Fahrbahn": 518,
+     "Statik": 22
+    },
+    "radArt": {
+     "Fahrbahn": 519,
+     "Statik": 21
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1274,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 1,
+   "fehler": []
+  },
+  {
+   "nr": 25,
+   "id": "sam-001",
+   "key": "sam-001",
+   "ok": true,
+   "laenge": 2561,
+   "ms": {
+    "bau": 528,
+    "export": 713,
+    "welt": 330,
+    "gesamt": 1572
+   },
+   "masse": {
+    "mb": 7.11,
+    "fahrbahnDreiecke": 8930,
+    "statikDreiecke": 67210,
+    "baeume": 11,
+    "kacheln": 75
+   },
+   "rad": {
+    "proben": 127,
+    "kontakt": 119,
+    "maxKontakt": 0,
+    "maxRad": 0.008,
+    "kontaktArt": {
+     "Fahrbahn": 466,
+     "Statik": 10
+    },
+    "radArt": {
+     "Fahrbahn": 466,
+     "Statik": 10
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1011,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 26,
+   "id": "sam-019",
+   "key": "sam-019",
+   "ok": true,
+   "laenge": 3165,
+   "ms": {
+    "bau": 414,
+    "export": 481,
+    "welt": 344,
+    "gesamt": 1239
+   },
+   "masse": {
+    "mb": 5.16,
+    "fahrbahnDreiecke": 9728,
+    "statikDreiecke": 52070,
+    "baeume": 17,
+    "kacheln": 44
+   },
+   "rad": {
+    "proben": 157,
+    "kontakt": 150,
+    "maxKontakt": 0,
+    "maxRad": 0.014,
+    "kontaktArt": {
+     "Fahrbahn": 578,
+     "Statik": 22
+    },
+    "radArt": {
+     "Fahrbahn": 578,
+     "Statik": 22
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1521,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 27,
+   "id": "sam-037",
+   "key": "sam-037",
+   "ok": true,
+   "laenge": 2572,
+   "ms": {
+    "bau": 346,
+    "export": 512,
+    "welt": 338,
+    "gesamt": 1196
+   },
+   "masse": {
+    "mb": 4.15,
+    "fahrbahnDreiecke": 8677,
+    "statikDreiecke": 39497,
+    "baeume": 4,
+    "kacheln": 41
+   },
+   "rad": {
+    "proben": 128,
+    "kontakt": 123,
+    "maxKontakt": 0,
+    "maxRad": 0.009,
+    "kontaktArt": {
+     "Fahrbahn": 484,
+     "Statik": 8
+    },
+    "radArt": {
+     "Fahrbahn": 484,
+     "Statik": 8
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 711,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 28,
+   "id": "sam-054",
+   "key": "sam-054",
+   "ok": true,
+   "laenge": 2982,
+   "ms": {
+    "bau": 364,
+    "export": 287,
+    "welt": 311,
+    "gesamt": 962
+   },
+   "masse": {
+    "mb": 4.43,
+    "fahrbahnDreiecke": 9325,
+    "statikDreiecke": 39187,
+    "baeume": 23,
+    "kacheln": 52
+   },
+   "rad": {
+    "proben": 148,
+    "kontakt": 135,
+    "maxKontakt": 0,
+    "maxRad": 0.006,
+    "kontaktArt": {
+     "Fahrbahn": 540
+    },
+    "radArt": {
+     "Fahrbahn": 540
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1140,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 29,
+   "id": "sam-072",
+   "key": "sam-072",
+   "ok": false,
+   "laenge": 3595,
+   "ms": {
+    "bau": 407,
+    "export": 341,
+    "welt": 377,
+    "gesamt": 1126
+   },
+   "masse": {
+    "mb": 5.96,
+    "fahrbahnDreiecke": 11690,
+    "statikDreiecke": 59980,
+    "baeume": 0,
+    "kacheln": 53
+   },
+   "rad": {
+    "proben": 179,
+    "kontakt": 171,
+    "maxKontakt": 0,
+    "maxRad": 0.022,
+    "kontaktArt": {
+     "Fahrbahn": 676,
+     "Statik": 8
+    },
+    "radArt": {
+     "Fahrbahn": 676,
+     "Statik": 8
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1343,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 1,
+   "fehler": []
+  },
+  {
+   "nr": 30,
+   "id": "sam-090",
+   "key": "sam-090",
+   "ok": true,
+   "laenge": 2768,
+   "ms": {
+    "bau": 499,
+    "export": 397,
+    "welt": 437,
+    "gesamt": 1333
+   },
+   "masse": {
+    "mb": 6.01,
+    "fahrbahnDreiecke": 10343,
+    "statikDreiecke": 59073,
+    "baeume": 29,
+    "kacheln": 64
+   },
+   "rad": {
+    "proben": 138,
+    "kontakt": 128,
+    "maxKontakt": 0,
+    "maxRad": 0.012,
+    "kontaktArt": {
+     "Fahrbahn": 502,
+     "Statik": 10
+    },
+    "radArt": {
+     "Fahrbahn": 503,
+     "Statik": 9
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1015,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 31,
+   "id": "sam-108",
+   "key": "sam-108",
+   "ok": true,
+   "laenge": 1351,
+   "ms": {
+    "bau": 258,
+    "export": 300,
+    "welt": 222,
+    "gesamt": 780
+   },
+   "masse": {
+    "mb": 3.98,
+    "fahrbahnDreiecke": 5391,
+    "statikDreiecke": 34203,
+    "baeume": 27,
+    "kacheln": 56
+   },
+   "rad": {
+    "proben": 67,
+    "kontakt": 65,
+    "maxKontakt": 0,
+    "maxRad": 0.004,
+    "kontaktArt": {
+     "Fahrbahn": 260
+    },
+    "radArt": {
+     "Fahrbahn": 260
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 386,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 32,
+   "id": "sam-126",
+   "key": "sam-126",
+   "ok": true,
+   "laenge": 4383,
+   "ms": {
+    "bau": 493,
+    "export": 371,
+    "welt": 441,
+    "gesamt": 1306
+   },
+   "masse": {
+    "mb": 6.9,
+    "fahrbahnDreiecke": 10938,
+    "statikDreiecke": 74112,
+    "baeume": 34,
+    "kacheln": 60
+   },
+   "rad": {
+    "proben": 218,
+    "kontakt": 206,
+    "maxKontakt": 0,
+    "maxRad": 0.01,
+    "kontaktArt": {
+     "Fahrbahn": 810,
+     "Statik": 14
+    },
+    "radArt": {
+     "Fahrbahn": 810,
+     "Statik": 14
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1940,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 33,
+   "id": "sam-143",
+   "key": "sam-143",
+   "ok": true,
+   "laenge": 2470,
+   "ms": {
+    "bau": 572,
+    "export": 698,
+    "welt": 432,
+    "gesamt": 1701
+   },
+   "masse": {
+    "mb": 5.13,
+    "fahrbahnDreiecke": 10202,
+    "statikDreiecke": 48740,
+    "baeume": 13,
+    "kacheln": 49
+   },
+   "rad": {
+    "proben": 123,
+    "kontakt": 115,
+    "maxKontakt": 0,
+    "maxRad": 0.006,
+    "kontaktArt": {
+     "Fahrbahn": 448,
+     "Statik": 12
+    },
+    "radArt": {
+     "Fahrbahn": 448,
+     "Statik": 12
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1091,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 34,
+   "id": "sam-161",
+   "key": "sam-161",
+   "ok": true,
+   "laenge": 2510,
+   "ms": {
+    "bau": 369,
+    "export": 253,
+    "welt": 392,
+    "gesamt": 1015
+   },
+   "masse": {
+    "mb": 5.64,
+    "fahrbahnDreiecke": 7726,
+    "statikDreiecke": 52382,
+    "baeume": 25,
+    "kacheln": 68
+   },
+   "rad": {
+    "proben": 125,
+    "kontakt": 118,
+    "maxKontakt": 0,
+    "maxRad": 0.012,
+    "kontaktArt": {
+     "Fahrbahn": 464,
+     "Statik": 8
+    },
+    "radArt": {
+     "Fahrbahn": 464,
+     "Statik": 8
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1068,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 35,
+   "id": "sam-179",
+   "key": "sam-179",
+   "ok": false,
+   "laenge": 3921,
+   "ms": {
+    "bau": 486,
+    "export": 792,
+    "welt": 449,
+    "gesamt": 1728
+   },
+   "masse": {
+    "mb": 7.73,
+    "fahrbahnDreiecke": 12084,
+    "statikDreiecke": 80592,
+    "baeume": 44,
+    "kacheln": 76
+   },
+   "rad": {
+    "proben": 195,
+    "kontakt": 185,
+    "maxKontakt": 0,
+    "maxRad": 0.028,
+    "kontaktArt": {
+     "Fahrbahn": 724,
+     "Statik": 16
+    },
+    "radArt": {
+     "Fahrbahn": 724,
+     "Statik": 16
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1441,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 2,
+   "fehler": []
+  },
+  {
+   "nr": 36,
+   "id": "sam-197",
+   "key": "sam-197",
+   "ok": false,
+   "laenge": 2907,
+   "ms": {
+    "bau": 435,
+    "export": 486,
+    "welt": 366,
+    "gesamt": 1287
+   },
+   "masse": {
+    "mb": 6.53,
+    "fahrbahnDreiecke": 10334,
+    "statikDreiecke": 64184,
+    "baeume": 45,
+    "kacheln": 71
+   },
+   "rad": {
+    "proben": 145,
+    "kontakt": 135,
+    "maxKontakt": 0,
+    "maxRad": 0.027,
+    "kontaktArt": {
+     "Fahrbahn": 526,
+     "Statik": 14
+    },
+    "radArt": {
+     "Fahrbahn": 526,
+     "Statik": 14
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1245,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 1,
+   "fehler": []
+  },
+  {
+   "nr": 37,
+   "id": "sam-214",
+   "key": "sam-214",
+   "ok": true,
+   "laenge": 2722,
+   "ms": {
+    "bau": 397,
+    "export": 622,
+    "welt": 395,
+    "gesamt": 1415
+   },
+   "masse": {
+    "mb": 6.14,
+    "fahrbahnDreiecke": 11791,
+    "statikDreiecke": 62987,
+    "baeume": 17,
+    "kacheln": 53
+   },
+   "rad": {
+    "proben": 135,
+    "kontakt": 127,
+    "maxKontakt": 0,
+    "maxRad": 0.013,
+    "kontaktArt": {
+     "Fahrbahn": 490,
+     "Statik": 18
+    },
+    "radArt": {
+     "Fahrbahn": 490,
+     "Statik": 18
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 831,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 38,
+   "id": "sam-232",
+   "key": "sam-232",
+   "ok": true,
+   "laenge": 1122,
+   "ms": {
+    "bau": 233,
+    "export": 189,
+    "welt": 227,
+    "gesamt": 649
+   },
+   "masse": {
+    "mb": 3.9,
+    "fahrbahnDreiecke": 4386,
+    "statikDreiecke": 34646,
+    "baeume": 3,
+    "kacheln": 42
+   },
+   "rad": {
+    "proben": 55,
+    "kontakt": 55,
+    "maxKontakt": 0,
+    "maxRad": 0.008,
+    "kontaktArt": {
+     "Fahrbahn": 212,
+     "Statik": 8
+    },
+    "radArt": {
+     "Fahrbahn": 212,
+     "Statik": 8
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 369,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 39,
+   "id": "sam-250",
+   "key": "sam-250",
+   "ok": false,
+   "laenge": 2965,
+   "ms": {
+    "bau": 333,
+    "export": 222,
+    "welt": 377,
+    "gesamt": 932
+   },
+   "masse": {
+    "mb": 4.06,
+    "fahrbahnDreiecke": 7375,
+    "statikDreiecke": 39465,
+    "baeume": 5,
+    "kacheln": 36
+   },
+   "rad": {
+    "proben": 147,
+    "kontakt": 136,
+    "maxKontakt": 0,
+    "maxRad": 0.033,
+    "kontaktArt": {
+     "Fahrbahn": 540,
+     "Statik": 4
+    },
+    "radArt": {
+     "Fahrbahn": 540,
+     "Statik": 4
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1051,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 2,
+   "fehler": []
+  },
+  {
+   "nr": 40,
+   "id": "demo",
+   "key": "demo",
+   "ok": true,
+   "laenge": 1084,
+   "ms": {
+    "bau": 279,
+    "export": 382,
+    "welt": 425,
+    "gesamt": 1085
+   },
+   "masse": {
+    "mb": 1.8,
+    "fahrbahnDreiecke": 1896,
+    "statikDreiecke": 11494,
+    "baeume": 9205,
+    "kacheln": 30
+   },
+   "rad": {
+    "proben": 53,
+    "kontakt": 47,
+    "maxKontakt": 0,
+    "maxRad": 0.007,
+    "kontaktArt": {
+     "Fahrbahn": 178,
+     "Statik": 10
+    },
+    "radArt": {
+     "Fahrbahn": 178,
+     "Statik": 10
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 575,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 41,
+   "id": "galerie",
+   "key": "galerie",
+   "ok": false,
+   "laenge": 4247,
+   "ms": {
+    "bau": 443,
+    "export": 503,
+    "welt": 535,
+    "gesamt": 1481
+   },
+   "masse": {
+    "mb": 5.34,
+    "fahrbahnDreiecke": 20033,
+    "statikDreiecke": 47525,
+    "baeume": 10158,
+    "kacheln": 85
+   },
+   "rad": {
+    "proben": 211,
+    "kontakt": 189,
+    "maxKontakt": 0,
+    "maxRad": 0.057,
+    "kontaktArt": {
+     "Fahrbahn": 711,
+     "Statik": 45
+    },
+    "radArt": {
+     "Fahrbahn": 711,
+     "Statik": 45
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1291,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 4,
+   "fehler": []
+  },
+  {
+   "nr": 42,
+   "id": "galerie gel",
+   "key": "galerie-g",
+   "ok": true,
+   "laenge": 2521,
+   "ms": {
+    "bau": 777,
+    "export": 621,
+    "welt": 530,
+    "gesamt": 1928
+   },
+   "masse": {
+    "mb": 3.09,
+    "fahrbahnDreiecke": 11654,
+    "statikDreiecke": 22212,
+    "baeume": 10045,
+    "kacheln": 62
+   },
+   "rad": {
+    "proben": 125,
+    "kontakt": 114,
+    "maxKontakt": 0,
+    "maxRad": 0.009,
+    "kontaktArt": {
+     "Fahrbahn": 439,
+     "Statik": 17
+    },
+    "radArt": {
+     "Fahrbahn": 439,
+     "Statik": 17
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 952,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  },
+  {
+   "nr": 43,
+   "id": "demo-rundkurs",
+   "key": "demo-rundkurs",
+   "ok": true,
+   "laenge": 2869,
+   "ms": {
+    "bau": 310,
+    "export": 212,
+    "welt": 257,
+    "gesamt": 779
+   },
+   "masse": {
+    "mb": 3.64,
+    "fahrbahnDreiecke": 6363,
+    "statikDreiecke": 34105,
+    "baeume": 14,
+    "kacheln": 39
+   },
+   "rad": {
+    "proben": 143,
+    "kontakt": 137,
+    "maxKontakt": 0,
+    "maxRad": 0.007,
+    "kontaktArt": {
+     "Fahrbahn": 540,
+     "Statik": 8
+    },
+    "radArt": {
+     "Fahrbahn": 540,
+     "Statik": 8
+    }
+   },
+   "gelaende": {
+    "pruefung": {
+     "bad": 0,
+     "worst": 0
+    },
+    "abgesenkt": 1334,
+    "liniePunkteUnterGelaende": 0,
+    "unterMax": 0,
+    "unterTyp": {}
+   },
+   "baeumeAufFahrbahn": 0,
+   "schluessel": true,
+   "ausfaelle": 0,
+   "fehler": []
+  }
+ ]
+}

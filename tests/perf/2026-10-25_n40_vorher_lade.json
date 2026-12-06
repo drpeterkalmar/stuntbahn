@@ -1,7 +1,7 @@
 {
  "datum": "2026-10-25T18:10:16",
  "stand": "n40_vorher_lade",
- "wurzel": "/Users/wohnzimmer/dev/.wt/stuntbahn-stuntbahn-n40-lack",
+ "wurzel": "~/dev/.wt/stuntbahn-stuntbahn-n40-lack",
  "git": "14863df",
  "profil": {
   "drossel": 4,

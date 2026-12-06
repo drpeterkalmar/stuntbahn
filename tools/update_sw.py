@@ -56,9 +56,12 @@ for d in ['vendor']:
     for dp, dn, fn in os.walk(os.path.join(ROOT, d)):
         for f in sorted(fn):
             if not f.startswith('.'): hashed.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))
-# 2.0: die gebaute F&F-Seite und ihre Welt (?ff=1) – nicht vorab, aber im Hash (wie vendor/)
-for f in ['ff/proto/S2/out/index.html', 'ff/proto/S2/out/world.json']:
-    if os.path.isfile(os.path.join(ROOT, f)): hashed.append(f)
+# 2.0: die gebauten F&F-Seiten (?ff=1) – nicht vorab, aber im Hash (wie vendor/). 2.1: Liste aus ff/PROBE_DATEIEN.txt
+# (S4 = Standard, S3 und S2 zum Vergleich), damit eine neu gebaute Seite die Version wechselt.
+_liste = os.path.join(ROOT, 'ff', 'PROBE_DATEIEN.txt')
+_ff = [z.strip() for z in open(_liste, encoding='utf-8')] if os.path.isfile(_liste) else ['ff/proto/S2/out/index.html', 'ff/proto/S2/out/world.json']
+for f in _ff:
+    if f and not f.startswith('#') and os.path.isfile(os.path.join(ROOT, f)): hashed.append(f)
 hashed = sorted(set(hashed))
 h = hashlib.sha256()
 for f in hashed:

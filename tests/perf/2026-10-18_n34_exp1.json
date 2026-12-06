@@ -6,27 +6,27 @@
  "varianten": [
   {
    "name": "aus",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   },
   {
    "name": "g5",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&gegner=5&staerke=ebenbuertig"
   },
   {
    "name": "lod2",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&gegner=5&staerke=ebenbuertig&gegnerlod=2"
   },
   {
    "name": "ksch",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&gegner=5&staerke=ebenbuertig&gegnerschatten=0"
   },
   {
    "name": "nv",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&gegner=5&staerke=ebenbuertig&gegnervis=0"
   }
  ],

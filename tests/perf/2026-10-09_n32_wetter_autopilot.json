@@ -6,12 +6,12 @@
  "varianten": [
   {
    "name": "klar",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&wetter=klar"
   },
   {
    "name": "regen",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&wetter=regen"
   }
  ],

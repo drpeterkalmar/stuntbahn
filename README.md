@@ -6,23 +6,29 @@ spielbar am Handy (quer oder hochkant), mit Gamepad oder Tastatur. Als App insta
 
 ▶ **Spielen:** https://drpeterkalmar.github.io/stuntbahn/
 
-## ✨ Stuntbahn 2: neue Grafik von Fast & Fable (seit 03.12.2026, Version 2.0.0)
+## ✨ Stuntbahn 2: neue Grafik von Fast & Fable (seit 03.12.2026; Version 2.1.0 vom 06.12.2026)
 
 Die Stuntbahn bleibt das Spiel: Strecken, Steuerung, Physik, Fahrhilfen, Touch-Tasten, Kamera, Menüs und Ton. Neu ist der
 Knopf **„✨ Neue Grafik“** im Menü (Adresse `?ff=1`): Dann zeichnet der Renderer von **Fast & Fable** das Bild – Straße, Licht,
 Himmel, Gelände, Wald und Automodelle.
 
-- **Stand:** fahrbar ist die Strecke „Heulende Wirbelbahn“ (Code 4711, Sportlich, Gelände). Auf jeder anderen Strecke zeichnet
-  im neuen Modus weiter die Stuntbahn selbst, mit vereinfachter Grafik; „↩ Alle Strecken“ führt zurück zum vollen Spiel.
-- **Noch nicht im neuen Bild:** Gegner, Geist, Partikel, Minikarte, Cockpit. Das Laden dauert etwa eine Minute.
-- **Schalter:** `ffscale=0.3…1` interne Auflösung, `fffps=30` Bildrate deckeln, `ffq=0…3` Grafikstufe, `ffmodell=0…5` Automodell.
-- **Bauweise:** Der Zeichner läuft in einem iframe (`ff/proto/S2/out/index.html`, gebaut von `ff/proto/S2/build.mjs`); die
-  Stuntbahn übergibt je Bild Kamera, Auto-Pose und Räder (`src/ff/ffmodus.js`, `src/ff/ffmathe.js`). Notizen: `ff/notes/`.
+- **Stand 2.1.0:** Die neue Grafik zeichnet **jede Strecke** (Zufall, Strecke des Tages, Code, Sammlung, .TRK-Datei). Beim Laden
+  einer Strecke rechnet das Spiel ihre Welt in einem Hintergrund-Thread um („Neue Grafik: Strecke umrechnen … %“); scheitert das,
+  zeichnet die Stuntbahn die Strecke selbst. Im neuen Bild fahren **Gegner, Online-Autos und das Geisterauto** mit, die
+  **Minikarte** ist da. „↩ Alte Grafik“ führt zurück.
+- **Noch nicht im neuen Bild:** Reifenspuren, Qualm, Funken, Feuerwerk, Namensschilder der Gegner, Ideallinie (Knopf dort
+  ausgeblendet), Cockpit (der Kamera-Knopf überspringt es), Wetter und Tageszeit (fester Sommertag); Looping, Röhre und
+  Steilwand in schlichtem Beton.
+- **Schalter:** `ffscale=0.3…1` interne Auflösung, `fffps=30` Bildrate deckeln, `ffq=0…3` Grafikstufe, `ffmodell=0…5` Automodell,
+  `ffmit=0` nur das eigene Auto, `ffkarte=0` ohne Minikarte.
+- **Bauweise:** Der Zeichner läuft in einem iframe (`ff/proto/S4/out/index.html`, gebaut von `ff/proto/S4/build.mjs`); die
+  Stuntbahn übergibt je Bild Kamera, Autos und Räder (`src/ff/ffmodus.js`, `src/ff/ffmitfahrer.js`, `src/ff/ffmathe.js`) und je
+  Strecke die Welt (`src/ff/ffweltworker.js`). Arbeitsnotizen liegen im Arbeitszweig, nicht auf der Webseite.
 
 **Herkunft:** Fast & Fable stammt von Chris Benjaminsen ([compo.tv/w/fast-fable](https://compo.tv/w/fast-fable), Fassung 10,
 Spielversion 1.151). compo.tv erlaubt Remixe, wenn sie auf das Werk verweisen, auf dem sie aufbauen; der Verweis steht im Menü
 des neuen Modus, in den Credits und hier. Das Original liegt unverändert unter `ff/ref/`, die Änderungen sind eine Patch-Kette
-(`ff/proto/B4`, `B5`, `S1`, `S2`). Die Fassung 1.0.0 (Fast & Fable mit Stunts auf dem 8-km-Rundkurs) bleibt als Tag `v1.0.0`
+(`ff/proto/B4`, `B5`, `S1`, `S3`, `S4`). Die Fassung 1.0.0 (Fast & Fable mit Stunts auf dem 8-km-Rundkurs) bleibt als Tag `v1.0.0`
 erhalten.
 
 ## Spielidee
@@ -71,7 +77,8 @@ erhalten.
   du willst** – nach jedem Einsatz füllt sich am Knopf ein Ring: Hüpfer 3 s ab Absprung (~1 s nach der Landung wieder
   bereit), Nitro 5 s nach dem Ausbrennen (Zünden alle ~8,7 s). Regler: `?cdh=` / `?cdn=` (Sekunden), `?cd=runde` = alte
   Regel (je 1 pro Runde, an Start/Ziel wieder voll); A/B-Links werten nicht. Hüpfer: ~3,5 m hoch aus der
-  Fahrt, Auto bleibt waagrecht, nur mit Bodenkontakt, in Looping/Röhre/Korkenzieher und an Schanzen gesperrt. Nitro: 3 s
+  Fahrt, Auto bleibt waagrecht, nur mit Bodenkontakt; seit 2.1.0 überall erlaubt, auch in Looping, Röhre, Korkenzieher und
+  vor Schanzen (`?hopfrei=0` = alte Sperren; die Leicht-Automatik hüpft weiter nur, wo es sicher ist). Nitro: 3 s
   +70–80 % Beschleunigung (Vmax ~700 statt 586 km/h), dann 0,7 s weich zurück, mit Flammen, Tempo-Streifen, weiterem
   Sichtfeld und Fauchen. Auf Leicht nutzt der Autopilot sie auf Wunsch selbst („Extras automatisch“). Abschaltbar
   (Optionen → „Hüpfer & Nitro“); Bestzeiten mit und ohne Extras getrennt (Details: `EXTRAS_BERICHT.md`).

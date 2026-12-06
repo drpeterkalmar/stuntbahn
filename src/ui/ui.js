@@ -7,7 +7,7 @@ import { DIFFS } from '../track/generator.js';
 import { PAINTS } from '../gfx/carmesh.js';
 import { PIECES } from '../track/pieces.js';
 import { LINE_LEVELS } from '../gfx/lineviz.js';
-import { NITRO, COOLDOWN } from '../physics/extras.js';
+import { NITRO, COOLDOWN, HOP } from '../physics/extras.js';
 import { ARCADE } from '../physics/arcade.js';
 import { stuntText } from '../game/stunts.js';
 import { LOHN, fmtDelta, sectorDeltas } from '../game/lohn.js';
@@ -343,12 +343,12 @@ export class UI {
     $('#hud').classList.remove('show');
     $('#replayui').classList.remove('show');
   }
-  // 2.0 Neue Grafik: Knopf im Menü. Ohne ?ff=1 führt er in den F&F-Zeichner (src/ff/ffmodus.js, eine Strecke), mit ?ff=1 zurück
+  // 2.0 Neue Grafik: Knopf im Menü. Ohne ?ff=1 führt er in den F&F-Zeichner (src/ff/ffmodus.js; seit S3 jede Strecke), mit ?ff=1 zurück
   // zum Spiel mit allen Strecken. Der Wechsel lädt die Seite neu (die Schalter des ff-Modus stehen in der Adresse, index.html).
   ffKnopf() {
     return FF_MODUS
-      ? '<button data-a="ffgrafik" data-v="0" class="themebtn ffbtn" title="Zurück zur klassischen Grafik mit allen Strecken">↩ Alle Strecken</button>'
-      : '<button data-a="ffgrafik" data-v="1" class="themebtn ffbtn" title="Grafik von Fast &amp; Fable ausprobieren (eine Strecke: Heulende Wirbelbahn)">✨ Neue Grafik</button>';
+      ? '<button data-a="ffgrafik" data-v="0" class="themebtn ffbtn" title="Zurück zur klassischen Grafik">↩ Alte Grafik</button>'
+      : '<button data-a="ffgrafik" data-v="1" class="themebtn ffbtn" title="Grafik von Fast &amp; Fable ausprobieren (alle Strecken)">✨ Neue Grafik</button>';
   }
   // n35 Online: Knopf im Menü (Vorbau: nur mit ?online=1 bzw. ?raum=) – im Raum „👥 Lobby AB-CD“
   onlineKnopf() {
@@ -741,7 +741,7 @@ export class UI {
       <div class="lbl">Extras</div>
       <div class="row">${onoff('extras', '🦘🔥 Hüpfer & Nitro')}${S.extras ? onoff('autoExtras', '🤖 Extras automatisch (Leicht)') : ''}</div>
       <p class="hint">${S.extras
-        ? `${COOLDOWN.on ? `<b>Hüpfer</b> (🦘, ~3,5 m hoch, nur mit Bodenkontakt, nicht in Looping/Röhre/Korkenzieher/an Schanzen) und <b>Nitro</b> (🔥, ${NITRO.dur} s kräftiger Schub) so oft du willst – nach jedem Einsatz lädt der Knopf kurz nach (Hüpfer ${COOLDOWN.hop} s, Nitro ${COOLDOWN.nitro} s nach dem Ausbrennen).` : `Je Runde <b>1× Hüpfer</b> (🦘, ~3,5 m hoch, nur mit Bodenkontakt, nicht in Looping/Röhre/Korkenzieher/an Schanzen) und <b>1× Nitro</b> (🔥, ${NITRO.dur} s kräftiger Schub). An Start/Ziel wieder voll.`} <span class="desk">Leertaste / Shift oder N, </span>Gamepad B / RB.${S.autoExtras ? ' Auf <b>Leicht</b> zündet der Autopilot den Nitro ' + (LOHN.tank && COOLDOWN.on ? 'auf jeder lohnenden Geraden, sobald er bereit ist,' : 'auf der längsten Geraden') + ' und hüpft nur, wo es sicher ist (über Bodenwellen) – du kannst jederzeit selbst drücken.' : ''}`
+        ? `${COOLDOWN.on ? `<b>Hüpfer</b> (🦘, ~3,5 m hoch, nur mit Bodenkontakt${HOP.frei ? '' : ', nicht in Looping/Röhre/Korkenzieher/an Schanzen'}) und <b>Nitro</b> (🔥, ${NITRO.dur} s kräftiger Schub) so oft du willst – nach jedem Einsatz lädt der Knopf kurz nach (Hüpfer ${COOLDOWN.hop} s, Nitro ${COOLDOWN.nitro} s nach dem Ausbrennen).` : `Je Runde <b>1× Hüpfer</b> (🦘, ~3,5 m hoch, nur mit Bodenkontakt${HOP.frei ? '' : ', nicht in Looping/Röhre/Korkenzieher/an Schanzen'}) und <b>1× Nitro</b> (🔥, ${NITRO.dur} s kräftiger Schub). An Start/Ziel wieder voll.`} <span class="desk">Leertaste / Shift oder N, </span>Gamepad B / RB.${S.autoExtras ? ' Auf <b>Leicht</b> zündet der Autopilot den Nitro ' + (LOHN.tank && COOLDOWN.on ? 'auf jeder lohnenden Geraden, sobald er bereit ist,' : 'auf der längsten Geraden') + ' und hüpft nur, wo es sicher ist (über Bodenwellen) – du kannst jederzeit selbst drücken.' : ''}`
         : '<b>Aus:</b> ohne Hüpfer und Nitro wie im Original. Bestzeiten mit und ohne Extras werden getrennt gezählt.'}</p>
       <div class="lbl">Autopilot-Fahrstil (Leicht)</div>
       ${this.fahrstilSeg()}
@@ -797,7 +797,7 @@ export class UI {
       <p><b>🗺️ Minikarte:</b> In der Ecke siehst du die ganze Strecke schräg von oben – dein Auto als roter Pfeil, gelb leuchtet der Abschnitt bis zum nächsten Checkpoint, Checkpoints grün = geschafft. Antippen<span class="desk"> oder Taste <b>M</b></span> = groß/klein; 3D, 2D, Aus und „Norden oben“ in den Optionen.</p>
       <p><b>Tastatur:</b> Pfeile oder WASD (bremsen: Pfeil runter/S), <b>Leertaste</b> Hüpfer, <b>Shift</b> oder <b>N</b> Nitro, <b>T</b> oder <b>Backspace</b> ↺ Reset auf die Strecke, <b>R</b> zurückspulen, <b>C</b> Kamera (Verfolger, Cockpit, Hubschrauber, Stoßstange, Strecke), <b>L</b> Ideallinie ein/aus, <b>Esc</b> Pause.</p>
       <p><b>Gamepad:</b> linker Stick lenken (in der Luft vor/zurück = nicken), RT/A Gas, LT/X Bremse, <b>B</b> Hüpfer, <b>RB</b> Nitro, <b>Y</b> ↺ Reset, Steuerkreuz ◀ zurückspulen, LB Kamera, Back Ideallinie, Start Pause.</p>
-      <p><b>Extras 🦘 🔥</b> (${COOLDOWN.on ? `unbegrenzt, nach jedem Einsatz lädt der Knopf nach – Ring füllt sich: Hüpfer ${COOLDOWN.hop} s, Nitro ${COOLDOWN.nitro} s nach dem Ausbrennen` : 'je 1 pro Runde, an Start/Ziel wieder voll'}): <b>Hüpfer</b> – das Auto springt aus der Fahrt ~3,5 m hoch und bleibt dabei waagrecht; nur mit Bodenkontakt, in Looping, Röhre, Korkenzieher und an Schanzen gesperrt (Knopf ausgegraut). <b>Nitro</b> – ${NITRO.dur} s lang deutlich mehr Schub (+70–80 % Beschleunigung, bis ~700 km/h), danach sanft zurück. Handy: runde Knöpfe über den Daumen (links 🦘, rechts 🔥). Abschaltbar in den Optionen.</p>
+      <p><b>Extras 🦘 🔥</b> (${COOLDOWN.on ? `unbegrenzt, nach jedem Einsatz lädt der Knopf nach – Ring füllt sich: Hüpfer ${COOLDOWN.hop} s, Nitro ${COOLDOWN.nitro} s nach dem Ausbrennen` : 'je 1 pro Runde, an Start/Ziel wieder voll'}): <b>Hüpfer</b> – das Auto springt aus der Fahrt ~3,5 m hoch und bleibt dabei waagrecht; nur mit Bodenkontakt${HOP.frei ? ', sonst überall – auch im Looping, in der Röhre und vor der Schanze (in der Luft ist der Knopf ausgegraut)' : ', in Looping, Röhre, Korkenzieher und an Schanzen gesperrt (Knopf ausgegraut)'}. <b>Nitro</b> – ${NITRO.dur} s lang deutlich mehr Schub (+70–80 % Beschleunigung, bis ~700 km/h), danach sanft zurück. Handy: runde Knöpfe über den Daumen (links 🦘, rechts 🔥). Abschaltbar in den Optionen.</p>
       <p><b>Tacho & G-Kräfte:</b> Der Tacho ist ein <i>Show-Tacho</i> – langsame Tempi zeigt er größer (echte 40 km/h stehen als ~${Math.round(showKmh(40))}), ab 250 km/h zeigt er genau. Auf der Wiese (echt höchstens 30 km/h) steht deshalb ~${Math.round(showKmh(30) / 5) * 5}. Das G-Meter (Cockpit, Replay, Highlights) zeigt die Kräfte aufs Auto: Punkt = Kurve/Bremsen/Gas, Zahl = gesamt, „max“ = Spitze der Runde.</p>
       <p><b>Crash:</b> Standardmäßig kein Totalschaden – das Auto steht sofort wieder auf der Fahrbahn vor dem Stunt, mit Schwung, und du bekommst <b>+${PENALTY} s</b> auf die Zeit. Klappt ein Stunt mehrmals nicht, wirst du dahinter gesetzt (auch dann je +${PENALTY} s). Wer es hart mag: Optionen → <b>💥 Totalschaden</b> (Wrack wie im Original).</p>
       <p><b>↺ Reset</b> (Knopf oben rechts, alle Stufen, seit 25.10.2026): ein Tipp, und das Auto steht sofort wieder mitten auf der Fahrbahn, in Fahrtrichtung und mit Schwung – vor einem Stunt ein Stück davor mit dem passenden Anlauftempo. Kostet wie ein Crash <b>+${PENALTY} s</b>, bringt also nie Zeit; wer neben der Fahrbahn ist, kommt an die Stelle zurück, an der er sie verlassen hat. Praktisch, wenn du feststeckst, falsch herum stehst oder dich verfahren hast.</p>

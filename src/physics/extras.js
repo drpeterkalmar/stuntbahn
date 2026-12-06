@@ -47,6 +47,10 @@ export const COOLDOWN = {
   nitro: clampCd(urlCd('cdn'), 5),  // s ab Ende der Nitro-Wirkung
 };
 export function setCooldown(o) { Object.assign(COOLDOWN, o); }
+// Hüpfer überall frei (Auftraggeber 06.12.2026: „Bitte sprung immer freischalten“): Der Knopf ist nicht mehr nach Ort gesperrt
+// (Looping, Röhre, Korkenzieher, Schanze, schräge Fahrbahn, Decke über der Flugbahn). Es bleiben: Option aus, Abklingzeit,
+// kein Rennen, kein Bodenkontakt. Die Leicht-Automatik prüft weiter streng (race.js hopSafe). URL: ?hopfrei=0 = alte Sperren.
+HOP.frei = urlCd('hopfrei') !== '0';
 
 // Senkrechter Flug des Hüpfers ab Absprung-Tempo v0 (m/s), integriert wie die Physik (120 Hz, Luft-Schwerkraft
 // mit Verzögerung/Einblendung, ohne Luftwiderstand senkrecht): { t: [], y: [] } bis zur Rückkehr auf y = 0.

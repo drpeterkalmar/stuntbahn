@@ -6,12 +6,12 @@
  "varianten": [
   {
    "name": "solo",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": ""
   },
   {
    "name": "vorn",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn",
+   "wurzel": "~/dev/stuntbahn",
    "zusatz": "&onlineprobe=3&probeart=linie&probeplatz=hinten&probeabstand=10"
   }
  ],

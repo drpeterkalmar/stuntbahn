@@ -6,17 +6,17 @@
  "varianten": [
   {
    "name": "solo",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn/tests/out/wt_jetzt",
+   "wurzel": "~/dev/stuntbahn/tests/out/wt_jetzt",
    "zusatz": ""
   },
   {
    "name": "on3l",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn/tests/out/wt_jetzt",
+   "wurzel": "~/dev/stuntbahn/tests/out/wt_jetzt",
    "zusatz": "&onlineprobe=3&probeart=linie"
   },
   {
    "name": "on3l_n34",
-   "wurzel": "/Users/wohnzimmer/dev/stuntbahn/tests/out/wt_jetzt",
+   "wurzel": "~/dev/stuntbahn/tests/out/wt_jetzt",
    "zusatz": "&onlineprobe=3&probeart=linie&gegnerfern=0"
   }
  ],
