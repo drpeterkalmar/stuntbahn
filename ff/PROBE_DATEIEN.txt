@@ -1,6 +1,9 @@
 # Dateien der gebauten F&F-Seite, die in die Probe (spiele-probe/stuntbahn-sb2/) gehören.
 # Je Zeile ein Pfad relativ zur Repo-Wurzel (Datei oder Ordner). Alles andere unter ff/ bleibt draußen.
-# S3 (Standard mit ?ff=1): Seite ohne Welt – die Welt rechnet das Spiel zur Laufzeit (src/ff/ffweltworker.js).
+# S4 (Standard mit ?ff=1): Seite ohne Welt (die Welt rechnet das Spiel zur Laufzeit, src/ff/ffweltworker.js), Treiber s3.js + s4.js
+# (Mitfahrer: Überblendung des Geisterautos).
+ff/proto/S4/out/index.html
+# S3 (zum Vergleich mit ?ff=1&ffsrc=ff/proto/S3/out/index.html): Seite der Etappe S3.
 ff/proto/S3/out/index.html
 # S2 (?ff=1&ffweg=s2, bis zur Abnahme): Seite mit vorgebauter Welt für 4711-2-gp.
 ff/proto/S2/out/index.html

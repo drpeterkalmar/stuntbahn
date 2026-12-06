@@ -262,6 +262,9 @@ async function boot() {
   if (FF) {
     try {
       ffm = (await import('./ff/ffmodus.js')).ffStart({ params, canvas, camera, store, app, get pose() { return ffPose; }, get race() { return race; }, get env() { return env; }, get mode() { return mode; }, get carVis() { return carVis; },
+        // S4a: Mitfahrer (Lagen so, wie klassik sie darstellt) und Minikarte für den F&F-Zeichner
+        get gegnerVis() { return gegnerVis; }, get feld() { return onlR ? onlVis : gegner; }, get gegnerRec() { return gegnerRec; }, get replay() { return replay; },
+        get ghost() { return ghost; }, get ghostVis() { return ghostVis; }, karte: () => ({ an: !!karte.sichtbar, rect: ui.karte }),
         // S3: Rückfall auf den klassik-Zeichner für die geladene Strecke – Schatten backen, den loadTrack im ff-Modus ausließ
         klassikZeichnet() { if (!env || !env.worldReady) return; bakeStaticShadow(renderer, scene, sun.userData.dir, env.track.bounds, quality.staticShadowSize()); env.bakedDir = sun.userData.dir.clone(); } });
     } catch (e) { console.error('ff-Modus nicht verfügbar', e); ffm = null; }
@@ -881,7 +884,7 @@ function startOnlineRace(spiel, opt = {}) {
   gegnerVis.schilder = true; gegnerVis.einfach = quality.tier === 0;
   ghost = new Ghost(null);
   ghostVis.root.visible = false;
-  rig.mode = CAM_MODES.includes(store.settings.cam) ? store.settings.cam : 'chase';
+  rig.mode = camStart();
   rig.init = false;
   mode = 'race';
   ui.showHud(race, env);
@@ -995,7 +998,7 @@ function startRace(opts = {}) {
   actionNeu(opts);   // n36
   ghost = new Ghost(S.assist === 'easy' ? null : store.loadGhost(env.meta.key, S.assist, race.wreckOn, race.extrasOn, !!gegner));
   ghostVis.root.visible = !!ghost.data && store.settings.ghost;
-  rig.mode = CAM_MODES.includes(store.settings.cam) ? store.settings.cam : 'chase';
+  rig.mode = camStart();
   rig.init = false;
   mode = 'race';
   ui.showHud(race, env);
@@ -1294,8 +1297,11 @@ function toggleLine() {
   if (ui.screen === 'pause') ui.showPause(true);
 }
 // Kamera wechseln; die Wahl im Rennen bleibt gespeichert (Replay startet wie bisher im Verfolger)
+// Kamera beim Rennstart: gespeicherte Wahl; S4: zeichnet F&F, statt Cockpit der Verfolger (gespeicherte Wahl bleibt)
+function camStart() { const m = CAM_MODES.includes(store.settings.cam) ? store.settings.cam : 'chase'; return FF && m === 'cockpit' && ffZeichnet() ? 'chase' : m; }
 function cycleCam() {
-  const m = rig.cycle();
+  let m = rig.cycle();
+  if (FF && m === 'cockpit' && ffZeichnet()) m = rig.cycle();   // S4: im F&F-Bild kein Cockpit (Innenraum ist eine klassik-Szene)
   blurCut = true;
   if (mode === 'replay') ui.replayCamMark(m);
   else { store.settings.cam = m; store.save(); }
@@ -2081,7 +2087,7 @@ async function vorwaermenHintergrund() {
 }
 // Bild zeichnen: Kino-Look (eine Pipeline: Szene, Unschärfe, Licht/Farbe, Cockpit darüber) bzw. ?look=alt wie bis n22
 function drawFrame(o) {
-  if (FF && ffm && ffm.bild(o)) return;   // S2: F&F zeichnet (bzw. lädt noch); false = andere Strecke → klassik zeichnet
+  if (FF && ffm && ffm.bild(o)) { ffm.karte(karte, ui.karte); return; }   // S2: F&F zeichnet (bzw. lädt noch); false = andere Strecke → klassik zeichnet. S4: Minikarte in #c (beschnitten)
   karte.vorher(ui.karte);   // n39: Karten-Bild (20 Hz) vor dem Hauptbild ins eigene Render-Target
   // n32 Nacht: Spiegel-Lichter mit der endgültigen Kamera dieses Bilds (Blickraum); nur bei Nässe, ab Standard (Kino 8, Standard 4)
   if (env && env.nacht && env.zeitLook && env.zeitLook.lights > 0) reflNaechste(env.wetterLook && env.wetterLook.wet > 0 ? env.nacht.refl : null, camera, SPIEGEL ?? (quality.decoLite ? 0 : quality.tier >= 2 ? 4 : quality.tier >= 1 ? 2 : 0));

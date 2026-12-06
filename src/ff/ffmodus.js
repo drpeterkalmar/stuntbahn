@@ -13,19 +13,27 @@
 //   laufenden (Worker terminate), späte Antworten tragen eine alte Auftragsnummer und verfallen. Fehler oder Zeitlimit bei
 //   Umrechnung oder Laden: klassik zeichnet diese Strecke selbst (Rückfall, mit Hinweis), die nächste Strecke versucht es neu.
 // S2 (?ffweg=s2, bis zur Abnahme): Seite ff/proto/S2/out/index.html mit fester world.json, nur Strecke ffkey (4711-2-gp).
+// S4a: Seite ff/proto/S4/out/index.html (Treiber s3.js + s4.js). Neben dem Spieler fahren im F&F-Bild die KI-Gegner bzw.
+//   Online-Autos und das Geisterauto mit (ffmitfahrer.js: Lage aus gegnerVis/ghostVis wie klassik sie darstellt, Umrechnung wie
+//   beim Spieler, Aussehen je Fahrer fest, Geist gerastert durchscheinend). Die Minikarte zeichnet klassik wie bisher in den
+//   eigenen Zeichenpuffer #c; im F&F-Betrieb liegt #c über dem iframe und ist per clip-path auf die Karte beschnitten (Lage und
+//   Punkte = klassik). Der Knopf der Ideallinie (und ihre Einstellung) ist ausgeblendet, solange F&F zeichnet (S4 §5: offen).
 // Ohne ?ff=1 wird diese Datei nicht geladen.
 // URL: ffweg=s2, ffsrc= Seite, ffkey= (S2), ffq= F&F-Preset 0..3, ffscale= interne Auflösung 0,3..1, fflook= F&F-LOOK 0..12,
 //      ffaa=0 (TAA aus), ffsync=0 (kein 1-Pixel-Warten), fftrees= Anteil Bäume, fffps= Bildrate deckeln, ffmodell= Auto 0..5,
 //      ffzeit= Zeitlimit der Umrechnung in s (Standard 90), ffladezeit= Zeitlimit des Ladens im Zeichner in s (Standard 240),
-//      fffehler=umrechnung|laden|zeit|schluessel (Test-Hebel für den Rückfall).
+//      fffehler=umrechnung|laden|zeit|schluessel (Test-Hebel für den Rückfall),
+//      ffmit=0 (S4: nur das Spielerauto, wie S3 – Mess-Hebel), ffkarte=0 (S4: Minikarte im F&F-Betrieb aus – Mess-Hebel).
 import { koerper, radPlan, raeder, kamera, lackLinear } from './ffmathe.js';
 import { linienSchluessel, artVon, puffer } from './ffweltbau.js';
+import { Mitfahrer } from './ffmitfahrer.js';
 
 export function ffStart(ctx) {
   const P = ctx.params;
   const WEG = P.get('ffweg') === 's2' ? 's2' : 's3';
   const KEY = WEG === 's2' ? P.get('ffkey') || '4711-2-gp' : null;
-  const SRC = P.get('ffsrc') || (WEG === 's2' ? 'ff/proto/S2/out/index.html' : 'ff/proto/S3/out/index.html');
+  const SRC = P.get('ffsrc') || (WEG === 's2' ? 'ff/proto/S2/out/index.html' : 'ff/proto/S4/out/index.html');
+  const MIT = P.get('ffmit') !== '0', KARTE = P.get('ffkarte') !== '0';
   const FPS = Math.max(0, +(P.get('fffps') || 0));
   const MODELL = P.has('ffmodell') ? Math.max(0, Math.min(5, +P.get('ffmodell') | 0)) : 0;
   const FEHLER = P.get('fffehler') || '';
@@ -43,7 +51,24 @@ export function ffStart(ctx) {
   ifr.setAttribute('inert', '');
   ifr.tabIndex = -1;
   ifr.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0;margin:0;padding:0;display:block;pointer-events:none;background:#0e1116';
-  ctx.canvas.after(ifr);   // über #c (wird im ff-Modus nicht gezeichnet), unter #ui
+  // S4: iframe UNTER #c (vor #c im DOM, darüber #ui). #c (klassik-Zeichenpuffer) ist im F&F-Betrieb per clip-path auf die
+  // Minikarte beschnitten (sonst ganz), im Rückfall unbeschnitten (klassik zeichnet das ganze Bild). Eingaben laufen über #ui
+  // (#touch, #karte); html/body haben touch-action none.
+  ctx.canvas.before(ifr);
+  let clipAlt = null;
+  function clipKlassik(w) { if (w !== clipAlt) { clipAlt = w; ctx.canvas.style.clipPath = w; ctx.canvas.style.webkitClipPath = w; } }
+  clipKlassik('inset(0 0 100% 0)');
+  function karteClip() {
+    const k = KARTE && ctx.karte ? ctx.karte() : null, r = k && k.an ? k.rect : null;
+    if (!r || !(r.w > 8)) return clipKlassik('inset(0 0 100% 0)');
+    const cw = ctx.canvas.clientWidth || innerWidth, ch = ctx.canvas.clientHeight || innerHeight;
+    clipKlassik(`inset(${Math.round(r.y)}px ${Math.round(cw - r.x - r.w)}px ${Math.round(ch - r.y - r.h)}px ${Math.round(r.x)}px round ${r.rad ?? 12}px)`);
+  }
+  // S4 §5: Ideallinie gibt es im F&F-Bild nicht → Knopf oben rechts und die Einstellung ausblenden, solange F&F zeichnet
+  const stil = document.createElement('style');
+  stil.textContent = 'body[data-ffbild] #hud .rb.line, body[data-ffbild] .seg[data-g="line"], body[data-ffbild] .lbl:has(+ .seg[data-g="line"]), body[data-ffbild] .seg[data-g="line"] + .hint { display: none !important; }';
+  document.head.appendChild(stil);
+  document.body.setAttribute('data-ffbild', '');
   const lab = document.createElement('div');
   lab.id = 'fflabel';
   lab.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);padding:5px 12px;border-radius:8px;background:#000b;color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis';
@@ -61,7 +86,11 @@ export function ffStart(ctx) {
   function setLabel(t) { if (t !== label) { label = t; lab.textContent = t; lab.style.display = t ? 'block' : 'none'; } }
   let versteckt = false;   // eigenes Ausblenden (Rückfall); fremdes Ausblenden (Foto der Oberfläche, fahrt.py) bleibt unberührt
   function zeigen(an, text) {
-    if (an !== !versteckt) { versteckt = !an; ifr.style.visibility = an ? '' : 'hidden'; }
+    if (an !== !versteckt) {
+      versteckt = !an; ifr.style.visibility = an ? '' : 'hidden';
+      if (an) { document.body.setAttribute('data-ffbild', ''); clipAlt = null; } else { document.body.removeAttribute('data-ffbild'); clipKlassik('none'); }
+    }
+    if (an) karteClip();
     setLabel(text || '');
   }
   function seite() { try { W = ifr.contentWindow; S2 = W && (W.S3 || W.S2); } catch { W = null; S2 = null; } return S2; }
@@ -70,6 +99,44 @@ export function ffStart(ctx) {
     if (!plan) { const M = S2 && S2.models(); if (!M || !M[MODELL]) return false; plan = radPlan(M[MODELL].wheels); ST.modell = M[MODELL].name; ST.plan = plan; }
     if (paint !== ctx.store.settings.paint) { paint = ctx.store.settings.paint; lack = lackLinear(paint); }
     return true;
+  }
+
+  /* ---------------- S4a: Mitfahrer ---------------- */
+  const MF = new Mitfahrer({ koerper, raeder });
+  const PLAENE = {};
+  const planVon = (m) => { if (PLAENE[m]) return PLAENE[m]; const M = S2 && S2.models(); return M && M[m] ? (PLAENE[m] = radPlan(M[m].wheels)) : null; };
+  const _r = { x: 0, y: 0, z: 0 }, _q = { x: 0, y: 0, z: 0, w: 1 };
+  /** klassik-Lagen der fremden Autos dieses Bilds: so, wie klassik sie darstellt (gegnerVis.sync/syncReplay, ghost.sync haben
+   *  car.root bzw. ghostVis.root schon gesetzt – dieselbe Interpolation, auch Arcade-Drift), Räder aus der Physik, wenn vorhanden */
+  function mitfahrerQuellen() {
+    const Q = [], mode = ctx.mode, gv = ctx.gegnerVis;
+    if (gv && gv.aktiv && (mode === 'race' || mode === 'replay')) {
+      const rec = mode === 'replay' ? ctx.gegnerRec : null, feld = rec ? null : ctx.feld, rp = ctx.replay;
+      for (let i = 0; i < gv.aktiv; i++) {
+        const A = gv.autos[i];
+        if (!A || !A.car.root.visible) continue;
+        const r = A.car.root;
+        if (mode === 'replay') {
+          const D = rec && rec[i];
+          if (!D) continue;
+          const f = rp ? Math.min(D.frames - 1, Math.max(0, Math.floor(Math.max(0, rp.t) * D.hz))) : 0;
+          Q.push({ id: 'r' + i, info: { name: D.name, farbe: D.farbe }, pos: r.position, q: r.quaternion, nitro: D.data && (D.data[f * 8 + 7] & 4) ? 1 : 0 });
+        } else {
+          const g = feld && feld.fahrer[i];
+          if (!g) continue;
+          const c = g.car, v = c.speed ? c.speed() : 0;
+          Q.push({ id: 'g' + (g.id ?? i), info: g.info, pos: r.position, q: r.quaternion, wheels: c.wheels, lenkVersatz: (c.arcade && c.arcade.beta) || 0, v,
+            brake: c.input && c.input.brake > 0.2 && v > 1 ? 1 : 0, nitro: c.boost || 0, air: c.onGround === 0 && !c.surfaceKind && !c.crash });
+        }
+      }
+    }
+    const gh = ctx.ghost, gvis = ctx.ghostVis;
+    if (gh && gh.data && gvis && gvis.root.visible && mode === 'race') {
+      const r = gvis.root;
+      _r.x = r.position.x; _r.y = r.position.y; _r.z = r.position.z; _q.x = r.quaternion.x; _q.y = r.quaternion.y; _q.z = r.quaternion.z; _q.w = r.quaternion.w;
+      Q.push({ id: 'geist', geist: true, pos: _r, q: _q, nitro: gh.nitro ? gh.nitro() : 0 });
+    }
+    return Q;
   }
 
   /* ---------------- S3: Welt je Strecke ---------------- */
@@ -203,6 +270,12 @@ export function ffStart(ctx) {
       const brake = ctx.mode === 'race' && race && race.car.input && race.car.input.brake > 0.2 && v > 1 ? 1 : 0;
       cars.push({ id: 'spieler', model: MODELL, lack, body: BODY, raeder: raeder(pose.wheels || [], pose.lenkVersatz || 0, plan), v, brake, nitro: o.boost || 0, shadow: pose.air ? 0.3 : 1 });
     }
+    // S4a: Mitfahrer (Gegner/Online-Autos, Geist) – höchstens 7 neben dem Spieler, die nächsten zur Kamera
+    const tm = performance.now();
+    const Q = MIT ? mitfahrerQuellen() : [];
+    if (Q.length) MF.bilde(Q, [cam.position.x, cam.position.y, cam.position.z], MODELL, planVon, cars);
+    ST.autos = cars.length; ST.mitMs = Math.round((0.95 * (ST.mitMs || 0) + 0.05 * (performance.now() - tm)) * 1000) / 1000;
+    ST.autosMax = Math.max(ST.autosMax || 0, cars.length);
     cam.updateProjectionMatrix();
     const K = kamera(cam);
     // Kameraschnitt ohne blurCut (z. B. Kamerawechsel per Taste C): Sprung > 8 m oder Blick um > 45° gedreht → Verlauf von
@@ -236,13 +309,23 @@ export function ffStart(ctx) {
       kmh: c ? Math.round(c.speed() * 36) / 10 : null, bahnmeter: race && env ? Math.round(env.track.line.s[race.tracker.idx] * 10) / 10 : null, runde: race ? race.tracker.lap : null,
       fortschritt: race ? Math.round(race.tracker.progress() * 10) / 10 : null, boden: c ? c.onGround : null,
       pos: c ? [c.pos.x, c.pos.y, c.pos.z].map((x) => Math.round(x * 100) / 100) : null,
-      ff: { frames: ST.frames, ms: ST.ms, gpu: ST.gpu, gpuAvg: s2 && s2.gpu ? s2.gpu.avg : null, gpuMax: s2 && s2.gpu ? s2.gpu.max : null, cpu: s2 ? s2.cpu : null, bildMs: ST.dt, bildMsMax: ST.dtMax, fps: ST.fps, lost: ST.lost, err: ST.err },
+      ff: { frames: ST.frames, ms: ST.ms, gpu: ST.gpu, gpuAvg: s2 && s2.gpu ? s2.gpu.avg : null, gpuMax: s2 && s2.gpu ? s2.gpu.max : null, cpu: s2 ? s2.cpu : null, bildMs: ST.dt, bildMsMax: ST.dtMax, fps: ST.fps, lost: ST.lost, err: ST.err,
+        autos: ST.autos, autosMax: ST.autosMax, mitMs: ST.mitMs, karteMs: ST.karteMs, karteMax: ST.karteMax, karteN: ST.karteN, clip: clipAlt, s4: s2 ? { v: s2.v, autos: s2.autos, geist: s2.geistMover, lacke: s2.lacke, uploads: s2.lackUploads } : null },
       klassikBilder: ctx.app.frames,
     };
   };
   const istRueckfall = () => !!(WEG === 's3' && (ST.lost != null || (job && job.env === ctx.env && job.phase === 'rueckfall')));
   return {
     bild,
+    /** S4: Minikarte im F&F-Betrieb (aus main.js drawFrame, nach bild): klassik malt sie wie bisher in den eigenen Zeichenpuffer
+     *  #c (karte.vorher = eigenes Bild mit 20/15 Hz, karte.kopie = Blit in die Ecke); #c ist auf die Karte beschnitten (karteClip) */
+    karte(k, rect) {
+      if (!KARTE || versteckt || !k || !k.sichtbar) return;
+      const t = performance.now();
+      k.vorher(rect); k.kopie(rect);
+      const d = performance.now() - t;
+      ST.karteN = (ST.karteN || 0) + 1; ST.karteMs = Math.round((ST.karteN === 1 ? d : 0.95 * ST.karteMs + 0.05 * d) * 1000) / 1000; ST.karteMax = Math.max(ST.karteMax || 0, Math.round(d * 10) / 10);
+    },
     /** zeichnet F&F diese Strecke? (loadTrack: klassik-GPU-Arbeit wie Schatten backen/Shader übersetzen sparen; im Rückfall nein) */
     zeichnet: (key) => (WEG === 's2' ? key === KEY : (lage(), !istRueckfall())),
     /** steht die F&F-Welt der aktuellen Strecke? */
