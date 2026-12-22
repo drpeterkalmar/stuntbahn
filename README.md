@@ -17,11 +17,12 @@ die neue Grafik nicht schaffen, bleiben von selbst in der alten (`index.html`, S
   einer Strecke rechnet das Spiel ihre Welt in einem Hintergrund-Thread um („Neue Grafik: Strecke umrechnen … %“); scheitert das,
   zeichnet die Stuntbahn die Strecke selbst. Im neuen Bild fahren **Gegner, Online-Autos und das Geisterauto** mit, die
   **Minikarte** ist da. „↩ Alte Grafik“ führt zurück.
-- **Noch nicht im neuen Bild:** Reifenspuren, Qualm, Funken, Feuerwerk, Namensschilder der Gegner, Ideallinie (Knopf dort
-  ausgeblendet), Cockpit (der Kamera-Knopf überspringt es), Wetter und Tageszeit (fester Sommertag); Looping, Röhre und
+- **Seit 2.3.0 auch im neuen Bild:** Reifenspuren, Qualm, Funken, Feuerwerk der Zielshow und Namensschilder der Gegner
+  (`src/ff/ffeffekte.js`).
+- **Noch nicht im neuen Bild:** Ideallinie (Knopf dort ausgeblendet), Cockpit (der Kamera-Knopf überspringt es), Wetter und Tageszeit (fester Sommertag); Looping, Röhre und
   Steilwand in schlichtem Beton.
 - **Schalter:** `ffscale=0.3…1` interne Auflösung, `fffps=30` Bildrate deckeln, `ffq=0…3` Grafikstufe, `ffmodell=0…5` Automodell,
-  `ffmit=0` nur das eigene Auto, `ffkarte=0` ohne Minikarte.
+  `ffmit=0` nur das eigene Auto, `ffkarte=0` ohne Minikarte, `fffx=0` ohne Spuren/Qualm/Funken, `ffschild=0` ohne Namensschilder, `fffeuer=0` ohne Feuerwerk.
 - **Bauweise:** Der Zeichner läuft in einem iframe (`ff/proto/S4/out/index.html`, gebaut von `ff/proto/S4/build.mjs`); die
   Stuntbahn übergibt je Bild Kamera, Autos und Räder (`src/ff/ffmodus.js`, `src/ff/ffmitfahrer.js`, `src/ff/ffmathe.js`) und je
   Strecke die Welt (`src/ff/ffweltworker.js`). Arbeitsnotizen liegen im Arbeitszweig, nicht auf der Webseite.

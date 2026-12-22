@@ -306,3 +306,14 @@ hing bei GitHub), Läufe 2–4 gegen die veröffentlichte Probe.
 3. Schilder: nicht zeigen, wenn Gelände oder Bauwerk zwischen Kamera und Auto liegt (Höhen aus dem Spur-Gitter).
 4. Mess-Hebel `fxAus` wirkt nicht; Kosten mit `fffx=0` in zwei Ladevorgängen vergleichen.
 5. Nicht übertragene Partikel-Arten (Sprung, Nitro, Wrack-Rauch, Feuer) auflisten und entscheiden.
+
+## 14. Nacharbeit mit Grafikchip (22.12.2026, rog17, Browser auf der eingebauten AMD Radeon, D3D11) → 2.3.0
+- **Funken:** Der Strich des Zeichners war am Tag kaum zu sehen. Jetzt Schweif 0,06 s statt 0,035 s, Stärke 6 statt 2,3 und ein runder Leuchthof
+  je Funke (höchstens 120 je Bild, s4b.js). An der Wand im Foto belegt; beim Aufprall mit Zurücksetzen weiter kaum sichtbar.
+- **Feuerwerk:** runder Schein statt Sternchen, sattere Farben, Glutstrich als Schweif (bis 0,22 s), KOPF_MAX 260 mit gleichmäßiger Ausdünnung,
+  FEUER_MAX 520. Vor Sonne und hellen Wolken bleibt es blass. Bodenschein nicht gebaut.
+- **Namensschilder:** verdeckt() prüft je Bild ein Schild gegen Strecke (world.rayTrack) und Gelände; überlappende Schilder: das nähere gewinnt.
+- **Qualm und Spuren:** im Foto belegt (bis 167 Qualm-Teile je Bild).
+- **Kosten** (5 Gegner, je 2 Läufe zu 14 s, ohne Bildratendeckel, mit gegen ohne fffx/ffschild/fffeuer), Median: 1280×720 18,5/19,2 gegen
+  18,2/18,2 ms; Handyformat (nur Fenstergröße, kein Handy) 20,8/21,0 gegen 20,5/20,7 ms. p95 höchstens +0,6 ms.
+- **Ungeprüft:** echtes Handy, NVIDIA-Karte, Speicher über mehrere Rennen, Feuerwerk in den Stufen 0/1 im Bild.

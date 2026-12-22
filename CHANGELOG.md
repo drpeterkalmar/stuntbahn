@@ -2,6 +2,14 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## 2.3.0 – 22.12.2026 (Effekte in der neuen Grafik)
+- **Neu im neuen Bild:** Reifenspuren, Reifenqualm und Staub, Funken, Namensschilder der Gegner und das Feuerwerk der Zielshow.
+- **Funken** haben einen Leuchthof und längere Striche, damit sie auch bei Tageslicht zu sehen sind.
+- **Feuerwerk** mit satteren Farben und Schweifen; bei sehr vielen Teilen wird gleichmäßig ausgedünnt.
+- **Namensschilder** blenden aus, wenn Strecke oder Gelände den Gegner verdeckt oder ein näheres Schild davor liegt.
+- **Nur in der alten Grafik** gibt es weiterhin: Wetter, Tageszeit und Landschaften, Zuschauer und Kulissen, Cockpit, Ideallinie.
+- Schalter: `fffx=0` (ohne Spuren, Qualm, Funken), `ffschild=0` (ohne Schilder), `fffeuer=0` (ohne Feuerwerk).
+
 ## 2.2.0 – 06.12.2026 (die neue Grafik ist Standard)
 - **Das Spiel startet in der neuen Grafik** (Fast & Fable zeichnet, die Stuntbahn fährt). „↩ Alte Grafik“ im Menü führt zurück;
   die Wahl bleibt gemerkt, „✨ Neue Grafik“ stellt wieder um. Adresse: `?ff=0` = alte, `?ff=1` = neue Grafik.

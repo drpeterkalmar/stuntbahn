@@ -22,7 +22,7 @@ import { dragTerms, KIND } from '../game/zielshow.js';
 /** Spur: halbe Breite (m, wie fx.js SkidMarks w), Anhebung der Ecken (lift), steilste Fläche (|ny|), Zellgröße des Rasters,
  *  größter Höhenabstand einer Fläche zum Spurpunkt, die noch als „Fläche des Autos“ gilt (m) */
 /** Feuerwerk der Zielshow als Leuchtpunkte des Zeichners: höchstens so viele je Bild (der Zeichner hat 640, geteilt mit Lampen) */
-export const FEUER_MAX = 400;
+export const FEUER_MAX = 520, KOPF_MAX = 260;
 
 export const SPUR = { breite: 0.13, lift: 0.03, steil: 0.7, zelle: 4, ebene: 0.3 };
 /** F&F zeichnet höchstens 256 Splats je Bild (El: Puffer 8192 B = 256 × 8 Floats); Warteschlange darüber hinaus */
@@ -261,7 +261,7 @@ export class Effekte {
       }
       out.nt = nt; this.stats.teile = nt; this.stats.qualm = q; this.stats.staub = s;
     }
-    // Funken: Kopf, Schweif = Weg der letzten 0,035 s (wie fx.js Sparks), Glut aus der Restzeit, Stärke wie die F&F-Funken
+    // Funken: Kopf, Schweif = Weg der letzten 0,06 s (fx.js Sparks: 0,035 s; am rog mit Grafikkarte zu kurz), Glut aus der Restzeit, Stärke wie die F&F-Funken
     const SR = fx.sparks;
     if (SR && SR.p) {
       Effekte.frischZaehlen(F, 's', SR);
@@ -272,12 +272,12 @@ export class Effekte {
         if (!(p.life > 0)) continue;
         if (F.s < SR.max && (k - F.s0 + SR.max) % SR.max >= F.s) continue;
         const t = Math.max(0, p.life / p.max), v = Math.hypot(p.vx, p.vy, p.vz) || 1;
-        const L = Math.max(0.04, Math.min(1.1, v * 0.035)) / v;
+        const L = Math.max(0.12, Math.min(1.6, v * 0.06)) / v;
         const o = 8 * nf++;
         U[o] = p.x; U[o + 1] = p.y; U[o + 2] = p.z;
         U[o + 3] = p.x - p.vx * L; U[o + 4] = p.y - p.vy * L; U[o + 5] = p.z - p.vz * L;
         U[o + 6] = Math.pow(t, 0.6) * (0.75 + 0.25 * frac(k * 0.7548777));
-        U[o + 7] = 2.3 * Math.min(1, 5 * t);
+        U[o + 7] = 6 * Math.min(1, 5 * t);
       }
       out.nf = nf; this.stats.funken = nf;
     }
@@ -300,12 +300,18 @@ export class Effekte {
     if (!S.an) return 0;
     const P = pyro.plan, D = P.data, tau = pyro.tau;
     S.tau = tau; S.bilder++;
-    let n = 0, nt = nt0, ohne = 0, gek = 0;
+    let n = 0, nt = nt0, ohne = 0, gek = 0, ns = 0;
+    const N2 = this.schweif || (this.schweif = new Float32Array(8 * FEUER_MAX));   // Schweife: erst nach allen Köpfen, soweit Platz ist
+    // Mehr leuchtende Teile als KOPF_MAX: gleichmäßig ausdünnen (fester Zufall je Teil) statt die zuletzt gezündeten Bursts wegzulassen
+    let leb = 0;
+    for (let i = 0; i < P.n; i++) { const o = i * 16, a = tau - D[o + 3], k = D[o + 11]; if (a >= 0 && a <= D[o + 7] && (k === KIND.spark || k === KIND.glitter)) leb++; }
+    const anteil = leb > KOPF_MAX ? KOPF_MAX / leb : 1;
     for (let i = 0; i < P.n; i++) {
       const o = i * 16, age = tau - D[o + 3], life = D[o + 7];
       if (age < 0 || age > life) continue;
       const kind = D[o + 11], u = age / life;
       if (kind === KIND.confetti || kind === KIND.ground) { ohne++; continue; }
+      if (anteil < 1 && (kind === KIND.spark || kind === KIND.glitter) && frac(i * 0.7548777) > anteil) { gek++; continue; }
       const { f1, h2 } = dragTerms(D[o + 9], age), gy = -9.81 * D[o + 10];
       const x = D[o] + D[o + 4] * f1, y = D[o + 1] + D[o + 5] * f1 + gy * h2, z = D[o + 2] + D[o + 6] * f1;
       let size = D[o + 8], r = D[o + 12], g = D[o + 13], b = D[o + 14], al;
@@ -328,7 +334,7 @@ export class Effekte {
         // Funke/Glitzer: kühlt ab (weiß → Farbe → rot), funkelt am Ende; Größe = Strichbreite des Originals × Hof
         const k = smooth(0, 0.15, u), d = 1 - 0.55 * smooth(0.6, 1, u);
         r = (1 + (r - 1) * k) * d; g = (0.97 + (g - 0.97) * k) * d; b = (0.88 + (b - 0.88) * k) * d;
-        size *= (1 - 0.4 * u) * 2.5;
+        size *= (1 - 0.4 * u) * 1.9;
         al = 1 - smooth(0.7, 1, u);
         const w = D[o + 15];
         if (kind === KIND.glitter) al *= (h1(Math.floor(age * 22) + w * 97) >= 0.45 ? 1 : 0) * 1.4;
@@ -336,9 +342,21 @@ export class Effekte {
       }
       if (!(al > 0.01)) continue;
       if (n >= FEUER_MAX) { gek++; continue; }
+      // Größe < 0 = runder Schein des Zeichners (voller Hof statt Sternchen mit Nadelkern); Farbe satter, sonst bleicht sie der Taghimmel aus
+      const m = Math.max(r, g, b, 1e-3), hell = al * (kind === KIND.glow ? 1.5 : 1.8);
+      r = m * Math.pow(r / m, 3); g = m * Math.pow(g / m, 3); b = m * Math.pow(b / m, 3);
       const q = 8 * n++;
-      F[q] = x; F[q + 1] = y; F[q + 2] = z; F[q + 3] = Math.max(0.12, size); F[q + 4] = r; F[q + 5] = g; F[q + 6] = b; F[q + 7] = al * (kind === KIND.glow ? 2.2 : 1.6);
+      F[q] = x; F[q + 1] = y; F[q + 2] = z; F[q + 3] = -Math.max(0.12, size); F[q + 4] = r; F[q + 5] = g; F[q + 6] = b; F[q + 7] = hell;
+      // Schweif: ein Glutstrich des Zeichners (Größe −100 − Glut, Farbfeld = Schweifende) auf der eigenen Bahn, bis 0,22 s zurück
+      if (kind === KIND.spark && age > 0.05 && ns < FEUER_MAX) {
+        const a2 = Math.max(0, age - 0.22), d2 = dragTerms(D[o + 9], a2), w2 = 8 * ns++;
+        N2[w2] = x; N2[w2 + 1] = y; N2[w2 + 2] = z; N2[w2 + 3] = -100.35 - 0.6 * (1 - u);
+        N2[w2 + 4] = D[o] + D[o + 4] * d2.f1; N2[w2 + 5] = D[o + 1] + D[o + 5] * d2.f1 + gy * d2.h2; N2[w2 + 6] = D[o + 2] + D[o + 6] * d2.f1;
+        N2[w2 + 7] = 4 * al;
+      }
     }
+    const ks = Math.min(ns, FEUER_MAX - n);
+    if (ks > 0) { F.set(N2.subarray(0, 8 * ks), 8 * n); n += ks; }
     S.punkte = n; S.ohne = ohne; S.gekappt += gek;
     return n;
   }

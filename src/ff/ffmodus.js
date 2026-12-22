@@ -179,8 +179,20 @@ export function ffStart(ctx) {
   // klassik setzt seine Schild-Sprites in gfx/gegnervis.js nachbereiten (unverändert): sichtbar je nach Einstellung „Namen-Schilder“,
   // Abstand 6…260 m und nicht im Crash; 1,95 m über dem Auto in Welt-Oben; Größe wächst mit dem Abstand; Deckung zum Rand hin.
   // Hier je F&F-Bild genau diese Werte: Lage aus der klassik-Kamera projiziert (wie three.js ein Sprite zeichnet: Weltgröße in
-  // Blicktiefe), das Bild = dieselbe Leinwand 256 × 64 (Startnummer im Lack-Kreis, Name). Verdeckung durch Hügel/Bauwerke: keine.
+  // Blicktiefe), das Bild = dieselbe Leinwand 256 × 64 (Startnummer im Lack-Kreis, Name). Verdeckung durch Hügel/Bauwerke: verdeckt().
   const SCHILD_EL = [];
+  // Verdeckung: je Bild wird EIN Schild gegen Strecke und Gelände geprüft (reihum), die Deckung läuft weich nach (0,2 s)
+  const SICHT = [], LISTE = []; let sichtDran = 0, sichtT = 0;
+  function verdeckt(p, cam) {
+    const w = ctx.env && ctx.env.world, c = cam.position;
+    if (!w || !w.rayTrack) return false;
+    let dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; const L = Math.hypot(dx, dy, dz) || 1;
+    dx /= L; dy /= L; dz /= L;
+    if (w.rayTrack(c.x, c.y, c.z, dx, dy, dz, Math.max(0.1, L - 1.5), false, w._hs || (w._hs = {}))) return true;
+    const h = w.terrain && w.terrain.height;
+    if (h) for (let t = 2; t < L - 2; t += 1.5) if (c.y + dy * t < h(c.x + dx * t, c.z + dz * t) - 0.2) return true;
+    return false;
+  }
   function schildEl(i) {
     let E = SCHILD_EL[i];
     if (!E) {
@@ -194,10 +206,13 @@ export function ffStart(ctx) {
   function schilderBild() {
     const gv = ctx.gegnerVis, m = ctx.mode, cam = ctx.camera;
     let n = 0;
+    LISTE.length = 0;
     if (SCHILDER && gv && gv.aktiv && (m === 'race' || m === 'replay') && !versteckt) {
       cam.updateMatrixWorld();
       const V = cam.matrixWorldInverse.elements, Pm = cam.projectionMatrix.elements;
       const Wd = ctx.canvas.clientWidth || innerWidth, Hd = ctx.canvas.clientHeight || innerHeight;
+      const jetzt = performance.now(), nach = 1 - Math.exp(-Math.min(0.25, (jetzt - sichtT) / 1000) / 0.08);
+      sichtT = jetzt; sichtDran = (sichtDran + 1) % gv.aktiv;
       for (let i = 0; i < gv.aktiv; i++) {
         const A = gv.autos[i], T = A && A.tag, map = T && T.material.map;
         if (!T || !T.visible || !A.car.root.visible || !map || !map.image) continue;
@@ -208,15 +223,32 @@ export function ffStart(ctx) {
         const sx = (cx / cw * 0.5 + 0.5) * Wd, sy = (0.5 - cy / cw * 0.5) * Hd;
         const w = T.scale.x * Pm[0] / -vz * Wd / 2, h = T.scale.y * Pm[5] / -vz * Hd / 2;
         if (sx + w / 2 < 0 || sx - w / 2 > Wd || sy + h / 2 < 0 || sy - h / 2 > Hd) continue;
+        const Z = SICHT[i] || (SICHT[i] = { zu: false, k: 1 });
+        if (i === sichtDran) Z.zu = verdeckt(p, cam);
+        LISTE.push({ d: -vz, sx, sy, w, h, Z, T, map, frei: !Z.zu });
+      }
+      // Von vorn nach hinten: liegt ein Schild zu mehr als einem Drittel auf einem näheren, blendet es aus
+      LISTE.sort((a, b) => a.d - b.d);
+      for (let i = 0; i < LISTE.length; i++) {
+        const { sx, sy, w, h, Z, T, map } = LISTE[i], g = Z.eng ? 0.2 : 0.35;
+        let eng = false;
+        for (let j = 0; j < i && !eng; j++) {
+          const B = LISTE[j]; if (!B.frei) continue;
+          const ux = Math.min(sx + w / 2, B.sx + B.w / 2) - Math.max(sx - w / 2, B.sx - B.w / 2), uy = Math.min(sy + h / 2, B.sy + B.h / 2) - Math.max(sy - h / 2, B.sy - B.h / 2);
+          eng = ux > 0 && uy > 0 && ux * uy > g * w * h;
+        }
+        Z.eng = eng; if (eng) LISTE[i].frei = false;
+        Z.k += ((LISTE[i].frei ? 1 : 0) - Z.k) * nach;
+        if (Z.k < 0.03) continue;
         const E = schildEl(n++);
         if (E.quelle !== map.image) { E.quelle = map.image; E.g.clearRect(0, 0, 256, 64); E.g.drawImage(map.image, 0, 0, 256, 64); }
         E.c.style.transform = `translate(${(sx - w / 2).toFixed(1)}px,${(sy - h / 2).toFixed(1)}px) scale(${(w / 256).toFixed(4)},${(h / 64).toFixed(4)})`;
-        E.c.style.opacity = String(Math.max(0, Math.min(1, T.material.opacity)));
+        E.c.style.opacity = String(Math.max(0, Math.min(1, T.material.opacity * Z.k)));
         if (!E.an) { E.c.style.display = ''; E.an = true; }
       }
     }
     for (let i = n; i < SCHILD_EL.length; i++) if (SCHILD_EL[i].an) { SCHILD_EL[i].c.style.display = 'none'; SCHILD_EL[i].an = false; }
-    ST.schilder = n;
+    ST.schilder = n; ST.schilderZu = SICHT.filter((z) => z.zu).length;
   }
 
   function ebenenAus() {
@@ -402,7 +434,7 @@ export function ffStart(ctx) {
         // S4b: Effekte – klassik-Seite (gelesene/gesetzte Spur-Abschnitte, Gründe des Verwerfens, Partikel/Funken des letzten Bilds) und Zeichner
         fx: { an: EFX, gen: EF.gen, ms: ST.fxMs, ...EF.stats, verworfen: Object.fromEntries(SPUR_GRUND.map((k, i) => [k, EF.stats.verworfen[i]]).slice(1)), warte: EF.nw,
           gitter: job && job.gitter ? { zellen: job.gitter.zellen, dreiecke: job.gitter.dreiecke, statik: job.gitter.statik, ms: job.gitter.ms } : null, seite: s2 && s2.fx ? { ...s2.fx } : null },
-        schilder: ST.schilder ?? null, feuerwerk: { ...EF.feuerStat, seite: s2 && s2.fx ? { feuer: s2.fx.feuer, feuerMax: s2.fx.feuerMax, feuerSumme: s2.fx.feuerSumme } : null } },
+        schilder: ST.schilder ?? null, schilderZu: ST.schilderZu ?? null, feuerwerk: { ...EF.feuerStat, seite: s2 && s2.fx ? { feuer: s2.fx.feuer, feuerMax: s2.fx.feuerMax, feuerSumme: s2.fx.feuerSumme } : null } },
       klassikBilder: ctx.app.frames,
     };
   };

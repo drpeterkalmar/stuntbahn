@@ -14,7 +14,7 @@
    Zähler für die Proben: window.__s3.fx. Kein schließendes Skript-Tag in diesem Text (Inline-Einbettung)! */
 (function () {
   var S = window.__s3, API = window.S3, frame0 = API.frame, post1 = FFR.post, fx = null, gen = 0, TK = new Float32Array(8 * 256), P3 = [0, 0, 0];
-  S.v = "S4b-2";
+  S.v = "S4b-3";
   var F = (S.fx = { bilder: 0, splats: 0, splatsSumme: 0, teile: 0, teileMax: 0, funken: 0, funkenMax: 0, gen: 0, eigeneTeile: 0, eigeneFunken: 0, leer: 0, feuer: 0, feuerMax: 0, feuerSumme: 0 });
   API.frame = function (o) {
     fx = (o && o.fx) || null;
@@ -59,6 +59,16 @@
         P3[1] = U[a + 1];
         P3[2] = U[a + 2];
         g = gq(g, P3, -100 - U[a + 6], U[a + 3], U[a + 4], U[a + 5], U[a + 7]);
+      }
+      /* Leuchthof je Funke (S4b-3): der Strich des Zeichners ist höchstens 3 Bildpunkte breit und am Tag kaum zu sehen; runder
+         Schein (Größe < 0) am Kopf, höchstens 120 je Bild (640 Leuchtpunkte teilen sich Lampen, Funken und Feuerwerk) */
+      for (i = 0; i < Math.min(d.nf | 0, 120); i++) {
+        a = 8 * i;
+        P3[0] = U[a];
+        P3[1] = U[a + 1];
+        P3[2] = U[a + 2];
+        t = U[a + 6];
+        g = gq(g, P3, -0.05 - 0.05 * t * (0.4 + (i * 0.618) % 1), 1, 0.22 + 0.34 * t * t, 0.03 + 0.14 * t * t * t, 0.4 * U[a + 7] * t);
       }
       F.funken = g - g0 - F.eigeneFunken;
       F.funkenMax = Math.max(F.funkenMax, F.funken);
