@@ -11,6 +11,13 @@
 (function () {
   var S = window.__s3, API = window.S3, frame0 = API.frame, post1 = FFR.post, fade = null;
   S.v = "S4-1";
+  /* Fußzeile (2.3.1): eigene Versionsnummer der Stuntbahn und Urheber der Grafik statt „Version 1.151 - A game by …“ (Nummer des
+     Originals). Nur der Text; data-b bleibt, daraus bildet das Original den Schlüssel seines Shader-Speichers. */
+  (function () {
+    var b = document.getElementById("bld"), v = "";
+    try { v = (window.parent.__app && window.parent.__app.version) || ""; } catch (x) {}
+    if (b) b.textContent = (v ? "Stuntbahn " + v + " · " : "") + "Grafik: Fast & Fable von Chris Benjaminsen";
+  })();
   API.frame = function (o) {
     var i, c;
     fade = null;

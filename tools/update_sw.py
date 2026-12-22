@@ -69,7 +69,9 @@ _ff = [z.strip() for z in open(_liste, encoding='utf-8')] if os.path.isfile(_lis
 for f in _ff:
     if f and not f.startswith('#') and os.path.isfile(os.path.join(ROOT, f)): hashed.append(f)
 hashed = sorted(set(hashed))
-h = hashlib.sha256()
+import json
+spiel = json.load(open(os.path.join(ROOT, 'package.json'), encoding='utf-8'))['version']   # 2.3.1: im Menü angezeigt, daher auch im Hash
+h = hashlib.sha256(spiel.encode())
 for f in hashed:
     if f == 'src/build.js': continue  # enthält selbst die Version
     h.update(f.encode()); h.update(open(os.path.join(ROOT, f), 'rb').read())
@@ -77,6 +79,6 @@ ver = h.hexdigest()[:10]
 tpl = open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8').read()
 out = tpl.replace('__VERSION__', ver).replace('__ASSETS__', ',\n  '.join("'" + f + "'" for f in files))
 open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(out)
-open(os.path.join(ROOT, 'src', 'build.js'), 'w', encoding='utf-8', newline='\n').write(f"export const BUILD = '{ver}';\n")
+open(os.path.join(ROOT, 'src', 'build.js'), 'w', encoding='utf-8', newline='\n').write(f"export const BUILD = '{ver}';\nexport const VERSION = '{spiel}';\n")
 size = sum(os.path.getsize(os.path.join(ROOT, f)) for f in files)
 print('sw.js Version', ver, len(files), 'Dateien', round(size / 1e6, 2), 'MB')

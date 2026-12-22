@@ -1,5 +1,6 @@
 // Bedienoberfläche (DOM): Laden, Menü, HUD, Touch-Steuerung, Pause, Ergebnis, Replay, Kino-Replay, Credits.
 import { SCH } from '../gfx/schmuck.js';
+import { VERSION } from '../build.js';
 import { sternMerken } from '../game/stern.js';
 import { fmtTime, daySeed } from '../core/util.js';
 import { ASSISTS, PENALTY, RESET_GAP, BRAKE_HELP_MODES, FAHRSTILE, FAHRSTIL_URL } from '../game/race.js';
@@ -305,7 +306,7 @@ export class UI {
       : m.pruefung ? '<div class="tmeta">🤖 Autopilot prüft die Strecke …</div>' : '';   // n42: Prüfung läuft nebenher (Worker)
     $('#menu').innerHTML = `
       <div class="col left">
-        <div class="logo">STUNT<b>BAHN</b></div>${FF_MODUS ? '<div class="ffcredit">Grafik: Fast &amp; Fable von Chris Benjaminsen · compo.tv/w/fast-fable</div>' : ''}
+        <div class="logo">STUNT<b>BAHN</b></div><div class="ffcredit">Version ${VERSION}${FF_MODUS ? ' · Grafik: Fast &amp; Fable von Chris Benjaminsen · compo.tv/w/fast-fable' : ''}</div>
         <div class="card track">
           ${!m.imported && !m.sam && env.layout.pieces.length ? '<canvas class="tmap" width="320" height="320" aria-label="Streckenkarte"></canvas>' : ''}
           <div class="tname">${isDay || m.samDay ? '📅 Strecke des Tages<br>' : ''}${m.name || 'Strecke'}</div>

@@ -2,7 +2,7 @@
 // Debug-API window.__game für Headless-Tests.
 import { LOHN } from './game/lohn.js';
 import * as THREE from 'three';
-import { BUILD } from './build.js';
+import { BUILD, VERSION } from './build.js';
 import { makeMaterials, shadowUniforms, preloadKtx2, themeUniforms, vaoUniforms, tunnelShader } from './gfx/materials.js';
 import { TUNNEL_LOOK, tunnelLaeufe, maskeAm } from './track/tunnel.js';
 import { makeSky, sunDirFromUV, bakeStaticShadow } from './gfx/env.js';
@@ -85,7 +85,7 @@ const FF = params.get('ff') === '1';
 let ffm = null, ffPose = null;
 const ffZeichnet = () => !!(FF && ffm && env && ffm.zeichnet(env.meta.key));   // zeichnet F&F die aktuelle Strecke?
 if (params.get('tunnelalt') === '1') TUNNEL_LOOK.an = false;   // n33: Tunnel im alten Look (A/B, nur Optik)
-const app = window.__app = { frames: 0, build: BUILD, ready: false, errors: window.__errors || [] };
+const app = window.__app = { frames: 0, build: BUILD, version: VERSION, ready: false, errors: window.__errors || [] };
 
 // ---------- Renderer ----------
 const canvas = document.getElementById('c');

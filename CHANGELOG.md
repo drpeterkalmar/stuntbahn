@@ -2,6 +2,11 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## 2.3.1 – 22.12.2026 (Versionsnummer im Spiel)
+- Im Menü steht jetzt die Version der Stuntbahn, in beiden Grafiken.
+- Die Fußzeile der neuen Grafik nennt die Stuntbahn-Version und den Urheber der Grafik. Vorher stand dort „Version 1.151“, die Nummer von
+  Fast & Fable.
+
 ## 2.3.0 – 22.12.2026 (Effekte in der neuen Grafik)
 - **Neu im neuen Bild:** Reifenspuren, Reifenqualm und Staub, Funken, Namensschilder der Gegner und das Feuerwerk der Zielshow.
 - **Funken** haben einen Leuchthof und längere Striche, damit sie auch bei Tageslicht zu sehen sind.
