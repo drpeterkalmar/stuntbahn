@@ -14,8 +14,10 @@ const ROOT = path.resolve(HERE, '../../..');
 const OUT = path.join(HERE, 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const s3 = fs.readFileSync(path.join(ROOT, 'ff', 'proto', 'S3', 's3.js'), 'utf8'), s4 = fs.readFileSync(path.join(HERE, 's4.js'), 'utf8');
-for (const [n, t] of [['s3.js', s3], ['s4.js', s4]]) if (/<\/script/i.test(t)) throw new Error(n + ' enthält ein schließendes Skript-Tag');
+// S4b: Effekte (Reifenspuren, Qualm/Staub, Funken aus den klassik-Zuständen) – ff/proto/S4/s4b.js hinter s4.js
+const s4b = fs.readFileSync(path.join(HERE, 's4b.js'), 'utf8');
+for (const [n, t] of [['s3.js', s3], ['s4.js', s4], ['s4b.js', s4b]]) if (/<\/script/i.test(t)) throw new Error(n + ' enthält ein schließendes Skript-Tag');
 const treiber = path.join(OUT, 's4.js');
-fs.writeFileSync(treiber, s3 + '\n' + s4);
+fs.writeFileSync(treiber, s3 + '\n' + s4 + '\n' + s4b);
 execFileSync(process.execPath, ['--max-old-space-size=700', path.join(ROOT, 'ff', 'proto', 'S1', 'build.mjs'), '--ohne-welt', '--out', OUT,
-  '--treiber', treiber, '--titel', 'Stuntbahn S4 – F&amp;F-Zeichner für klassik (?ff=1): jede Strecke, Mitfahrer', ...process.argv.slice(2)], { cwd: ROOT, stdio: 'inherit' });
+  '--treiber', treiber, '--titel', 'Stuntbahn S4 – F&amp;F-Zeichner für klassik (?ff=1): jede Strecke, Mitfahrer, Effekte', ...process.argv.slice(2)], { cwd: ROOT, stdio: 'inherit' });

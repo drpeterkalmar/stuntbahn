@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '9ed912c63e';
+const VERSION = '7ca24ed217';
 const CACHE = 'stuntbahn-' + VERSION;
 const ASSETS = [
   './',
@@ -76,6 +76,7 @@ const ASSETS = [
   'src/core/glatt.js',
   'src/core/showspeed.js',
   'src/core/util.js',
+  'src/ff/ffeffekte.js',
   'src/ff/ffexport.js',
   'src/ff/ffmathe.js',
   'src/ff/ffmitfahrer.js',

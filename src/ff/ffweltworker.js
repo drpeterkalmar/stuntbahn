@@ -5,6 +5,7 @@
 // fehler} (Zahlenfelder als Transfer) | {gen, typ: 'fehler', text}. Ein überholter Auftrag wird nicht abgebrochen, sondern der
 // ganze Worker beendet (ffmodus.js terminate) – so staut sich nichts.
 import { weltAusLayout, puffer } from './ffweltbau.js';
+import { spurGitter } from './ffeffekte.js';
 
 self.onmessage = (e) => {
   const d = e.data || {};
@@ -12,7 +13,10 @@ self.onmessage = (e) => {
   try {
     if (d.fehler === 'umrechnung') throw new Error('Test-Hebel fffehler=umrechnung');
     const R = weltAusLayout(d.layout, { art: d.art, fortschritt: (anteil, text) => self.postMessage({ gen, typ: 'fortschritt', anteil, text }) });
-    self.postMessage({ gen, typ: 'fertig', welt: R.welt, info: R.info, fehler: R.fehler }, puffer(R.welt));
+    // S4b: Raster der Flächen, die die Spur-Textur des Zeichners lesen (bleibt bei klassik, die Welt geht weiter an die Seite)
+    const t0 = performance.now(), gitter = spurGitter(R.welt);
+    gitter.ms = Math.round(performance.now() - t0);
+    self.postMessage({ gen, typ: 'fertig', welt: R.welt, info: R.info, fehler: R.fehler, gitter }, puffer(R.welt, puffer(gitter)));
   } catch (x) {
     self.postMessage({ gen, typ: 'fehler', text: String((x && x.stack) || x).slice(0, 600) });
   }
