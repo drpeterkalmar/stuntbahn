@@ -51,14 +51,16 @@ def expect(cond, msg):
     print(('OK   ' if cond else 'FAIL ') + msg, flush=True)
     ok = ok and bool(cond)
 
-orients = sys.argv[1:] or ['quer', 'hoch']
+# Seit 2.2.0 ist die neue Grafik (?ff=1) Standard; die Layout-Prüfungen hier (Ansicht, Cockpit) gehören zur alten (?ff=0).
+FF = '1' if '--neu' in sys.argv else '0'
+orients = [a for a in sys.argv[1:] if not a.startswith('--')] or ['quer', 'hoch']
 with Server() as srv, sync_playwright() as pw:
     for orient in orients:
         dev = PIXEL7_LAND if orient == 'quer' else dict(PIXEL7_LAND, viewport={"width": 412, "height": 915})
         print('==', orient, dev['viewport'])
         res = {}
         s = Session(pw, srv.base, device=dev)
-        s.open('?nosw&seed=1000&d=1')
+        s.open(f'?nosw&seed=1000&d=1&ff={FF}')
         # Leicht: Hälften
         s.ev("__game.setAssist('easy')")
         s.tap('button[data-a=start]')
@@ -109,13 +111,16 @@ with Server() as srv, sync_playwright() as pw:
         else: want = {'L': (81, 104), 'R': (81, 104), 'B': (81, 104), 'G': (97, 125)}
         bb_check(s, orient, 'Groß Verfolger', want)
         s.shot(f't_gross_verfolger_{orient}', 'touch')
-        s.ev("__game.cam('cockpit')"); s.frames(30); time.sleep(0.3)
+        def cockpit():   # frisch gestartet: fährt das Auto ohne Lenkung weiter, crasht es und die Ansicht springt in den Verfolger
+            s.ev("__game.start({}); __game.sim(3.3); __game.cam('cockpit')"); s.frames(30); time.sleep(0.3)
+            expect(s.ev("__game.rig.view") == 'cockpit', f'{orient}: Ansicht ist das Cockpit')
+        cockpit()
         b = bb_check(s, orient, 'Groß Cockpit')
         r = layout_check(s, ['cockpit'])
         expect(not r['overlap'] and not r['out'] and not r['small'] and b['mode'] in ('full', 'compact'), f'{orient}: Cockpit mit großen Tasten sauber ({b["mode"]}) {r}')
         s.shot(f't_gross_cockpit_{orient}', 'touch')
         for size, k in (('normal', 1.0), ('riesig', 1.5)):
-            s.ev(f"() => {{ document.body.dataset.tbsize = '{size}'; }}"); s.frames(20); time.sleep(0.3)
+            s.ev(f"() => {{ document.body.dataset.tbsize = '{size}'; }}"); cockpit()
             b = bb_check(s, orient, size.capitalize() + ' Cockpit')
             r = layout_check(s, ['cockpit'])
             expect(not r['overlap'] and not r['out'] and not r['small'], f'{orient}: Cockpit {size} sauber ({b["mode"]}) {r}')

@@ -2,6 +2,10 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## 2.3.2 – 23.12.2026 (Einstellungen am Handy)
+- **Schaden → „Mit Fahrfolgen“** passt am Handy hochkant in den Knopf (zweizeilig statt über den Rand).
+- Tests nachgezogen: Tasten-Prüfung (alte Grafik, Cockpit je Tastengröße frisch gestartet), Bauzeit-Grenze für langsame Rechner.
+
 ## 2.3.1 – 22.12.2026 (Versionsnummer im Spiel)
 - Im Menü steht jetzt die Version der Stuntbahn, in beiden Grafiken.
 - Die Fußzeile der neuen Grafik nennt die Stuntbahn-Version und den Urheber der Grafik. Vorher stand dort „Version 1.151“, die Nummer von
