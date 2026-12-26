@@ -13,3 +13,4 @@ Status: `gilt`, `ersetzt durch Axx`, `widerrufen (Datum)`. Nur Peters Wunsch än
 | A06 | Einstellungen passen am Handy hochkant in ihre Knöpfe (23.12.) | 2.3.2 | gilt | test_touch, Menü-Messung 320–430 px | ja |
 | A07 | „scheinwerferlichter sind zu hoch“ | n4x | gilt | Sichtprüfung Nachtbild | ja |
 | A08 | Wetter, Tageszeit und Streckenrand auch in der neuen Grafik (Auftrag „Verbessere Stuntbahn“, 26.12., Auswahl Hermes) | 2.4.0 | gilt | test_fflook.mjs, test_ffrand.mjs | ja |
+| A09 | Handy und Tablet: leichter Streckenrand, gleiche Plätze und Zuschauerzahl (26.12., Auswahl Hermes) | 2.4.0 | gilt | test_ffrand.mjs | ja (Touch) |
