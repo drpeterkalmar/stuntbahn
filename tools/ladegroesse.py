@@ -4,7 +4,7 @@
 import gzip, json, os, re, sys
 root = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sw = open(os.path.join(root, 'sw.js')).read()
-files = [f for f in re.findall(r"'([^']+)'", sw.split('const ASSETS = [')[1].split('];')[0]) if f != './'] + ['index.html']
+files = [f for f in re.findall(r"'([^']+)'", sw.split('const HASH = {')[1].split('};')[0]) if '.' in f]
 def size(rel):
     b = open(os.path.join(root, rel), 'rb').read()
     return len(b), len(gzip.compress(b, 6))

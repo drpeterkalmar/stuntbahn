@@ -210,8 +210,8 @@ export class UI {
     if (text) $('#loading p').textContent = text;
   }
   fatal(e) {
-    const L = $('#loading'); L.classList.add('show');
-    $('#loading p').textContent = 'Fehler beim Start: ' + (e && e.message || e) + ' – bitte neu laden.';
+    // 2.4.1: Netzaussetzer → selbst neu laden, danach Knopf (index.html)
+    window.__startFehler(e);
   }
   toast(t, ms = 1400) {
     const T = $('#toast'); T.textContent = t; T.classList.add('show');

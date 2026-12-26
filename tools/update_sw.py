@@ -75,10 +75,13 @@ h = hashlib.sha256(spiel.encode())
 for f in hashed:
     if f == 'src/build.js': continue  # enthält selbst die Version
     h.update(f.encode()); h.update(open(os.path.join(ROOT, f), 'rb').read())
-ver = h.hexdigest()[:10]
 tpl = open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8').read()
-out = tpl.replace('__VERSION__', ver).replace('__ASSETS__', ',\n  '.join("'" + f + "'" for f in files))
-open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(out)
+h.update(tpl.encode())   # 2.4.1: geänderte Service-Worker-Logik = neue Version
+ver = h.hexdigest()[:10]
 open(os.path.join(ROOT, 'src', 'build.js'), 'w', encoding='utf-8', newline='\n').write(f"export const BUILD = '{ver}';\nexport const VERSION = '{spiel}';\n")
+# 2.4.1: Prüfsumme je Datei (erst jetzt, build.js steht) – der Service-Worker übernimmt Unverändertes aus der alten Version
+summe = lambda f: hashlib.sha256(open(os.path.join(ROOT, f), 'rb').read()).hexdigest()[:16]
+out = tpl.replace('__VERSION__', ver).replace('__ASSETS__', ',\n  '.join(f"'{f}': '{summe(f)}'" for f in files))
+open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(out)
 size = sum(os.path.getsize(os.path.join(ROOT, f)) for f in files)
 print('sw.js Version', ver, len(files), 'Dateien', round(size / 1e6, 2), 'MB')

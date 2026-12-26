@@ -219,18 +219,44 @@
   window.__errors = [];
   addEventListener('error', function (e) { __errors.push(String(e.message || e)); });
   addEventListener('unhandledrejection', function (e) { __errors.push('Promise: ' + String(e.reason && e.reason.message || e.reason)); });
+  // 2.4.1 (Peter 26.12., iPhone): Der Start fängt sich nach einem Netzaussetzer selbst. Zweimal lädt die Seite von allein neu, danach kommt ein
+  // Knopf (die App vom Home-Bildschirm hat keinen zum Neuladen). Steht hier, damit es auch greift, wenn schon ein Modul nicht lädt.
+  window.__startOk = function () { try { sessionStorage.removeItem('sb_start'); } catch (e) {} var k = document.getElementById('startneu'); if (k) k.remove(); };
+  window.__startFehler = function (e) {
+    if (window.__neuLaden) return;   // Seite lädt gerade ohnehin neu, abgebrochene Abrufe sind kein Fehler
+    var t = String(e && e.message || e), netz = /load failed|failed to fetch|networkerror|respondwith|import|network|modul/i.test(t), n = 9;
+    try { n = +sessionStorage.getItem('sb_start') || 0; } catch (x) {}
+    var L = document.getElementById('loading');
+    if (!L) { L = document.createElement('div'); L.id = 'loading'; L.className = 'screen show'; L.innerHTML = '<div class="logo">STUNT<b>BAHN</b></div><p></p>'; document.getElementById('ui').appendChild(L); }
+    L.classList.add('show'); var p = L.querySelector('p'); document.body.classList.add('startfehler');
+    if (netz && n < 2) {
+      window.__neuLaden = 1; try { sessionStorage.setItem('sb_start', n + 1); } catch (x) {}
+      p.textContent = 'Verbindung kurz weg – neuer Versuch …'; setTimeout(function () { location.reload(); }, 800 + 1700 * n); return;
+    }
+    p.textContent = netz ? 'Keine Verbindung zum Netz. Bitte WLAN oder Mobilfunk prüfen und neu laden.' : 'Fehler beim Start: ' + t;
+    if (document.getElementById('startneu')) return;
+    var k = document.createElement('button'); k.id = 'startneu'; k.type = 'button'; k.textContent = 'Neu laden'; L.appendChild(k);
+    k.onclick = function () {
+      k.disabled = true; k.textContent = 'Lädt …'; try { sessionStorage.removeItem('sb_start'); } catch (x) {}
+      var los = function () { location.reload(); };
+      // Netz ist da → Service-Worker abmelden (kommt mit dem Menü wieder), falls er selbst klemmt; ohne Netz bleibt er, sonst ginge gar nichts
+      if (!('serviceWorker' in navigator)) return los();
+      setTimeout(los, 6000);
+      fetch('manifest.webmanifest?neu=' + Date.now(), { cache: 'no-store', method: 'HEAD' }).then(function (r) { return r.ok ? navigator.serviceWorker.getRegistration() : null; }).then(function (r) { return r && r.unregister(); }).then(los, los);
+    };
+  };
   if ('serviceWorker' in navigator && !/[?&]nosw/.test(location.search) && location.protocol === 'https:') {
     var hadCtl = !!navigator.serviceWorker.controller;
     // n42: erst registrieren, wenn das Menü steht (main.js ruft __swStart) – sonst lädt der Vorab-Cache beim ersten Besuch alles
     // parallel zum Spielstart ein zweites Mal (gemessen 17 MB, Fast 4G). Spätestens nach 30 s; ?swfrueh=1 = sofort wie bisher
-    var swGo = function () { if (swGo.los) return; swGo.los = 1; navigator.serviceWorker.register('sw.js').catch(function () {}); };
+    var swGo = function () { if (swGo.los) return; swGo.los = 1; navigator.serviceWorker.register('sw.js').then(function (r) { if (hadCtl && r.active) r.active.postMessage('pruefen'); }).catch(function () {}); };
     window.__swStart = swGo;
     if (/[?&](swfrueh=1|glatt=0)/.test(location.search)) swGo(); else setTimeout(swGo, 30000);
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (hadCtl && document.body.dataset.mode === 'menu') location.reload();
+      if (hadCtl && document.body.dataset.mode === 'menu') { window.__neuLaden = 1; location.reload(); }
     });
   }
 </script>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js" onerror="__startFehler('Modul nicht geladen')"></script>
 </body>
 </html>

@@ -14,3 +14,4 @@ Status: `gilt`, `ersetzt durch Axx`, `widerrufen (Datum)`. Nur Peters Wunsch än
 | A07 | „scheinwerferlichter sind zu hoch“ | n4x | gilt | Sichtprüfung Nachtbild | ja |
 | A08 | Wetter, Tageszeit und Streckenrand auch in der neuen Grafik (Auftrag „Verbessere Stuntbahn“, 26.12., Auswahl Hermes) | 2.4.0 | gilt | test_fflook.mjs, test_ffrand.mjs | ja |
 | A09 | Handy und Tablet: leichter Streckenrand, gleiche Plätze und Zuschauerzahl (26.12., Auswahl Hermes) | 2.4.0 | gilt | test_ffrand.mjs | ja (Touch) |
+| A10 | Start hält Netzaussetzer aus, sonst Knopf zum Neuladen (Fehlerbild vom iPhone, 26.12.) | 2.4.1 | gilt | tests/test_start_netz.py | ja |

@@ -341,7 +341,7 @@ async function boot() {
   reflexVorwaermen();
   actionVorwaermen();
   await startAutopilot();
-  ui.loading(1, 'Fertig');
+  ui.loading(1, 'Fertig'); window.__startOk && window.__startOk();   // 2.4.1: Startversuche zurücksetzen
   // n42: Menü ist schon da; „bereit“ (Tests, Mess-Skripte) erst mit geprüfter Strecke – wie bisher
   if (pruefOffen) pruefungAbwarten().then(() => { app.ready = true; }); else app.ready = true;
   ui.bind({ startRace, newTrack, setAssist, toMenu, retry, startReplay, cycleCam, gegnerStand, gegnerGummi: () => !!(gegner && gegner.opt.aufholhilfe), rewind: () => race && race.requestRewind(), reset: () => resetCar(), pause: togglePause,

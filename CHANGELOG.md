@@ -2,6 +2,13 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## 2.4.1 – 26.12.2026 (Start bei Netzaussetzern)
+- **„Fehler beim Start: … Load failed“ behoben (Peter, iPhone):** ein kurzer Netzaussetzer bricht den Start nicht mehr ab. Jede Datei wird bis zu
+  dreimal nachgefragt, danach lädt das Spiel zweimal selbst neu, erst dann kommt ein Knopf „Neu laden“.
+- **Updates laden nur Geändertes:** unveränderte Dateien kommen aus der alten Version, ein unterbrochenes Update macht dort weiter, wo es war.
+  Fehlt im Offline-Speicher etwas, wird es nachgeladen, sobald das Menü steht.
+- Test: `tests/test_start_netz.py`.
+
 ## 2.4.0 – 26.12.2026 (Zuschauer, Banden, Wetter und Nacht in der neuen Grafik)
 - **Streckenrand in der neuen Grafik:** Tribünen mit Zuschauern, Fans am Zaun, Werbebanden mit den Stuntbahn-Marken, Reifenstapel, Fahnen,
   Flutlicht, Bremstafeln und Festwiese. Die Plätze bestimmt derselbe Plan wie in der alten Grafik (Abstand zur Strecke bleibt).
