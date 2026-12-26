@@ -2,7 +2,7 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
-## __VERSION__ – 26.12.2026 (Zuschauer, Banden, Wetter und Nacht in der neuen Grafik)
+## 2.4.0 – 26.12.2026 (Zuschauer, Banden, Wetter und Nacht in der neuen Grafik)
 - **Streckenrand in der neuen Grafik:** Tribünen mit Zuschauern, Fans am Zaun, Werbebanden mit den Stuntbahn-Marken, Reifenstapel, Fahnen,
   Flutlicht, Bremstafeln und Festwiese. Die Plätze bestimmt derselbe Plan wie in der alten Grafik (Abstand zur Strecke bleibt).
 - **Wetter und Tageszeit wirken jetzt auch in der neuen Grafik:** klar, Regen oder Schnee, jeweils Tag, Abend oder Nacht. Umschalten ohne
