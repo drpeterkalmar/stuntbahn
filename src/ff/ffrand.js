@@ -176,7 +176,7 @@ export function baueRand(deko, w) {
     }
   }
   function reifen(k0) {   // 3 Stapel je 2,1 m, vier Reifen hoch; Stapel abwechselnd schwarz, rot, weiß lackiert
-    const S = leicht ? 5 : 6, hr = 0.215, hinten = leicht ? -0.35 : -0.75;
+    const S = leicht ? 5 : 6, hr = 0.215, hinten = -0.75;
     for (let q = -1; q <= 1; q++) {
       const art = (((k0 * 3 + q) % 4) + 4) % 4, lack = art === 1 ? [0.5, 0.035, 0.03] : art === 3 ? [0.62, 0.62, 0.59] : null;
       for (let t = 0; t < 4; t++) {
@@ -184,7 +184,7 @@ export function baueRand(deko, w) {
         const pt = (i, r, y) => { const a = ((i + hash(h, 61)) / S) * TAU; return [x + Math.cos(a) * r, y, z + Math.sin(a) * r]; };
         for (let i = 0; i < S; i++) {
           const m = ((i + 0.5 + hash(h, 61)) / S) * TAU, c = Math.cos(m), n = Math.sin(m);
-          const verdeckt = (q > -1 && c < -0.8) || (q < 1 && c > 0.8);   // Seite zum Nachbarstapel
+          const verdeckt = n < 0 && ((q > -1 && c < -0.25) || (q < 1 && c > 0.25));   // hinten zum Nachbarstapel: von der Straße aus nie zu sehen
           if (n > hinten && !verdeckt) quad(pt(i, 0.35, y0 + 0.03), pt(i + 1, 0.35, y0 + 0.03), pt(i + 1, 0.3, y0 + hr), pt(i, 0.3, y0 + hr), [c * 0.9, 0.44, n * 0.9], M_GUMMI, col);   // von der Straße abgewandt: entfällt
           if (t < 3 || i < 1 || i > S - 2) continue;   // oberster Reifen: Deckel und dunkles Loch als Fächer
           tri(pt(0, 0.3, y0 + hr), pt(i, 0.3, y0 + hr), pt(i + 1, 0.3, y0 + hr), [0, 1, 0], M_GUMMI, col);

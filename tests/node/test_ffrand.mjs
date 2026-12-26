@@ -44,6 +44,20 @@ for (const [seed, d] of [[4711, 2], [14, 2], [11, 1], [815, 3], [20261226, 2]]) 
   ok(baeume > 3000 && imWeg === 0, wo + imWeg + ' von ' + baeume + ' Bäumen stehen im Streckenrand');
   console.log(`${wo}${r.menschen} Menschen, ${r.dreiecke} Dreiecke, ${a.mb} MB, engster Abstand ${naechste.toFixed(2)} m, Welt ${ohne.info.ms.gesamt} → ${mit.info.ms.gesamt} ms`);
 }
+// Reifenstapel ohne Löcher: von der Straße aus (60° links bis 60° rechts) trifft kein Sehstrahl zuerst eine Rückseite
+for (const leicht of [false, true]) {
+  const T = [], n1 = 24; baueRand({ inst: { tyre: spalten(Array.from({ length: n1 }, (_, i) => ({ x: i * 40, z: 0, rot: 0 }))) } }, { leicht, hoehe: () => 0, frei: () => true, prop: () => {}, tri: (P, N) => T.push([P, N[0]]) });
+  let strahlen = 0, loch = 0;
+  for (let i = 0; i < n1; i++) { const D = T.filter(([P]) => Math.abs(P[0][0] - i * 40) < 5);
+    for (const w of [-60, -35, 0, 35, 60]) for (let u = -1; u <= 1; u += 0.05) for (const y of [0.1, 0.32, 0.53, 0.75]) {
+      const a = (w * Math.PI) / 180, o = [i * 40 + 5 * Math.sin(a) + u * Math.cos(a), y + 0.6, 5 * Math.cos(a) - u * Math.sin(a)], d = [-Math.sin(a), -0.12, -Math.cos(a)]; let best = 1e9, vorn = null;
+      for (const [[A, B, C], N] of D) { const e = B.map((v, k) => v - A[k]), f = C.map((v, k) => v - A[k]), h = [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]], det = e[0] * h[0] + e[1] * h[1] + e[2] * h[2]; if (Math.abs(det) < 1e-9) continue;
+        const s = o.map((v, k) => v - A[k]), uu = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) / det; if (uu < 0 || uu > 1) continue; const q = [s[1] * e[2] - s[2] * e[1], s[2] * e[0] - s[0] * e[2], s[0] * e[1] - s[1] * e[0]], vv = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (vv < 0 || uu + vv > 1) continue;
+        const t = (f[0] * q[0] + f[1] * q[1] + f[2] * q[2]) / det; if (t > 0 && t < best) { best = t; vorn = N[0] * d[0] + N[1] * d[1] + N[2] * d[2] < 0; } }
+      if (vorn === null) continue; strahlen++; if (!vorn) loch++; } }
+  ok(strahlen > 5000 && loch / strahlen < 0.004, `Reifenstapel (leicht ${leicht}): ${loch} von ${strahlen} Sehstrahlen durch Löcher`);
+  console.log(`Reifenstapel leicht=${leicht}: ${loch} Löcher auf ${strahlen} Sehstrahlen`);
+}
 for (const [t] of MARKEN) { const P = new Set(); let doppelt = 0; for (const [c, e, r, f] of rechtecke(t)) for (let x = c; x <= e; x++) for (let y = r; y <= f; y++) { const k = x * 8 + y; if (P.has(k)) doppelt++; P.add(k); } ok(!doppelt && [...t].every((ch, i) => ch === ' ' || [...P].some((k) => Math.floor((k >> 3) / 6) === i)), `Schrift „${t}“: jedes Zeichen da, nichts doppelt`); }
 ok(MARKEN.length === 8 && Object.keys(FUSS).length >= 14, 'acht Marken, alle Arten mit Grundfläche');
 console.log(`${bad ? 'ROT' : 'OK'} test_ffrand: ${n - bad}/${n}`);
