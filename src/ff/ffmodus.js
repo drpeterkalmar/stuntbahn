@@ -23,11 +23,14 @@
 //      ffaa=0 (TAA aus), ffsync=0 (kein 1-Pixel-Warten), fftrees= Anteil Bäume, fffps= Bildrate deckeln, ffmodell= Auto 0..5,
 //      ffzeit= Zeitlimit der Umrechnung in s (Standard 90), ffladezeit= Zeitlimit des Ladens im Zeichner in s (Standard 240),
 //      fffehler=umrechnung|laden|zeit|schluessel (Test-Hebel für den Rückfall),
+//      ffrand=0 (2.4: Streckenrand leer wie bis 2.3: keine Banden, Tribünen, Zuschauer),
+//      ffwetter=0 (2.4: Wetter/Tageszeit aus, immer Sommertag wie bis 2.3; fflook= hält eine feste Stimmung),
 //      ffmit=0 (S4: nur das Spielerauto, wie S3 – Mess-Hebel), ffkarte=0 (S4: Minikarte im F&F-Betrieb aus – Mess-Hebel).
 import { koerper, radPlan, raeder, kamera, lackLinear } from './ffmathe.js';
 import { linienSchluessel, artVon, puffer } from './ffweltbau.js';
 import { Mitfahrer } from './ffmitfahrer.js';
 import { Effekte, SPUR_GRUND } from './ffeffekte.js';
+import { lookFuer } from './fflook.js';
 
 export function ffStart(ctx) {
   const P = ctx.params;
@@ -41,6 +44,7 @@ export function ffStart(ctx) {
   // (fffeuer=0: aus)
   const SCHILDER = P.get('ffschild') !== '0', FEUERWERK = P.get('fffeuer') !== '0';
   const FPS = Math.max(0, +(P.get('fffps') || 0));
+  const WETTER = P.get('ffwetter') !== '0' && !P.has('fflook');
   const MODELL = P.has('ffmodell') ? Math.max(0, Math.min(5, +P.get('ffmodell') | 0)) : 0;
   const FEHLER = P.get('fffehler') || '';
   const ZEIT_UM = (FEHLER === 'zeit' ? 0.001 : Math.max(1, +(P.get('ffzeit') || 90))) * 1000;
@@ -300,7 +304,7 @@ export function ffStart(ctx) {
         wk.onerror = (e) => { if (e.preventDefault) e.preventDefault(); if (job && job.phase === 'umrechnung') { if (wk) wk.terminate(); wk = null; rueckfall(job, 'Worker: ' + (e.message || 'nicht ladbar')); } };
       }
       const tp = performance.now();
-      wk.postMessage({ gen: job.gen, layout: env.layout, art: artVon(env.meta), fehler: FEHLER === 'umrechnung' ? 'umrechnung' : undefined });
+      wk.postMessage({ gen: job.gen, layout: env.layout, art: artVon(env.meta), rand: P.get('ffrand') !== '0', fehler: FEHLER === 'umrechnung' ? 'umrechnung' : undefined });
       job.postMs = Math.round((performance.now() - tp) * 10) / 10;   // Hauptthread: layout klonen und abschicken
     } catch (e) { rueckfall(job, 'Worker: ' + (e && e.message)); }
   }
@@ -334,6 +338,17 @@ export function ffStart(ctx) {
     if (job.phase === 'umrechnung') return `Neue Grafik: Strecke umrechnen … ${Math.round(100 * (job.anteil || 0))} %`;
     if (!s || s.phase === 'boot') return 'Neue Grafik: Zeichner lädt …';
     return `Neue Grafik: Welt lädt … Kacheln ${s.gen === job.gen ? s.chunksDone : 0}/${s.gen === job.gen ? s.chunks : '?'}${s.gen === job.gen && s.terrain ? '' : ', Gelände'}`;
+  }
+
+  /* ---------------- 2.4: Wetter und Tageszeit ---------------- */
+  // env.wetter/env.zeit/env.theme setzt klassik (wendeWetter: Strecke laden, Menü, Online-Gastgeber). Bei Wechsel schaltet der
+  // Zeichner im nächsten Bild um; der Schnitt löscht den Verlauf von TAA/Unschärfe (sonst schimmert das alte Licht durch).
+  let lookAlt = null;
+  function stimmung(env) {
+    if (!WETTER || !env || !W || !W.FFR || !W.FFR.setLook) return;
+    const l = lookFuer(env.wetter, env.zeit, env.theme);
+    if (l === lookAlt) return;
+    lookAlt = l; ST.look = W.FFR.setLook(l); cut = true;
   }
 
   /* ---------------- S2: feste Welt (ffweg=s2) ---------------- */
@@ -378,6 +393,7 @@ export function ffStart(ctx) {
     if (FPS > 0 && letzt && now - letzt < 1000 / FPS - 2) return true;   // Bildrate deckeln (Rest der Bilder: nur Spiel)
     const dt = letzt ? Math.min(0.25, (now - letzt) / 1000) : o.dt || 1 / 60;
     letzt = now;
+    stimmung(env);
     const pose = ctx.pose, cam = ctx.camera, race = ctx.race, carVis = ctx.carVis;
     const cars = [];
     if (pose && carVis && carVis.root.visible) {

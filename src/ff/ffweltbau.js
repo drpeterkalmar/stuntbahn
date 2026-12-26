@@ -6,6 +6,7 @@
 // sonst gleich), den der Export für die Bahnmeter der Fahrbahn-Eckpunkte braucht. Ob es dieselbe Strecke ist, auf der die
 // Physik fährt, zeigt der Linien-Schlüssel (Prüfsumme der Fahrlinie), den das Spiel gegen env.track.line vergleicht.
 import { buildTrack } from '../track/build.js';
+import { planDeco } from '../track/deco.js';
 import { streckeExport } from './ffexport.js';
 import { baueWelt } from './ffwelt.js';
 
@@ -33,7 +34,8 @@ export function artVon(meta = {}) {
 
 /**
  * @param layout Rezept der Strecke (env.layout im Spiel)
- * @param o { art, verify, ansichten = false (Fotokameras kurve/stunt/oben), treeMax = 160, fortschritt(anteil, text) }
+ * @param o { rand = true (2.4: Streckenrand – Banden, Tribünen, Zuschauer … nach dem Plan von klassik; false = leer wie bis 2.3),
+ *   art, verify, ansichten = false (Fotokameras kurve/stunt/oben), treeMax = 160, fortschritt(anteil, text) }
  * @returns { welt, fehler, log, info: { schluessel, ms, … } }
  */
 export function weltAusLayout(layout, o = {}) {
@@ -43,14 +45,17 @@ export function weltAusLayout(layout, o = {}) {
   const track = buildTrack(layout, { tagCol: true });
   const t1 = performance.now();
   fort(0.4, 'Fahrbahn und Gelände exportieren');
-  const X = streckeExport(track, layout, { art: o.art ?? artVon(layout.meta), verify: o.verify ?? null, werkzeug: 'src/ff/ffweltbau.js' });
+  // Standorte wie in der alten Grafik (planDeco, Stufe 1 = Handy); geht der Plan schief, fehlt nur der Streckenrand
+  let plan = null, planFehler = null;
+  if (o.rand !== false) try { plan = planDeco(track, { tier: 1, seed: layout.seed || 1, themeId: 'land' }); } catch (x) { planFehler = String((x && x.message) || x).slice(0, 200); }
+  const X = streckeExport(track, layout, { art: o.art ?? artVon(layout.meta), verify: o.verify ?? null, werkzeug: 'src/ff/ffweltbau.js', plan });
   const t2 = performance.now();
   fort(0.65, 'Welt bauen');
   const R = baueWelt(X, { ansichten: !!o.ansichten, treeMax: o.treeMax ?? 160 });
   const t3 = performance.now();
   const r = (x) => Math.round(x);
   return { welt: R.welt, fehler: R.fehler, log: R.log, ...(o.mitExport ? { export: X } : {}),
-    info: { ...R.info, schluessel: linienSchluessel(track.line), key: layout.meta && layout.meta.key, ms: { bau: r(t1 - t0), export: r(t2 - t1), welt: r(t3 - t2), gesamt: r(t3 - t0) } } };
+    info: { ...R.info, ...(planFehler ? { planFehler } : {}), schluessel: linienSchluessel(track.line), key: layout.meta && layout.meta.key, ms: { bau: r(t1 - t0), export: r(t2 - t1), welt: r(t3 - t2), gesamt: r(t3 - t0) } } };
 }
 
 /** alle ArrayBuffer eines Objekts (je einmal) – Transferliste für postMessage */

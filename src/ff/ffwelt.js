@@ -15,6 +15,7 @@
  * @param X Export (streckeExport, Zahlenfelder als Typed Arrays)
  * @param o { S0 = 1000, NY_RD = 0.5, treeMax = 160, ansichten = true, log(text) }
  */
+import { baueRand, randSperre } from './ffrand.js';
 export function baueWelt(X, o = {}) {
   const T00 = performance.now();
   const OPT = { S0: 1000, NY_RD: 0.5, treeMax: 160, ansichten: true, ...o };
@@ -216,7 +217,8 @@ export function baueWelt(X, o = {}) {
   const B = X.platzierungen.baeume, BX = arr(B.x), BZ = arr(B.z), BS = arr(B.s), BVv = arr(B.v);
   const TREES = [[[16, 0.42], [10, 0.67], [1, 0.85], [6, 0.95], [18, 1]], [[14, 0.45], [10, 0.6], [1, 0.8], [0, 1]]];
   const pick = (tab, r) => { for (const [t, p] of tab) if (r < p) return t; return tab[tab.length - 1][0]; };
-  const treeStat = { gesamt: BX.length, gesetzt: 0, zuWeit: 0, aufStrasse: 0, imWasser: 0, aussen: 0, lod: [0, 0, 0], typen: {} };
+  const treeStat = { gesamt: BX.length, gesetzt: 0, zuWeit: 0, aufStrasse: 0, imWasser: 0, amRand: 0, aussen: 0, lod: [0, 0, 0], typen: {} };
+  const amRand = randSperre(X.platzierungen.deko);   // 2.4: kein Baum in Tribünen, Banden und Zuschauern
   const TREEPOS = []; // x, y, z, scale je gesetztem Baum (Sichtprüfung der Kameras)
   for (let i = 0; i < BX.length; i++) {
     const x = BX[i], z = BZ[i];
@@ -225,6 +227,7 @@ export function baueWelt(X, o = {}) {
     if (li < 0) { treeStat.zuWeit++; continue; }
     const dl = Math.hypot(LP[3 * li] - x, LP[3 * li + 2] - z);
     if (dl < LH[li] + 4) { treeStat.aufStrasse++; continue; }
+    if (amRand(x, z)) { treeStat.amRand++; continue; }
     const y = hAt(H, x, z);
     if (waters.some((w) => x > w.x0 - 2 && x < w.x1 + 2 && z > w.z0 - 2 && z < w.z1 + 2 && y < w.y + 0.4)) { treeStat.imWasser++; continue; }
     const typ = pick(TREES[BVv[i] ? 1 : 0], hash(i, 7)), lod = dl < 32 ? 0 : dl < 74 ? 1 : 2;
@@ -235,6 +238,13 @@ export function baueWelt(X, o = {}) {
     treeStat.gesetzt++; treeStat.lod[lod]++; treeStat.typen[typ] = (treeStat.typen[typ] || 0) + 1;
   }
   log('Bäume: ' + JSON.stringify(treeStat));
+  // Streckenrand (2.4): Standorte aus dem klassik-Plan, Aussehen in ffrand.js
+  const rand = baueRand(X.platzierungen.deko, {
+    hoehe: (x, z) => (Math.abs(x) > EXT - 5 || Math.abs(z) > EXT - 5 ? NaN : hAt(H, x, z)),
+    frei: (x, z, r) => { const li = nearLine(x, z, 18); return li < 0 || Math.hypot(LP[3 * li] - x, LP[3 * li + 2] - z) > LH[li] + r; },
+    prop: (x, z, p) => tileGet(tileOf(x, z)).props.push(p), tri: addTri,
+  });
+  log('Streckenrand: ' + JSON.stringify(rand));
   // Kacheln -> sbChunk-Daten (B5: {c, tile, s0, s1, seed, tris:[{mat,pos,nrm,col}], props, hg})
   const chunks = {};
   let nTris = 0, nProps = 0;
@@ -379,7 +389,7 @@ export function baueWelt(X, o = {}) {
     land, chunks, cars, views,
     sbwd: { startS: startS + OPT.S0 },
   };
-  const info = { gelaende: { abgesenkt: lowered, pruefung: chk, ende: chkEnd }, fahrbahn: rdStat, baeume: treeStat, bauwerke: bwStat,
+  const info = { rand, gelaende: { abgesenkt: lowered, pruefung: chk, ende: chkEnd }, fahrbahn: rdStat, baeume: treeStat, bauwerke: bwStat,
     kacheln: Object.keys(chunks).length, statikDreiecke: nTris, objekte: nProps, ms: Math.round(performance.now() - T00) };
   return { welt: world, log: LOG, fehler: ERR, info };
 }

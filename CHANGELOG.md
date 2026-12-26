@@ -2,6 +2,15 @@
 
 Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Berichten (`*_BERICHT.md`).
 
+## __VERSION__ – 26.12.2026 (Zuschauer, Banden, Wetter und Nacht in der neuen Grafik)
+- **Streckenrand in der neuen Grafik:** Tribünen mit Zuschauern, Fans am Zaun, Werbebanden mit den Stuntbahn-Marken, Reifenstapel, Fahnen,
+  Flutlicht, Bremstafeln und Festwiese. Die Plätze bestimmt derselbe Plan wie in der alten Grafik (Abstand zur Strecke bleibt).
+- **Wetter und Tageszeit wirken jetzt auch in der neuen Grafik:** klar, Regen oder Schnee, jeweils Tag, Abend oder Nacht. Umschalten ohne
+  Neuladen. Nur Optik: Fahrverhalten und Bestzeiten bleiben gleich.
+- **Menü am Handy hochkant:** Schwierigkeit und Streckenart stehen untereinander, „Sportlich“ läuft nicht mehr in „Irre“.
+- **Nur in der alten Grafik** gibt es weiterhin: Landschaften (außer Schnee im Winter), Cockpit, Ideallinie.
+- Schalter: `ffrand=0` (ohne Streckenrand), `ffwetter=0` (immer Sommertag wie bis 2.3).
+
 ## 2.3.2 – 23.12.2026 (Einstellungen am Handy)
 - **Schaden → „Mit Fahrfolgen“** passt am Handy hochkant in den Knopf (zweizeilig statt über den Rand).
 - Tests nachgezogen: Tasten-Prüfung (alte Grafik, Cockpit je Tastengröße frisch gestartet), Bauzeit-Grenze für langsame Rechner.

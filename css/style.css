@@ -41,6 +41,14 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .segrow > button.flat.on { background: #ff6a2a; border-color: #ff9a6a; color: #fff; }
 .segrow .seg.mode { flex: 0 0 auto; }   /* Streckenart (n22): flach / Hochstraße / Gelände (Symbole) */
 .seg.mode > button { min-width: 48px; padding: 8px 4px; font-size: 19px; }
+.seg.mode .nm { display: none; }
+/* 2.4: schmales Handy hochkant – „Sportlich“ lief in „Irre“: Schwierigkeit und Streckenart untereinander, Streckenart mit Namen */
+@media (orientation: portrait) and (max-width: 560px) {
+  .segrow { flex-wrap: wrap; }
+  .segrow .seg, .segrow .seg.mode { flex: 1 1 100%; }
+  .seg.mode > button { font-size: 15px; flex: 1 1 auto; }
+  .seg.mode .nm { display: inline; text-transform: capitalize; }
+}
 /* Streckenkarte mit Ebenen (n19): höher = heller, mit Schatten */
 .track .tmap { float: right; width: 118px; height: 118px; margin: 0 0 4px 8px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .track .tmeta { opacity: .8; font-size: 14px; margin-top: 2px; }
