@@ -7,7 +7,9 @@ Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Be
   Flutlicht, Bremstafeln und Festwiese. Die Plätze bestimmt derselbe Plan wie in der alten Grafik (Abstand zur Strecke bleibt).
 - **Wetter und Tageszeit wirken jetzt auch in der neuen Grafik:** klar, Regen oder Schnee, jeweils Tag, Abend oder Nacht. Umschalten ohne
   Neuladen. Nur Optik: Fahrverhalten und Bestzeiten bleiben gleich.
-- **Menü am Handy hochkant:** Schwierigkeit und Streckenart stehen untereinander, „Sportlich“ läuft nicht mehr in „Irre“.
+- **Flutlicht:** Masten und Tribünendächer leuchten abends und nachts, tagsüber sind sie aus.
+- **Menü am Handy hochkant:** Schwierigkeit und Streckenart stehen untereinander, „Sportlich“ läuft nicht mehr in „Irre“. Landschaft, Wetter und
+  Tageszeit haben eine eigene Zeile und passen in ihre Knöpfe.
 - **Nur in der alten Grafik** gibt es weiterhin: Landschaften (außer Schnee im Winter), Cockpit, Ideallinie.
 - Schalter: `ffrand=0` (ohne Streckenrand), `ffwetter=0` (immer Sommertag wie bis 2.3).
 

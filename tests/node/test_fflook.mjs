@@ -1,7 +1,7 @@
 // 2.4: Zuordnung Wetter × Tageszeit × Landschaft → Stimmung des F&F-Zeichners. Prüft gegen die LOOKS-Tabelle des Zeichners
 // selbst (Name, Regen, Schnee, Licht), nicht nur gegen die eigene Liste.   Aufruf: node tests/node/test_fflook.mjs
 import fs from 'fs';
-import { lookFuer, LOOK } from '../../src/ff/fflook.js';
+import { lookFuer, LOOK, lampenAn } from '../../src/ff/fflook.js';
 import { WETTER_IDS } from '../../src/track/wetter.js';
 import { ZEIT_IDS } from '../../src/track/zeit.js';
 import { THEME_IDS } from '../../src/track/themes.js';
@@ -22,6 +22,10 @@ for (const w of WETTER_IDS) for (const z of ZEIT_IDS) for (const t of THEME_IDS)
   ok(REGEN.has(l) === (w === 'regen'), wo + ': Regen genau bei Regen');
   ok(SCHNEE.has(l) === (w === 'schnee' || (t === 'winter' && w !== 'regen')), wo + ': Schnee bei Schnee oder Winterlandschaft');
   ok(DUNKEL.has(l) === (z === 'nacht'), wo + ': dunkel genau bei Nacht');
+}
+for (const w of WETTER_IDS) {   // Lampen am Streckenrand: tagsüber aus, nachts heller als abends
+  const [t, a, z] = ['tag', 'abend', 'nacht'].map((x) => lampenAn(lookFuer(w, x, 'land')));
+  ok(t === 0 && a > 0 && z > a, `${w}: Lampen Tag ${t}, Abend ${a}, Nacht ${z}`);
 }
 ok(lookFuer('klar', 'tag', 'land') === 1, 'klarer Tag = Sommertag wie bis 2.3');
 ok(lookFuer(undefined, undefined, undefined) === 1 && lookFuer('quatsch', 'x', 'y') === 1, 'Unbekanntes = Sommertag');

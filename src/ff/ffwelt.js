@@ -244,7 +244,7 @@ export function baueWelt(X, o = {}) {
     frei: (x, z, r) => { const li = nearLine(x, z, 18); return li < 0 || Math.hypot(LP[3 * li] - x, LP[3 * li + 2] - z) > LH[li] + r; },
     prop: (x, z, p) => tileGet(tileOf(x, z)).props.push(p), tri: addTri,
   });
-  log('Streckenrand: ' + JSON.stringify(rand));
+  log('Streckenrand: ' + JSON.stringify({ ...rand, lampen: rand.lampen.length }));
   // Kacheln -> sbChunk-Daten (B5: {c, tile, s0, s1, seed, tris:[{mat,pos,nrm,col}], props, hg})
   const chunks = {};
   let nTris = 0, nProps = 0;

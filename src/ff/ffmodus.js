@@ -30,7 +30,7 @@ import { koerper, radPlan, raeder, kamera, lackLinear } from './ffmathe.js';
 import { linienSchluessel, artVon, puffer } from './ffweltbau.js';
 import { Mitfahrer } from './ffmitfahrer.js';
 import { Effekte, SPUR_GRUND } from './ffeffekte.js';
-import { lookFuer } from './fflook.js';
+import { lookFuer, lampenAn } from './fflook.js';
 
 export function ffStart(ctx) {
   const P = ctx.params;
@@ -327,6 +327,7 @@ export function ffStart(ctx) {
       job.phase = 'bereit'; job.tLaden = Math.round(performance.now() - job.tL0);
       const z = { key: job.key, gen: job.gen, umrechnung: job.tUm, worker: job.info && job.info.ms, post: job.postMs, senden: job.sendenMs, laden: job.tLaden, gesamt: Math.round(performance.now() - job.t0), uebernahme: s.uebernahmeMs, frei: s.frei,
         zeiten: { t0: Math.round(job.t0), fertig: Math.round(job.tFertig), gesendet: Math.round(job.tL0), bereit: Math.round(performance.now()) } };   // performance.now() der Seite (Proben: lange Aufgaben je Abschnitt)
+      lampen((job.info && job.info.rand && job.info.rand.lampen) || []);
       ST.laufzeiten.push(z); if (ST.laufzeiten.length > 20) ST.laufzeiten.shift();
       ST.bereit = true; ST.tBereit = Math.round(performance.now() - ST.t0); ST.ffr = s.ffr; ST.weltMs = s.weltMs; ST.strecke = s.strecke;
       warteteLos();
@@ -343,12 +344,20 @@ export function ffStart(ctx) {
   /* ---------------- 2.4: Wetter und Tageszeit ---------------- */
   // env.wetter/env.zeit/env.theme setzt klassik (wendeWetter: Strecke laden, Menü, Online-Gastgeber). Bei Wechsel schaltet der
   // Zeichner im nächsten Bild um; der Schnitt löscht den Verlauf von TAA/Unschärfe (sonst schimmert das alte Licht durch).
-  let lookAlt = null;
+  let lookAlt = null, lampenListe = [];
+  /** 2.4: Mast- und Tribünenlampen in die Glühliste des Zeichners (Ba: x, y, z, Größe, r, g, b, Stärke); tagsüber leer */
+  function lampen(neu) {
+    if (neu) lampenListe = neu;
+    const B = W && W.Ba; if (!B || typeof B.push !== 'function') return;
+    const an = WETTER ? lampenAn(lookAlt) : 0;
+    B.length = 0; if (an) for (const [x, y, z, g] of lampenListe) B.push([x, y, z, g, 1, 0.9, 0.72, an]);
+    ST.lampen = B.length;
+  }
   function stimmung(env) {
     if (!WETTER || !env || !W || !W.FFR || !W.FFR.setLook) return;
     const l = lookFuer(env.wetter, env.zeit, env.theme);
     if (l === lookAlt) return;
-    lookAlt = l; ST.look = W.FFR.setLook(l); cut = true;
+    lookAlt = l; ST.look = W.FFR.setLook(l); cut = true; lampen();
   }
 
   /* ---------------- S2: feste Welt (ffweg=s2) ---------------- */

@@ -74,7 +74,7 @@ export function randSperre(deko, luft = 2.2) {
  * @returns Zählung je Art { gesetzt, entfallen, dreiecke, menschen }
  */
 export function baueRand(deko, w) {
-  const st = { gesetzt: {}, entfallen: {}, je: {}, dreiecke: 0, menschen: 0 };
+  const st = { gesetzt: {}, entfallen: {}, je: {}, dreiecke: 0, menschen: 0, lampen: [] };   // lampen: [x, y, z, Größe] – leuchten abends und nachts (ffmodus.js)
   if (!deko || !deko.inst) return st;
   let O = null;   // aktueller Standort { x, y, z, c, s }
   const an = (x, y, z, rot) => { O = { x, y, z, c: Math.cos(rot), s: Math.sin(rot) }; };
@@ -164,6 +164,10 @@ export function baueRand(deko, w) {
     quad([-L / 2 - 0.5, ho, 1.2], [-L / 2 - 0.5, ho, hint - 0.6], [L / 2 + 0.5, ho, hint - 0.6], [L / 2 + 0.5, ho, 1.2], [0, -1, 0], M_FARBE, DACH);
     for (const x of [-L / 2 + 0.3, 0, L / 2 - 0.3]) kasten(x, -1, ho, 0, 0.24, 0.24, 0.2, 0.2, M_STAHL, STAHL, false);
     kasten(0, -1, 1.05, 0.25, L, 0.16, L, 0.16, M_FARBE, wahl(FAHNE, hash(k0, 21)));
+    for (const x of [-6, 0, 6]) {   // Leuchten unter der Dachkante
+      kasten(x, ho - 0.16, ho, 0.7, 1.4, 0.3, 1.4, 0.3, M_FARBE, [0.8, 0.79, 0.74]);
+      st.lampen.push([...welt([x, ho - 0.24, 0.7]), 0.7]);
+    }
   }
   function reifen(k0) {   // 3 Stapel je 2,1 m, vier Reifen hoch; Stapel abwechselnd schwarz, rot, weiß lackiert
     const S = 6, hr = 0.215;
@@ -211,12 +215,13 @@ export function baueRand(deko, w) {
   const prop = (model, args, o = {}) => (it, k) => w.prop(it.x, it.z, { model, key: String(args(k, it)), args: args(k, it), x: it.x, y: it.y + (o.dy || 0), z: it.z, yaw: it.rot + (o.yaw || 0), scale: o.s || 1, ...(o.uv ? { uv: o.uv(k) } : {}) });
   const eigen = (f) => (it, k) => { an(it.x, it.y, it.z, it.rot); f(it, k); };
   const zaun = prop('raceKit', (k) => [3, k % 5], { yaw: Math.PI / 2 });
+  const mast = prop('floodMast', () => [22]);
   const BAU = {
     banner: (it, k) => { zaun(it, k); an(it.x, it.y, it.z, it.rot); werbung(it.v); },
     hut: prop('raceKit', (k) => [0, k % 3], { yaw: Math.PI }),
     leitturm: prop('raceKit', () => [0, 3], { yaw: Math.PI, s: 1.3 }),
     cam: prop('raceKit', (k) => [2, k % 2]),
-    mast: prop('floodMast', () => [22]),
+    mast: (it, k) => { mast(it, k); for (let i = 0; i < 4; i++) st.lampen.push([it.x + 1.62 * Math.cos(i * Math.PI / 2 + 0.785), it.y + 21.4, it.z + 1.62 * Math.sin(i * Math.PI / 2 + 0.785), 1.5]); },
     leinwand: prop('billboard', () => [], { uv: (k) => (k & 1 ? [0, 0.4492, 1, 0.3223] : [0, 0.125, 1, 0.3223]) }),   // Atlas-Felder bbA/bbB
     zelt: prop('picnicShelter', () => []), foodtruck: prop('kiosk', () => []), picnic: prop('picnic', () => []),
     turbine: prop('turbine', () => [], { dy: -0.5 }),

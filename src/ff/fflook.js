@@ -19,3 +19,9 @@ export function lookFuer(wetter, zeit, thema) {
   const Z = TAFEL[w] || TAFEL.klar;
   return Z[zeit] ?? Z.tag;
 }
+
+/** Stärke der Lampen am Streckenrand (Masten, Tribünen): nachts voll, abends schwach, tagsüber 0 = aus */
+export function lampenAn(look) {
+  if (look === LOOK.NACHT || look === LOOK.REGENNACHT || look === LOOK.SCHNEENACHT) return 0.55;
+  return look === LOOK.SONNENUNTERGANG || look === LOOK.SONNENREGEN || look === LOOK.WINTERMORGEN ? 0.25 : 0;
+}

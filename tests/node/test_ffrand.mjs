@@ -16,6 +16,7 @@ for (const [seed, d] of [[4711, 2], [14, 2], [11, 1], [815, 3], [20261226, 2]]) 
   ok(!mit.info.planFehler, wo + 'Plan steht ' + mit.info.planFehler);
   ok(r.gesetzt.stand >= 3 && r.gesetzt.banner >= 15 && r.gesetzt.fans >= 150 && r.gesetzt.mast >= 2, wo + 'Tribünen, Banden, Zuschauer, Flutlicht da: ' + JSON.stringify(r.gesetzt));
   ok(r.menschen >= 600 && r.menschen <= 3500, wo + 'Menschen ' + r.menschen);
+  ok(r.lampen.length === 4 * r.gesetzt.mast + 3 * r.gesetzt.stand && r.lampen.length < 150 && r.lampen.every((l) => l.length === 4 && l.every(isFinite)), wo + 'Lampen je Mast und Tribüne ' + r.lampen.length);
   ok(r.dreiecke < 130000, wo + 'Dreiecke ' + r.dreiecke);
   ok(!ohne.info.rand.dreiecke && ohne.info.rand.menschen === 0, wo + 'rand=false bleibt leer');
   const a = weltMasse(mit.welt), b = weltMasse(ohne.welt);

@@ -48,7 +48,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   .segrow .seg, .segrow .seg.mode { flex: 1 1 100%; }
   .seg.mode > button { font-size: 15px; flex: 1 1 auto; }
   .seg.mode .nm { display: inline; text-transform: capitalize; }
+  /* „Strecke laden“ allein, darunter Landschaft, Wetter und Tageszeit zu dritt (liefen über ihre Knöpfe) */
+  #menu .row:has(> [data-a="themes"]) { flex-wrap: wrap; }
+  #menu .row > [data-a="trklib"] { flex: 1 1 100%; }
+  #menu .row > [data-a="themes"], #menu .row > [data-a="wetterwahl"], #menu .row > [data-a="zeitwahl"] { padding: 8px 4px; font-size: 14px; min-width: 0; }
 }
+@media (orientation: portrait) and (max-width: 340px) { #menu .seg > button, .seg.mode > button { font-size: 13px; padding: 8px 2px; } }
 /* Streckenkarte mit Ebenen (n19): höher = heller, mit Schatten */
 .track .tmap { float: right; width: 118px; height: 118px; margin: 0 0 4px 8px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .track .tmeta { opacity: .8; font-size: 14px; margin-top: 2px; }
