@@ -34,7 +34,7 @@ export function artVon(meta = {}) {
 
 /**
  * @param layout Rezept der Strecke (env.layout im Spiel)
- * @param o { rand = true (2.4: Streckenrand – Banden, Tribünen, Zuschauer … nach dem Plan von klassik; false = leer wie bis 2.3),
+ * @param o { rand = true ('leicht' = einfachere Figuren fürs Handy; 2.4: Streckenrand – Banden, Tribünen, Zuschauer … nach dem Plan von klassik; false = leer wie bis 2.3),
  *   art, verify, ansichten = false (Fotokameras kurve/stunt/oben), treeMax = 160, fortschritt(anteil, text) }
  * @returns { welt, fehler, log, info: { schluessel, ms, … } }
  */
@@ -51,7 +51,7 @@ export function weltAusLayout(layout, o = {}) {
   const X = streckeExport(track, layout, { art: o.art ?? artVon(layout.meta), verify: o.verify ?? null, werkzeug: 'src/ff/ffweltbau.js', plan });
   const t2 = performance.now();
   fort(0.65, 'Welt bauen');
-  const R = baueWelt(X, { ansichten: !!o.ansichten, treeMax: o.treeMax ?? 160 });
+  const R = baueWelt(X, { ansichten: !!o.ansichten, treeMax: o.treeMax ?? 160, randLeicht: o.rand === 'leicht' });
   const t3 = performance.now();
   const r = (x) => Math.round(x);
   return { welt: R.welt, fehler: R.fehler, log: R.log, ...(o.mitExport ? { export: X } : {}),

@@ -240,6 +240,7 @@ export function baueWelt(X, o = {}) {
   log('Bäume: ' + JSON.stringify(treeStat));
   // Streckenrand (2.4): Standorte aus dem klassik-Plan, Aussehen in ffrand.js
   const rand = baueRand(X.platzierungen.deko, {
+    leicht: !!OPT.randLeicht,
     hoehe: (x, z) => (Math.abs(x) > EXT - 5 || Math.abs(z) > EXT - 5 ? NaN : hAt(H, x, z)),
     frei: (x, z, r) => { const li = nearLine(x, z, 18); return li < 0 || Math.hypot(LP[3 * li] - x, LP[3 * li + 2] - z) > LH[li] + r; },
     prop: (x, z, p) => tileGet(tileOf(x, z)).props.push(p), tri: addTri,

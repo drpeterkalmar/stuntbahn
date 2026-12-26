@@ -11,7 +11,8 @@ Kurzfassung je Version; Details in den Abschnitten der `README.md` und in den Be
 - **Menü am Handy hochkant:** Schwierigkeit und Streckenart stehen untereinander, „Sportlich“ läuft nicht mehr in „Irre“. Landschaft, Wetter und
   Tageszeit haben eine eigene Zeile und passen in ihre Knöpfe.
 - **Nur in der alten Grafik** gibt es weiterhin: Landschaften (außer Schnee im Winter), Cockpit, Ideallinie.
-- Schalter: `ffrand=0` (ohne Streckenrand), `ffwetter=0` (immer Sommertag wie bis 2.3).
+- **Handy und Tablet** bekommen einfachere Figuren und Reifenstapel (gleiche Plätze, gleich viele Zuschauer, rund 40 % weniger Dreiecke am Rand).
+- Schalter: `ffrand=0` (ohne Streckenrand), `ffrand=leicht|voll`, `ffwetter=0` (immer Sommertag wie bis 2.3).
 
 ## 2.3.2 – 23.12.2026 (Einstellungen am Handy)
 - **Schaden → „Mit Fahrfolgen“** passt am Handy hochkant in den Knopf (zweizeilig statt über den Rand).

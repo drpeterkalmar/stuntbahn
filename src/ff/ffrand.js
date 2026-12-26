@@ -76,6 +76,7 @@ export function randSperre(deko, luft = 2.2) {
 export function baueRand(deko, w) {
   const st = { gesetzt: {}, entfallen: {}, je: {}, dreiecke: 0, menschen: 0, lampen: [] };   // lampen: [x, y, z, Größe] – leuchten abends und nachts (ffmodus.js)
   if (!deko || !deko.inst) return st;
+  const leicht = !!w.leicht;   // Handy: gleiche Plätze und gleich viele Zuschauer, aber einfachere Figuren und Reifen
   let O = null;   // aktueller Standort { x, y, z, c, s }
   const an = (x, y, z, rot) => { O = { x, y, z, c: Math.cos(rot), s: Math.sin(rot) }; };
   const welt = (p) => [O.x + p[0] * O.c + p[2] * O.s, O.y + p[1], O.z - p[0] * O.s + p[2] * O.c];
@@ -127,12 +128,17 @@ export function baueRand(deko, w) {
     const hemd = wahl(HEMD, hash(k, 1)), hose = wahl(HOSE, hash(k, 2)), haut = wahl(HAUT, hash(k, 3)), haar = wahl(HAAR, hash(k, 4));
     const sitzt = pose === 9, b = (sitzt ? 0.02 : 0.82) * g;
     // Rückseiten entfallen (Rückwand dahinter), das spart ein Viertel der Dreiecke
-    if (sitzt) kasten(x, y - 0.02, y + 0.15 * g, z + 0.2 * g, 0.36 * g, 0.46 * g, 0.34 * g, 0.44 * g, M_FARBE, hose, true, 0, 3);
+    if (leicht) {   // Hose vorne/oben, Rumpf, Kopf, Haar nur oben: 18 statt 30 Dreiecke
+      const a = 0.17 * g, v0 = z + (sitzt ? 0.42 : 0.1) * g, y1 = y + (sitzt ? 0.15 * g : b);
+      if (sitzt) { quad([x - a, y - 0.02, v0], [x + a, y - 0.02, v0], [x + a, y1, v0], [x - a, y1, v0], [0, 0, 1], M_FARBE, hose); quad([x - a, y1, v0], [x + a, y1, v0], [x + a, y1, z], [x - a, y1, z], [0, 1, 0], M_FARBE, hose); }
+      else kasten(x, y, y1, z, 0.28 * g, 0.2 * g, 0.34 * g, 0.22 * g, M_FARBE, hose, false, 0, 3);
+    } else if (sitzt) kasten(x, y - 0.02, y + 0.15 * g, z + 0.2 * g, 0.36 * g, 0.46 * g, 0.34 * g, 0.44 * g, M_FARBE, hose, true, 0, 3);
     else kasten(x, y, y + b, z, 0.28 * g, 0.2 * g, 0.34 * g, 0.22 * g, M_FARBE, hose, false, 0, 3);
-    kasten(x, y + b, y + b + 0.58 * g, z, 0.32 * g, 0.21 * g, 0.46 * g, 0.24 * g, M_FARBE, hemd, true, 0, 3);
+    kasten(x, y + b, y + b + 0.58 * g, z, 0.32 * g, 0.21 * g, 0.46 * g, 0.24 * g, M_FARBE, hemd, !leicht, 0, 3);
     const h0 = y + b + 0.62 * g;
     kasten(x, h0, h0 + 0.17 * g, z, 0.16 * g, 0.18 * g, 0.19 * g, 0.21 * g, M_FARBE, haut, false, 0, 3);
-    kasten(x, h0 + 0.17 * g, h0 + 0.26 * g, z - 0.01, 0.2 * g, 0.22 * g, 0.15 * g, 0.16 * g, M_FARBE, haar, true, 0, 3);
+    if (leicht) quad([x - 0.1 * g, h0 + 0.15 * g, z + 0.115 * g], [x + 0.1 * g, h0 + 0.15 * g, z + 0.115 * g], [x + 0.09 * g, h0 + 0.25 * g, z - 0.1 * g], [x - 0.09 * g, h0 + 0.25 * g, z - 0.1 * g], [0, 0.9, 0.43], M_FARBE, haar);
+    else kasten(x, h0 + 0.17 * g, h0 + 0.26 * g, z - 0.01, 0.2 * g, 0.22 * g, 0.15 * g, 0.16 * g, M_FARBE, haar, true, 0, 3);
     const ym = y + b + 0.5 * g, arm = (sx) => kasten(x + sx * 0.25 * g, ym, ym + 0.58 * g, z + 0.02, 0.1 * g, 0.1 * g, 0.08 * g, 0.08 * g, M_FARBE, haut, false, 0.08, 3);
     if (pose === 1 || pose === 3) arm(-1);
     if (pose === 1 || pose === 2) arm(1);
@@ -170,7 +176,7 @@ export function baueRand(deko, w) {
     }
   }
   function reifen(k0) {   // 3 Stapel je 2,1 m, vier Reifen hoch; Stapel abwechselnd schwarz, rot, weiß lackiert
-    const S = 6, hr = 0.215;
+    const S = leicht ? 5 : 6, hr = 0.215, hinten = leicht ? -0.35 : -0.75;
     for (let q = -1; q <= 1; q++) {
       const art = (((k0 * 3 + q) % 4) + 4) % 4, lack = art === 1 ? [0.5, 0.035, 0.03] : art === 3 ? [0.62, 0.62, 0.59] : null;
       for (let t = 0; t < 4; t++) {
@@ -179,7 +185,7 @@ export function baueRand(deko, w) {
         for (let i = 0; i < S; i++) {
           const m = ((i + 0.5 + hash(h, 61)) / S) * TAU, c = Math.cos(m), n = Math.sin(m);
           const verdeckt = (q > -1 && c < -0.8) || (q < 1 && c > 0.8);   // Seite zum Nachbarstapel
-          if (n > -0.75 && !verdeckt) quad(pt(i, 0.35, y0 + 0.03), pt(i + 1, 0.35, y0 + 0.03), pt(i + 1, 0.3, y0 + hr), pt(i, 0.3, y0 + hr), [c * 0.9, 0.44, n * 0.9], M_GUMMI, col);   // von der Straße abgewandt: entfällt
+          if (n > hinten && !verdeckt) quad(pt(i, 0.35, y0 + 0.03), pt(i + 1, 0.35, y0 + 0.03), pt(i + 1, 0.3, y0 + hr), pt(i, 0.3, y0 + hr), [c * 0.9, 0.44, n * 0.9], M_GUMMI, col);   // von der Straße abgewandt: entfällt
           if (t < 3 || i < 1 || i > S - 2) continue;   // oberster Reifen: Deckel und dunkles Loch als Fächer
           tri(pt(0, 0.3, y0 + hr), pt(i, 0.3, y0 + hr), pt(i + 1, 0.3, y0 + hr), [0, 1, 0], M_GUMMI, col);
           tri(pt(0, 0.17, y0 + hr + 0.006), pt(i, 0.17, y0 + hr + 0.006), pt(i + 1, 0.17, y0 + hr + 0.006), [0, 1, 0], M_GUMMI, [0.004, 0.004, 0.004]);
@@ -246,7 +252,7 @@ export function baueRand(deko, w) {
   ((deko.kulisse && deko.kulisse.fans) || []).forEach((f, k) => {
     if (f.roof != null || !w.frei(f.x, f.z, 2.5)) { st.entfallen.fans = (st.entfallen.fans || 0) + 1; return; }
     an(f.x, w.hoehe(f.x, f.z) - 0.03, f.z, f.rot || 0);
-    const d0 = st.dreiecke; steher(5000 + k, f.pose | 0, f.s || 1); st.je.fans = (st.je.fans || 0) + st.dreiecke - d0; st.gesetzt.fans = (st.gesetzt.fans || 0) + 1;
+    const d0 = st.dreiecke; if (leicht) mensch(0, 0, 0, 5000 + k, f.pose | 0, f.s || 1); else steher(5000 + k, f.pose | 0, f.s || 1); st.je.fans = (st.je.fans || 0) + st.dreiecke - d0; st.gesetzt.fans = (st.gesetzt.fans || 0) + 1;
   });
   return st;
 }

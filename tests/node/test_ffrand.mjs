@@ -18,6 +18,10 @@ for (const [seed, d] of [[4711, 2], [14, 2], [11, 1], [815, 3], [20261226, 2]]) 
   ok(r.menschen >= 600 && r.menschen <= 3500, wo + 'Menschen ' + r.menschen);
   ok(r.lampen.length === 4 * r.gesetzt.mast + 3 * r.gesetzt.stand && r.lampen.length < 150 && r.lampen.every((l) => l.length === 4 && l.every(isFinite)), wo + 'Lampen je Mast und Tribüne ' + r.lampen.length);
   ok(r.dreiecke < 130000, wo + 'Dreiecke ' + r.dreiecke);
+  // Handy-Fassung: gleiche Plätze, gleich viele Menschen und Lampen, deutlich weniger Dreiecke
+  const le = weltAusLayout(generate(seed, d), { rand: 'leicht' }), l = le.info.rand;
+  ok(!le.fehler.length && JSON.stringify(l.gesetzt) === JSON.stringify(r.gesetzt) && l.menschen === r.menschen && l.lampen.length === r.lampen.length, wo + 'leicht: gleiche Plätze und Menschen');
+  ok(l.dreiecke < 0.68 * r.dreiecke, wo + `leicht: ${l.dreiecke} statt ${r.dreiecke} Dreiecke`);
   ok(!ohne.info.rand.dreiecke && ohne.info.rand.menschen === 0, wo + 'rand=false bleibt leer');
   const a = weltMasse(mit.welt), b = weltMasse(ohne.welt);
   ok(a.fahrbahnDreiecke === b.fahrbahnDreiecke, wo + 'Fahrbahn unverändert');
@@ -29,7 +33,7 @@ for (const [seed, d] of [[4711, 2], [14, 2], [11, 1], [815, 3], [20261226, 2]]) 
   const plan = planDeco(t, { tier: 1, seed: lay.seed || 1, themeId: 'land' });
   const deko = { inst: Object.fromEntries(Object.entries(plan.inst).map(([k, v]) => [k, spalten(v)])), kulisse: { fans: plan.fans } };
   let naechste = 1e9, kaputt = 0, props = 0;
-  baueRand(deko, { hoehe: () => 0, frei: (x, z, rand) => eng(x, z) > rand, prop: (x, z) => { props++; naechste = Math.min(naechste, eng(x, z)); },
+  for (const leicht of [false, true]) baueRand(deko, { leicht, hoehe: () => 0, frei: (x, z, rand) => eng(x, z) > rand, prop: (x, z) => { props++; naechste = Math.min(naechste, eng(x, z)); },
     tri: (P, N, mat, col) => { for (let j = 0; j < 3; j++) { if (![...P[j], ...N[j], ...col[j]].every(Number.isFinite) || Math.hypot(...N[j]) < 0.3) kaputt++; naechste = Math.min(naechste, eng(P[j][0], P[j][2])); } } });
   ok(kaputt === 0, wo + kaputt + ' kaputte Ecken');
   ok(props > 20, wo + 'Modelle ' + props);

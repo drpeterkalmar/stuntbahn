@@ -23,7 +23,7 @@
 //      ffaa=0 (TAA aus), ffsync=0 (kein 1-Pixel-Warten), fftrees= Anteil Bäume, fffps= Bildrate deckeln, ffmodell= Auto 0..5,
 //      ffzeit= Zeitlimit der Umrechnung in s (Standard 90), ffladezeit= Zeitlimit des Ladens im Zeichner in s (Standard 240),
 //      fffehler=umrechnung|laden|zeit|schluessel (Test-Hebel für den Rückfall),
-//      ffrand=0 (2.4: Streckenrand leer wie bis 2.3: keine Banden, Tribünen, Zuschauer),
+//      ffrand=0 (2.4: Streckenrand leer wie bis 2.3: keine Banden, Tribünen, Zuschauer), leicht|voll (Figuren; Standard: Touch = leicht),
 //      ffwetter=0 (2.4: Wetter/Tageszeit aus, immer Sommertag wie bis 2.3; fflook= hält eine feste Stimmung),
 //      ffmit=0 (S4: nur das Spielerauto, wie S3 – Mess-Hebel), ffkarte=0 (S4: Minikarte im F&F-Betrieb aus – Mess-Hebel).
 import { koerper, radPlan, raeder, kamera, lackLinear } from './ffmathe.js';
@@ -45,6 +45,8 @@ export function ffStart(ctx) {
   const SCHILDER = P.get('ffschild') !== '0', FEUERWERK = P.get('fffeuer') !== '0';
   const FPS = Math.max(0, +(P.get('fffps') || 0));
   const WETTER = P.get('ffwetter') !== '0' && !P.has('fflook');
+  // 2.4: Streckenrand – am Handy/Tablet (Touch) einfachere Figuren und Reifen, gleiche Plätze
+  const RAND = P.get('ffrand') === '0' ? false : P.get('ffrand') === 'leicht' || (P.get('ffrand') !== 'voll' && matchMedia('(pointer: coarse)').matches) ? 'leicht' : true;
   const MODELL = P.has('ffmodell') ? Math.max(0, Math.min(5, +P.get('ffmodell') | 0)) : 0;
   const FEHLER = P.get('fffehler') || '';
   const ZEIT_UM = (FEHLER === 'zeit' ? 0.001 : Math.max(1, +(P.get('ffzeit') || 90))) * 1000;
@@ -304,7 +306,7 @@ export function ffStart(ctx) {
         wk.onerror = (e) => { if (e.preventDefault) e.preventDefault(); if (job && job.phase === 'umrechnung') { if (wk) wk.terminate(); wk = null; rueckfall(job, 'Worker: ' + (e.message || 'nicht ladbar')); } };
       }
       const tp = performance.now();
-      wk.postMessage({ gen: job.gen, layout: env.layout, art: artVon(env.meta), rand: P.get('ffrand') !== '0', fehler: FEHLER === 'umrechnung' ? 'umrechnung' : undefined });
+      wk.postMessage({ gen: job.gen, layout: env.layout, art: artVon(env.meta), rand: RAND, fehler: FEHLER === 'umrechnung' ? 'umrechnung' : undefined });
       job.postMs = Math.round((performance.now() - tp) * 10) / 10;   // Hauptthread: layout klonen und abschicken
     } catch (e) { rueckfall(job, 'Worker: ' + (e && e.message)); }
   }
